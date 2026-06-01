@@ -40,6 +40,7 @@ export default function EditorScreen() {
 
   // Preview state
   const [previewHTML, setPreviewHTML] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(true);
   const webViewReadyRef = useRef(false);
   const webViewScrollYRef = useRef(0);
 
@@ -98,33 +99,13 @@ export default function EditorScreen() {
     }
   }, []);
 
-  // Background preview generation on mount — doesn't block source mode
-  const cachedBodyRef = useRef('');
-  useEffect(() => {
-    (async () => {
-      const body = await generateBodyHTML(contentRef.current);
-      cachedBodyRef.current = body;
-      // If already in preview mode (e.g. toggled while generating), update now
-      if (isPreview) {
-        if (webViewReadyRef.current) {
-          const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
-          webViewRef.current?.injectJavaScript(
-            `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
-          );
-        } else {
-          setPreviewHTML(buildPreviewHTML(body, css));
-        }
-      }
-    })();
-  }, []);
-
-  // On mode switch to preview: inject cached body or regenerate
+  // Initial preview and on mode switch
   useEffect(() => {
     if (!isPreview) return;
+    const text = contentRef.current;
+    setPreviewLoading(true);
     (async () => {
-      // Regenerate from latest content (user may have edited in source mode)
-      const body = await generateBodyHTML(contentRef.current);
-      cachedBodyRef.current = body;
+      const body = await generateBodyHTML(text);
       if (webViewReadyRef.current) {
         const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
         webViewRef.current?.injectJavaScript(
@@ -135,6 +116,7 @@ export default function EditorScreen() {
             `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
           );
         }, 50);
+        setPreviewLoading(false);
       } else {
         setPreviewHTML(buildPreviewHTML(body, css));
       }
@@ -164,6 +146,7 @@ export default function EditorScreen() {
 
   const handleWebViewLoadEnd = useCallback(() => {
     webViewReadyRef.current = true;
+    setPreviewLoading(false);
   }, []);
 
   const handleInsert = useCallback(
@@ -217,6 +200,13 @@ export default function EditorScreen() {
       {!isPreview && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
+        {previewLoading && isPreview && (
+          <View style={styles.loadingOverlay}>
+            <Text style={[styles.loadingText, { color: theme.mutedColor }]}>
+              Loading preview...
+            </Text>
+          </View>
+        )}
         <WebView
           ref={webViewRef}
           source={{ html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css), baseUrl: fileBaseUrl }}
@@ -309,4 +299,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   stats: { fontSize: 11, paddingVertical: 6, textAlign: 'right' },
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  loadingText: { fontSize: 15, opacity: 0.7 },
 });
