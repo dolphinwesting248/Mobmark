@@ -12,9 +12,10 @@ import {
 import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId, generateThemeId } from '../services/theme.service';
 import { ensureMobmarkDir } from '../services/file.service';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DEFAULT_CSS } from '../themes/default';
+import { DEFAULT_CSS, PRESET_VERSION } from '../themes/default';
 
 const PREFS_KEY = 'mobmark_preferences';
+const PRESET_VERSION_KEY = 'mobmark_preset_version';
 
 interface AppContextValue {
   state: AppState;
@@ -72,15 +73,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await ensureMobmarkDir();
 
       let themes = await loadThemes();
-      const hasPreset = themes.some((t) => t.isPreset);
-      if (!hasPreset) {
+      const storedVersion = await AsyncStorage.getItem(PRESET_VERSION_KEY);
+      const needsUpdate = storedVersion !== String(PRESET_VERSION);
+
+      const presetIndex = themes.findIndex((t) => t.isPreset);
+      if (presetIndex === -1) {
         themes.unshift({
           id: generateThemeId(),
           name: 'Default',
           cssContent: DEFAULT_CSS,
           isPreset: true,
         });
+      } else if (needsUpdate) {
+        themes[presetIndex] = {
+          ...themes[presetIndex],
+          cssContent: DEFAULT_CSS,
+        };
+      }
+
+      if (needsUpdate) {
         await saveThemes(themes);
+        await AsyncStorage.setItem(PRESET_VERSION_KEY, String(PRESET_VERSION));
       }
       dispatch({ type: 'SET_THEMES', payload: themes });
 
