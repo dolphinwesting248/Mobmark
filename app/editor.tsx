@@ -18,7 +18,7 @@ import { useTheme } from '../src/hooks/useTheme';
 import { EditorToolbar } from '../src/components/EditorToolbar';
 import { markdownToHTML } from '../src/services/markdown.service';
 import { buildPreviewHTML } from '../src/services/theme.service';
-// import { writeFile } from '../src/services/file.service'; // TEST: disabled
+import { writeFile } from '../src/services/file.service';
 
 export default function EditorScreen() {
   const { state, actions } = useApp();
@@ -29,7 +29,6 @@ export default function EditorScreen() {
   const editorRef = useRef<TextInput>(null);
 
   const contentRef = useRef(state.currentFile?.content ?? '');
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
@@ -47,60 +46,54 @@ export default function EditorScreen() {
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
     : '';
 
-  const syncToContext = useCallback(
-    (text: string) => actions.updateContent(text),
-    [actions],
-  );
+  // Save: write file + sync context (called on mode switch / back)
+  const persist = useCallback(() => {
+    const text = contentRef.current;
+    if (!state.currentFile) return;
+    actions.updateContent(text);
+    writeFile(state.currentFile.uri, text).catch(() => {});
+  }, [state.currentFile, actions]);
 
-  const handleChangeText = useCallback(
-    (text: string) => {
-      contentRef.current = text;
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(() => syncToContext(text), 500);
-    },
-    [syncToContext],
-  );
-
-  // Auto-save — temporarily disabled for perf test
-  // useEffect(() => {
-  //   const text = state.currentFile?.content;
-  //   if (!text || !state.currentFile) return;
-  //   writeFile(state.currentFile.uri, text).catch(() => {});
-  // }, [state.currentFile?.content]);
-
-  // Stats polling
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const text = contentRef.current;
-      setWordCount(text.trim() ? text.trim().split(/\s+/).length : 0);
-      setLineCount(text.split('\n').length);
-    }, 800);
-    return () => clearInterval(timer);
+  // Stats: compute once
+  const updateStats = useCallback(() => {
+    const text = contentRef.current;
+    setWordCount(text.trim() ? text.trim().split(/\s+/).length : 0);
+    setLineCount(text.split('\n').length);
   }, []);
 
-  // Generate preview on mode switch (WebView cold-loaded each time)
-  useEffect(() => {
-    if (!isPreview) return;
-    (async () => {
-      const text = contentRef.current;
-      let body: string;
-      if (!text) {
-        body = '<p style="color: #999;">Empty document</p>';
-      } else {
-        try { body = await markdownToHTML(text); } catch { body = '<p>Render error</p>'; }
-      }
-      setPreviewHTML(buildPreviewHTML(body, css));
-    })();
-  }, [isPreview]);
+  // onChangeText: ref only, zero overhead
+  const handleChangeText = useCallback((text: string) => {
+    contentRef.current = text;
+  }, []);
 
-  // Restore cursor when switching to source
+  // Mode switch
   useEffect(() => {
-    if (!isPreview) {
+    if (isPreview) {
+      // Save + generate preview
+      persist();
+      (async () => {
+        const text = contentRef.current;
+        let body: string;
+        if (!text) {
+          body = '<p style="color: #999;">Empty document</p>';
+        } else {
+          try { body = await markdownToHTML(text); } catch { body = '<p>Render error</p>'; }
+        }
+        updateStats();
+        setPreviewHTML(buildPreviewHTML(body, css));
+      })();
+    } else {
       setTimeout(() => {
         editorRef.current?.setSelection(cursorStateRef.current.start, cursorStateRef.current.end);
       }, 80);
     }
   }, [isPreview]);
+
+  // Save on back
+  const handleBack = useCallback(() => {
+    persist();
+    router.back();
+  }, [persist]);
 
   const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
     try {
@@ -109,7 +102,6 @@ export default function EditorScreen() {
     } catch {}
   }, []);
 
-  // Restore WebView scroll after load
   const handleWebViewLoadEnd = useCallback(() => {
     if (webViewScrollYRef.current > 0) {
       setTimeout(() => {
@@ -132,9 +124,8 @@ export default function EditorScreen() {
       contentRef.current = newContent;
       editorRef.current?.setNativeProps({ text: newContent });
       setTimeout(() => editorRef.current?.setSelection(newPos, newPos), 50);
-      syncToContext(newContent);
     },
-    [state.currentFile, syncToContext],
+    [state.currentFile],
   );
 
   useEffect(() => {
@@ -146,7 +137,7 @@ export default function EditorScreen() {
   return (
     <View style={[styles.container, { backgroundColor: theme.bgColor }]}>
       <View style={[styles.header, { borderBottomColor: theme.borderColor, paddingTop: insets.top + 4 }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={theme.accentColor} />
         </TouchableOpacity>
         <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
@@ -164,7 +155,6 @@ export default function EditorScreen() {
       {!isPreview && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
-        {/* WebView: mounted only in preview mode (saves memory in source mode) */}
         {isPreview && (
           <WebView
             ref={webViewRef}
@@ -188,7 +178,6 @@ export default function EditorScreen() {
           />
         )}
 
-        {/* TextInput: always mounted (display toggle preserves cursor), cheap native view */}
         <TextInput
           ref={editorRef}
           style={[
