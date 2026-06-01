@@ -11,6 +11,7 @@ import {
   Alert,
   TextInput,
   Modal,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -35,6 +36,7 @@ export default function FileListScreen() {
   const [renameTarget, setRenameTarget] = useState<FileInfo | null>(null);
   const [contextMenuTarget, setContextMenuTarget] = useState<FileInfo | null>(null);
   const [fabOpen, setFabOpen] = useState(false);
+  const [loadingFile, setLoadingFile] = useState(false);
   const [initializing, setInitializing] = useState(true);
 
   // On mount, ensure and use the default mobmark directory
@@ -64,6 +66,7 @@ export default function FileListScreen() {
   }, [currentDir]);
 
   const handleOpenFile = async (file: FileInfo) => {
+    setLoadingFile(true);
     try {
       const content = await readFile(file.uri);
       const currentFile: CurrentFile = {
@@ -80,6 +83,8 @@ export default function FileListScreen() {
       } else {
         Alert.alert('Error', 'Unsupported file encoding.');
       }
+    } finally {
+      setLoadingFile(false);
     }
   };
 
@@ -235,6 +240,15 @@ export default function FileListScreen() {
         <Ionicons name={fabOpen ? 'close' : 'add'} size={28} color="#fff" />
       </TouchableOpacity>
 
+      <Modal visible={loadingFile} transparent animationType="fade">
+        <View style={styles.loaderOverlay}>
+          <View style={styles.loaderBox}>
+            <ActivityIndicator size="large" color="#bc6a3a" />
+            <Text style={styles.loaderText}>Loading...</Text>
+          </View>
+        </View>
+      </Modal>
+
       <FileContextMenu
         visible={!!contextMenuTarget}
         fileName={contextMenuTarget?.name ?? ''}
@@ -281,6 +295,27 @@ export default function FileListScreen() {
 }
 
 const styles = StyleSheet.create({
+  loaderOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  loaderBox: {
+    backgroundColor: '#fcfaf7',
+    borderRadius: 14,
+    paddingVertical: 28,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd5ca',
+    shadowColor: '#493122',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  loaderText: { marginTop: 14, fontSize: 15, color: '#6b625a' },
   container: { flex: 1, backgroundColor: '#faf9f5' },
   centerContainer: {
     flex: 1,
