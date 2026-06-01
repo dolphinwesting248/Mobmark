@@ -1,6 +1,6 @@
 // src/themes/default.ts
 // Bump this version whenever DEFAULT_CSS changes to auto-update stored preset
-export const PRESET_VERSION = 3;
+export const PRESET_VERSION = 4;
 
 export const DEFAULT_CSS = `:root {
     --side-bar-bg-color: #f5f2ec;
@@ -230,6 +230,20 @@ pre code {
     color: inherit;
     white-space: inherit;
 }
+
+/* highlight.js github-like light theme */
+.hljs { color: #24292e; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag, .hljs-title, .hljs-section, .hljs-type, .hljs-name, .hljs-selector-id, .hljs-strong { font-weight: bold; color: #d73a49; }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-attribute, .hljs-meta .hljs-string { color: #032f62; }
+.hljs-comment, .hljs-quote, .hljs-deletion, .hljs-meta { color: #6a737d; }
+.hljs-number, .hljs-variable, .hljs-template-variable, .hljs-tag .hljs-attr, .hljs-type { color: #005cc5; }
+.hljs-built_in, .hljs-title.class_, .hljs-class .hljs-title { color: #6f42c1; }
+.hljs-symbol, .hljs-bullet, .hljs-link, .hljs-subst, .hljs-params { color: #e36209; }
+.hljs-function .hljs-title, .hljs-title.function_ { color: #6f42c1; }
+.hljs-tag { color: #22863a; }
+.hljs-attr { color: #6f42c1; }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: bold; }
 
 /* Inline code — pill style, only outside pre */
 p code, li code, td code, th code, h1 code, h2 code, h3 code, h4 code, h5 code, h6 code, a code, strong code, em code, blockquote code {
