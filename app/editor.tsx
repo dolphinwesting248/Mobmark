@@ -7,6 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
+  Linking,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useRouter } from 'expo-router';
@@ -119,6 +120,17 @@ export default function EditorScreen() {
               originWhitelist={['*']}
               scrollEnabled
               showsVerticalScrollIndicator
+              onShouldStartLoadWithRequest={(request) => {
+                // Allow initial load (about:blank) and same-document anchors
+                if (request.url === 'about:blank') return true;
+                if (request.navigationType !== 'click') return true;
+                // Open external links in device browser
+                if (request.url.startsWith('http')) {
+                  Linking.openURL(request.url).catch(() => {});
+                  return false;
+                }
+                return true;
+              }}
             />
           )}
         </View>
