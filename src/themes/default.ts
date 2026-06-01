@@ -214,22 +214,26 @@ pre {
     -webkit-overflow-scrolling: touch;
 }
 
-/* Code inside pre — strip inline styling, inherit from pre */
-pre > code {
-    border: 0 !important;
-    background: transparent !important;
-    padding: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    font-family: inherit !important;
-    font-size: inherit !important;
-    color: inherit !important;
+/* Base code — no inline styling by default */
+code {
+    font-family: var(--font-mono);
+}
+
+/* Code inside pre — strip styling, inherit from pre */
+pre code {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
     white-space: inherit;
 }
 
-/* Inline code — only match code that is NOT inside pre */
-:not(pre) > code {
-    font-family: var(--font-mono);
+/* Inline code — pill style, only outside pre */
+p code, li code, td code, th code, h1 code, h2 code, h3 code, h4 code, h5 code, h6 code, a code, strong code, em code, blockquote code {
     border: 1px solid var(--inline-code-border-color);
     background-color: var(--inline-code-bg-color);
     color: var(--inline-code-color);
