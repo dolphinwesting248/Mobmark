@@ -28,20 +28,26 @@ export default function EditorScreen() {
   const webViewRef = useRef<WebView>(null);
   const editorRef = useRef<TextInput>(null);
 
-  const [previewHTML, setPreviewHTML] = useState('');
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
-  const [loading, setLoading] = useState(true);
 
-  // Persist cursor & scroll across mode switches
+  // Both panels kept mounted; display toggle preserves scroll + cursor
+  const isPreview = state.editMode === 'preview';
+
+  // Preview state
+  const [previewHTML, setPreviewHTML] = useState('');
+  const webViewReadyRef = useRef(false);
+  const webViewScrollYRef = useRef(0);
+
+  // Cursor persistence
   const selectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
   const cursorStateRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
-  const webViewScrollYRef = useRef(0);
 
   useAutoSave(2000);
 
   const content = state.currentFile?.content ?? '';
 
+  // Word/line stats
   useEffect(() => {
     if (!state.currentFile) return;
     const text = state.currentFile.content;
@@ -49,42 +55,43 @@ export default function EditorScreen() {
     setLineCount(text.split('\n').length);
   }, [state.currentFile?.content]);
 
-  // Generate preview HTML
-  useEffect(() => {
-    (async () => {
-      if (!content) {
-        setPreviewHTML(buildPreviewHTML('<p style="color: #999;">Empty document</p>', css));
-        setLoading(false);
-        return;
-      }
-      try {
-        const html = await markdownToHTML(content);
-        setPreviewHTML(buildPreviewHTML(html, css));
-      } catch {
-        setPreviewHTML(buildPreviewHTML('<p>Render error</p>', css));
-      }
-      setLoading(false);
-    })();
-  }, [content, css]);
+  // Generate preview body HTML (no wrapper — raw body only)
+  const generateBodyHTML = useCallback(async (md: string): Promise<string> => {
+    if (!md) return '<p style="color: #999;">Empty document</p>';
+    try {
+      return await markdownToHTML(md);
+    } catch {
+      return '<p>Render error</p>';
+    }
+  }, []);
 
-  // Regenerate preview when switching to preview mode, restore cursor when switching to source
+  // On mode switch: generate or inject preview
   useEffect(() => {
-    if (state.editMode === 'preview' && content) {
+    if (!content && !state.currentFile) return;
+
+    if (isPreview) {
       (async () => {
-        const html = await markdownToHTML(content);
-        setPreviewHTML(buildPreviewHTML(html, css));
-        // Restore scroll position
-        setTimeout(() => {
+        const body = await generateBodyHTML(content);
+        if (webViewReadyRef.current) {
+          // Hot swap: inject content without full reload
+          const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
           webViewRef.current?.injectJavaScript(
-            `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
+            `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
           );
-        }, 100);
+          setTimeout(() => {
+            webViewRef.current?.injectJavaScript(
+              `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
+            );
+          }, 50);
+        } else {
+          // Cold start: full page load
+          setPreviewHTML(buildPreviewHTML(body, css));
+        }
       })();
-    } else if (state.editMode === 'source') {
-      // Restore cursor after TextInput remounts
+    } else {
+      // Restore cursor on switching to source
       setTimeout(() => {
-        const pos = cursorStateRef.current;
-        editorRef.current?.setSelection(pos.start, pos.end);
+        editorRef.current?.setSelection(cursorStateRef.current.start, cursorStateRef.current.end);
       }, 80);
     }
   }, [state.editMode]);
@@ -96,6 +103,10 @@ export default function EditorScreen() {
         webViewScrollYRef.current = data.scrollY;
       }
     } catch {}
+  }, []);
+
+  const handleWebViewLoadEnd = useCallback(() => {
+    webViewReadyRef.current = true;
   }, []);
 
   const handleInsert = useCallback(
@@ -137,46 +148,40 @@ export default function EditorScreen() {
         </Text>
         <TouchableOpacity onPress={actions.toggleEditMode} style={styles.modeBtn}>
           <Ionicons
-            name={state.editMode === 'preview' ? 'create-outline' : 'eye-outline'}
+            name={isPreview ? 'create-outline' : 'eye-outline'}
             size={24}
             color={theme.accentColor}
           />
         </TouchableOpacity>
       </View>
 
-      {/* Content */}
-      {state.editMode === 'preview' ? (
-        <View style={styles.previewContainer}>
-          {loading ? (
-            <View style={styles.loadingContainer}>
-              <Text style={{ color: theme.mutedColor }}>Loading preview...</Text>
-            </View>
-          ) : (
-            <WebView
-              ref={webViewRef}
-              source={{ html: previewHTML }}
-              style={styles.webview}
-              originWhitelist={['*']}
-              scrollEnabled
-              showsVerticalScrollIndicator
-              onMessage={handleWebViewMessage}
-              onShouldStartLoadWithRequest={(request) => {
-                if (request.url === 'about:blank') return true;
-                if (request.navigationType !== 'click') return true;
-                if (request.url.startsWith('http')) {
-                  Linking.openURL(request.url).catch(() => {});
-                  return false;
-                }
-                return true;
-              }}
-            />
-          )}
-        </View>
-      ) : (
+      {/* Content — both panels kept mounted via display toggle */}
+      <View style={styles.contentArea}>
+        <WebView
+          ref={webViewRef}
+          source={{ html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css) }}
+          style={[styles.panel, isPreview ? styles.panelShow : styles.panelHide]}
+          originWhitelist={['*']}
+          scrollEnabled
+          showsVerticalScrollIndicator
+          onMessage={handleWebViewMessage}
+          onLoadEnd={handleWebViewLoadEnd}
+          onShouldStartLoadWithRequest={(request) => {
+            if (request.url === 'about:blank') return true;
+            if (request.navigationType !== 'click') return true;
+            if (request.url.startsWith('http')) {
+              Linking.openURL(request.url).catch(() => {});
+              return false;
+            }
+            return true;
+          }}
+        />
         <TextInput
           ref={editorRef}
           style={[
+            styles.panel,
             styles.editor,
+            isPreview ? styles.panelHide : styles.panelShow,
             {
               color: theme.textColor,
               backgroundColor: theme.bgColor,
@@ -195,15 +200,16 @@ export default function EditorScreen() {
           autoCorrect={false}
           autoCapitalize="none"
           spellCheck={false}
+          editable={isPreview ? false : true}
         />
-      )}
+      </View>
 
       {/* Footer */}
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
         <Text style={[styles.stats, { color: theme.mutedColor }]}>
           {wordCount} words | {lineCount} lines
         </Text>
-        {state.editMode === 'source' && <EditorToolbar onInsert={handleInsert} />}
+        {!isPreview && <EditorToolbar onInsert={handleInsert} />}
       </View>
     </View>
   );
@@ -219,15 +225,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   backBtn: { paddingRight: 12 },
-  backText: { fontSize: 18 },
   fileName: { flex: 1, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   modeBtn: { paddingLeft: 12 },
-  modeText: { fontSize: 22 },
-  previewContainer: { flex: 1 },
-  webview: { flex: 1, backgroundColor: 'transparent' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  contentArea: { flex: 1, position: 'relative' },
+  panel: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  panelShow: { display: 'flex' as const },
+  panelHide: { display: 'none' as const },
   editor: {
-    flex: 1,
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 16,
