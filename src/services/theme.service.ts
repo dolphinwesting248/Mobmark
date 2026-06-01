@@ -1,0 +1,104 @@
+// src/services/theme.service.ts
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Theme, ThemeVariables, REQUIRED_CSS_VARS, RequiredCSSVar } from '../types';
+
+const THEMES_KEY = 'mobmark_themes';
+const ACTIVE_THEME_KEY = 'mobmark_active_theme';
+
+/** Extract :root CSS variable block into key-value map */
+export function parseCSSVariables(css: string): Record<string, string> {
+  const rootMatch = css.match(/:root\s*\{([^}]*)\}/s);
+  if (!rootMatch) return {};
+
+  const vars: Record<string, string> = {};
+  const body = rootMatch[1];
+  const regex = /(--[\w-]+)\s*:\s*([^;]+);/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(body)) !== null) {
+    vars[match[1].trim()] = match[2].trim();
+  }
+
+  return vars;
+}
+
+/** Validate CSS has all required :root variables */
+export function validateCSS(css: string): { valid: boolean; missingVars: string[] } {
+  const vars = parseCSSVariables(css);
+  const missingVars = REQUIRED_CSS_VARS.filter((v) => !vars[v]);
+  return { valid: missingVars.length === 0, missingVars };
+}
+
+/** Convert parsed CSS variables to RN-compatible ThemeVariables */
+export function cssToThemeVariables(cssVars: Record<string, string>): ThemeVariables {
+  return {
+    bgColor: cssVars['--bg-color'] || '#ffffff',
+    textColor: cssVars['--text-color'] || '#333333',
+    headingColor: cssVars['--heading-color'] || '#000000',
+    accentColor: cssVars['--accent-color'] || '#0066cc',
+    borderColor: cssVars['--border-color'] || '#cccccc',
+    codeBgColor: cssVars['--code-bg-color'] || '#f5f5f5',
+    quoteBgColor: cssVars['--quote-bg-color'] || '#f0f0f0',
+    mutedColor: cssVars['--control-text-color'] || '#999999',
+    fontBody: cssVars['--font-body'] || 'Georgia, serif',
+    fontMono: cssVars['--font-mono'] || 'Menlo, monospace',
+    fontSize: cssVars['--font-size'] || '16px',
+  };
+}
+
+/** Load all themes from storage */
+export async function loadThemes(): Promise<Theme[]> {
+  const raw = await AsyncStorage.getItem(THEMES_KEY);
+  if (!raw) return [];
+  return JSON.parse(raw) as Theme[];
+}
+
+/** Save full theme list to storage */
+export async function saveThemes(themes: Theme[]): Promise<void> {
+  await AsyncStorage.setItem(THEMES_KEY, JSON.stringify(themes));
+}
+
+/** Add a new theme */
+export async function addTheme(theme: Theme): Promise<void> {
+  const themes = await loadThemes();
+  themes.push(theme);
+  await saveThemes(themes);
+}
+
+/** Remove a theme by id (only non-preset) */
+export async function removeTheme(id: string): Promise<void> {
+  const themes = await loadThemes();
+  const filtered = themes.filter((t) => t.id !== id);
+  await saveThemes(filtered);
+}
+
+/** Get current active theme id */
+export async function getActiveThemeId(): Promise<string | null> {
+  return AsyncStorage.getItem(ACTIVE_THEME_KEY);
+}
+
+/** Set active theme id */
+export async function setActiveThemeId(id: string): Promise<void> {
+  await AsyncStorage.setItem(ACTIVE_THEME_KEY, id);
+}
+
+/** Build a complete HTML document with injected CSS for WebView rendering */
+export function buildPreviewHTML(bodyHTML: string, css: string): string {
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<style>${css}</style>
+</head>
+<body>
+<div id="write">${bodyHTML}</div>
+</body>
+</html>`;
+}
+
+/** Generate a unique ID for themes */
+export function generateThemeId(): string {
+  return `theme_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
