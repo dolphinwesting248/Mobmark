@@ -27,25 +27,22 @@ export function markdownToHTML(md: string): string {
 
 export interface HeadingItem {
   level: number;
-  text: string;       // with markdown syntax, for edit mode matching
-  plainText: string;  // without syntax, for preview mode textContent matching
+  text: string;
   id: string;
 }
 
-/** Recursively collect text from tokens, preserving inline markdown syntax */
-function getTokenText(tokens: any[]): string {
-  return tokens.map((t: any) => {
-    if (t.type === 'text') return t.text;
-    if (t.type === 'strong') return '**' + getTokenText(t.tokens || []) + '**';
-    if (t.type === 'em') return '*' + getTokenText(t.tokens || []) + '*';
-    if (t.type === 'codespan') return '`' + t.text + '`';
-    if (t.type === 'del') return '~~' + getTokenText(t.tokens || []) + '~~';
-    if (t.type === 'link') return getTokenText(t.tokens || []);
-    if (t.type === 'image') return t.text || '';
-    if (t.type === 'html') return t.text || '';
-    if (t.tokens) return getTokenText(t.tokens);
-    return t.text || '';
-  }).join('');
+/** Recursively extract plain text from a marked token and its children */
+function tokenText(token: any): string {
+  if (token.type === 'text') return token.text ?? '';
+  if (token.type === 'codespan') return token.text ?? '';
+  if (token.type === 'link') return token.text ?? tokenTokens(token);
+  if (token.type === 'image') return token.text ?? tokenTokens(token);
+  if (token.tokens) return tokenTokens(token);
+  return token.raw ?? '';
+}
+
+function tokenTokens(token: any): string {
+  return token.tokens?.map((t: any) => tokenText(t)).join('') ?? '';
 }
 
 /** Extract headings from markdown for outline */
@@ -54,13 +51,11 @@ export function extractHeadings(md: string): HeadingItem[] {
   const headings: HeadingItem[] = [];
   for (const token of tokens) {
     if (token.type === 'heading') {
-      const rawText = token.tokens
-        ? getTokenText(token.tokens)
-        : (token as any).text ?? '';
-      // Plain text for id generation and preview matching (strip markdown syntax)
-      const plainText = rawText.replace(/[*_~`]/g, '').trim();
-      const id = plainText.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
-      headings.push({ level: token.depth, text: rawText, plainText, id });
+      const text = token.tokens
+        ? token.tokens.map((t: any) => tokenText(t)).join('')
+        : token.text ?? '';
+      const id = text.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
+      headings.push({ level: token.depth, text, id });
     }
   }
   return headings;
