@@ -116,14 +116,40 @@ export default function EditorScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Content — both panels always mounted for scroll preservation */}
+      {/* Content — TextInput bottom layer, WebView top layer (WebView on top receives touches directly) */}
       <View style={styles.contentArea}>
+        <TextInput
+          ref={editorRef}
+          style={[
+            styles.panel,
+            styles.editor,
+            {
+              color: theme.textColor,
+              backgroundColor: theme.bgColor,
+              fontSize: state.preferences.fontSize,
+            },
+            // In preview mode: hide TextInput, let WebView receive touches
+            isPreview ? styles.panelHidden : styles.panelVisible,
+          ]}
+          value={content}
+          onChangeText={actions.updateContent}
+          onSelectionChange={(e) => {
+            selectionRef.current = e.nativeEvent.selection;
+          }}
+          multiline
+          textAlignVertical="top"
+          autoCorrect={false}
+          autoCapitalize="none"
+          spellCheck={false}
+          editable={!isPreview}
+        />
+
         {loading ? (
           <View
             style={[
               styles.panel,
-              isPreview ? styles.panelVisible : styles.panelHidden,
               styles.loadingContainer,
+              isPreview ? styles.panelVisible : styles.panelHidden,
             ]}
           >
             <Text style={{ color: theme.mutedColor }}>Loading preview...</Text>
@@ -150,31 +176,6 @@ export default function EditorScreen() {
             }}
           />
         )}
-
-        <TextInput
-          ref={editorRef}
-          style={[
-            styles.panel,
-            styles.editor,
-            isPreview ? styles.panelHidden : styles.panelVisible,
-            {
-              color: theme.textColor,
-              backgroundColor: theme.bgColor,
-              fontSize: state.preferences.fontSize,
-            },
-          ]}
-          value={content}
-          onChangeText={actions.updateContent}
-          onSelectionChange={(e) => {
-            selectionRef.current = e.nativeEvent.selection;
-          }}
-          multiline
-          textAlignVertical="top"
-          autoCorrect={false}
-          autoCapitalize="none"
-          spellCheck={false}
-          editable={!isPreview}
-        />
       </View>
 
       {/* Footer */}
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
   fileName: { flex: 1, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   modeBtn: { paddingLeft: 12 },
   modeText: { fontSize: 22 },
-  contentArea: { flex: 1, position: 'relative', overflow: 'hidden' },
+  contentArea: { flex: 1, position: 'relative' },
   panel: {
     position: 'absolute',
     top: 0,
