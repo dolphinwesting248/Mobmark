@@ -14,27 +14,35 @@ export async function ensureMobmarkDir(): Promise<string> {
   return MOBMARK_DIR;
 }
 
-/** Scan a directory for .md files (flat, non-recursive) */
+/** Scan a directory for .md files and subfolders (flat, non-recursive) */
 export async function scanDirectory(dirUri: string): Promise<FileInfo[]> {
   await ensureDir(dirUri);
   const entries = await FileSystem.readDirectoryAsync(dirUri);
-  const mdFiles: FileInfo[] = [];
+  const items: FileInfo[] = [];
 
   for (const name of entries) {
-    if (!name.endsWith('.md')) continue;
     const uri = `${dirUri}${name}`;
     const info = await FileSystem.getInfoAsync(uri);
-    if (info.exists && !info.isDirectory) {
-      mdFiles.push({
+    if (!info.exists) continue;
+
+    if (info.isDirectory) {
+      items.push({ uri, name, size: 0, lastModified: 0, isDirectory: true });
+    } else if (name.endsWith('.md')) {
+      items.push({
         uri,
         name,
         size: info.size ?? 0,
-        lastModified: (info.modificationTime ?? 0) * 1000, // seconds → ms
+        lastModified: (info.modificationTime ?? 0) * 1000,
       });
     }
   }
 
-  return mdFiles.sort((a, b) => a.name.localeCompare(b.name));
+  // Folders first, then alphabetical
+  return items.sort((a, b) => {
+    if (a.isDirectory && !b.isDirectory) return -1;
+    if (!a.isDirectory && b.isDirectory) return 1;
+    return a.name.localeCompare(b.name);
+  });
 }
 
 /** Read file content as UTF-8 string */
@@ -51,6 +59,15 @@ export async function writeFile(uri: string, content: string): Promise<void> {
   await FileSystem.writeAsStringAsync(uri, content, {
     encoding: FileSystem.EncodingType.UTF8,
   });
+}
+
+/** Create a new folder */
+export async function createFolder(dirUri: string, name: string): Promise<FileInfo> {
+  const uri = `${dirUri}${name}/`;
+  const existing = await FileSystem.getInfoAsync(uri);
+  if (existing.exists) throw new Error('FILE_EXISTS');
+  await FileSystem.makeDirectoryAsync(uri);
+  return { uri, name, size: 0, lastModified: Date.now(), isDirectory: true };
 }
 
 /** Create a new empty .md file */

@@ -25,14 +25,23 @@ export function FileListItem({ file, onPress, onLongPress }: Props) {
       onLongPress={onLongPress}
       delayLongPress={500}
     >
-      <Ionicons name="document-text-outline" size={24} color="#6b625a" style={styles.icon} />
+      <Ionicons
+        name={file.isDirectory ? 'folder-outline' : 'document-text-outline'}
+        size={24}
+        color={file.isDirectory ? '#bc6a3a' : '#6b625a'}
+        style={styles.icon}
+      />
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={1}>
           {file.name}
         </Text>
-        <Text style={styles.meta}>
-          {formatRelativeTime(file.lastModified)} · {formatFileSize(file.size)}
-        </Text>
+        {file.isDirectory ? (
+          <Text style={styles.meta}>Folder</Text>
+        ) : (
+          <Text style={styles.meta}>
+            {formatRelativeTime(file.lastModified)} · {formatFileSize(file.size)}
+          </Text>
+        )}
       </View>
     </TouchableOpacity>
   );

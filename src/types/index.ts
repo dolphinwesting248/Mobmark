@@ -26,12 +26,13 @@ export interface Theme {
   isPreset: boolean;
 }
 
-/** A file entry in the directory listing */
+/** A file or folder entry in the directory listing */
 export interface FileInfo {
   uri: string;
   name: string;
   size: number;
   lastModified: number;
+  isDirectory?: boolean;
 }
 
 /** Currently open file state */
