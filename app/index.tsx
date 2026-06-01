@@ -103,24 +103,36 @@ export default function FileListScreen() {
   const handleImport = async () => {
     setFabOpen(false);
     try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['text/markdown', 'text/plain', '*/*'],
+      const pickerResult = await DocumentPicker.getDocumentAsync({
+        type: '*/*',
         copyToCacheDirectory: true,
         multiple: true,
       });
-      if (result.canceled || !result.assets?.length) return;
 
-      for (const asset of result.assets) {
+      if (pickerResult.canceled) return;
+      if (!pickerResult.assets?.length) {
+        Alert.alert('Warning', 'No files selected.');
+        return;
+      }
+
+      let imported = 0;
+      for (const asset of pickerResult.assets) {
         if (!asset.name.toLowerCase().endsWith('.md')) continue;
         try {
           await importFile(asset.uri, currentDir, asset.name);
-        } catch {
-          // skip individual failures
+          imported++;
+        } catch (e: any) {
+          Alert.alert('Import error', `Failed: ${asset.name}\n${e?.message || String(e)}`);
         }
       }
-      loadFiles();
-    } catch {
-      Alert.alert('Error', 'Failed to import file.');
+
+      if (imported > 0) {
+        await loadFiles();
+      } else {
+        Alert.alert('Warning', 'No .md files were imported. Only .md files are supported.');
+      }
+    } catch (e: any) {
+      Alert.alert('Error', `Import failed: ${e?.message || String(e)}`);
     }
   };
 
