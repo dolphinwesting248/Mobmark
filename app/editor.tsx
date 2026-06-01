@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   Linking,
+  ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,10 +39,11 @@ export default function EditorScreen() {
   const [initialContent] = useState(state.currentFile?.content ?? '');
 
   const isPreview = state.editMode === 'preview';
+  const [switching, setSwitching] = useState(false);
+  const switchIdRef = useRef(0);
 
   // Preview state
   const [previewHTML, setPreviewHTML] = useState('');
-  const [previewLoading, setPreviewLoading] = useState(true);
   const webViewReadyRef = useRef(false);
   const webViewScrollYRef = useRef(0);
 
@@ -101,36 +104,38 @@ export default function EditorScreen() {
 
   // Initial preview and on mode switch
   useEffect(() => {
-    if (!isPreview) return;
-    const text = contentRef.current;
-    setPreviewLoading(true);
-    (async () => {
-      const body = await generateBodyHTML(text);
-      if (webViewReadyRef.current) {
-        const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
-        webViewRef.current?.injectJavaScript(
-          `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
-        );
-        setTimeout(() => {
-          webViewRef.current?.injectJavaScript(
-            `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
-          );
-        }, 50);
-        setPreviewLoading(false);
-      } else {
-        setPreviewHTML(buildPreviewHTML(body, css));
-      }
-    })();
-  }, [isPreview]);
+    switchIdRef.current += 1;
+    const myId = switchIdRef.current;
+    setSwitching(true);
 
-  // Restore cursor when switching to source
-  useEffect(() => {
-    if (!isPreview) {
+    if (isPreview) {
+      const text = contentRef.current;
+      (async () => {
+        const body = await generateBodyHTML(text);
+        if (switchIdRef.current !== myId) return; // superseded by newer switch
+        if (webViewReadyRef.current) {
+          const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+          webViewRef.current?.injectJavaScript(
+            `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
+          );
+          setTimeout(() => {
+            webViewRef.current?.injectJavaScript(
+              `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
+            );
+          }, 50);
+        } else {
+          setPreviewHTML(buildPreviewHTML(body, css));
+        }
+        setSwitching(false);
+      })();
+    } else {
       setTimeout(() => {
+        if (switchIdRef.current !== myId) return;
         editorRef.current?.setSelection(
           cursorStateRef.current.start,
           cursorStateRef.current.end,
         );
+        setSwitching(false);
       }, 80);
     }
   }, [isPreview]);
@@ -146,7 +151,6 @@ export default function EditorScreen() {
 
   const handleWebViewLoadEnd = useCallback(() => {
     webViewReadyRef.current = true;
-    setPreviewLoading(false);
   }, []);
 
   const handleInsert = useCallback(
@@ -200,13 +204,6 @@ export default function EditorScreen() {
       {!isPreview && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
-        {previewLoading && isPreview && (
-          <View style={styles.loadingOverlay}>
-            <Text style={[styles.loadingText, { color: theme.mutedColor }]}>
-              Loading preview...
-            </Text>
-          </View>
-        )}
         <WebView
           ref={webViewRef}
           source={{ html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css), baseUrl: fileBaseUrl }}
@@ -260,6 +257,15 @@ export default function EditorScreen() {
           {wordCount} words | {lineCount} lines
         </Text>
       </View>
+
+      <Modal visible={switching} transparent animationType="fade">
+        <View style={styles.switchOverlay}>
+          <View style={styles.switchBox}>
+            <ActivityIndicator size="large" color="#bc6a3a" />
+            <Text style={styles.switchText}>Rendering preview...</Text>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -299,13 +305,25 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   stats: { fontSize: 11, paddingVertical: 6, textAlign: 'right' },
-  loadingOverlay: {
-    position: 'absolute' as const,
-    top: 0, left: 0, right: 0, bottom: 0,
+  switchOverlay: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(250,249,245,0.85)',
-    zIndex: 999,
+    backgroundColor: 'rgba(0,0,0,0.25)',
   },
-  loadingText: { fontSize: 15, color: '#6b625a' },
+  switchBox: {
+    backgroundColor: '#fcfaf7',
+    borderRadius: 14,
+    paddingVertical: 28,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd5ca',
+    shadowColor: '#493122',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  switchText: { marginTop: 14, fontSize: 15, color: '#6b625a' },
 });
