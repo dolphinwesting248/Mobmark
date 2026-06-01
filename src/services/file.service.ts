@@ -89,9 +89,9 @@ export async function deleteFile(uri: string): Promise<void> {
   await FileSystem.deleteAsync(uri, { idempotent: true });
 }
 
-/** Rename a file, returns new FileInfo */
-export async function renameFile(uri: string, newName: string): Promise<FileInfo> {
-  const safeName = newName.endsWith('.md') ? newName : `${newName}.md`;
+/** Rename a file or folder, returns new FileInfo */
+export async function renameFile(uri: string, newName: string, isDirectory?: boolean): Promise<FileInfo> {
+  const safeName = isDirectory ? newName : (newName.endsWith('.md') ? newName : `${newName}.md`);
   const dir = uri.substring(0, uri.lastIndexOf('/') + 1);
   const newUri = `${dir}${safeName}`;
 
@@ -101,7 +101,7 @@ export async function renameFile(uri: string, newName: string): Promise<FileInfo
   }
 
   await FileSystem.moveAsync({ from: uri, to: newUri });
-  return { uri: newUri, name: safeName, size: 0, lastModified: Date.now() };
+  return { uri: newUri, name: safeName, size: 0, lastModified: Date.now(), isDirectory };
 }
 
 /** Format file size for display */

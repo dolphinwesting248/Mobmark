@@ -14,13 +14,14 @@ import { Ionicons } from '@expo/vector-icons';
 interface Props {
   visible: boolean;
   fileName: string;
+  isDirectory?: boolean;
   onRename: () => void;
   onShare: () => void;
   onDelete: () => void;
   onClose: () => void;
 }
 
-export function FileContextMenu({ visible, fileName, onRename, onShare, onDelete, onClose }: Props) {
+export function FileContextMenu({ visible, fileName, isDirectory, onRename, onShare, onDelete, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
@@ -34,12 +35,12 @@ export function FileContextMenu({ visible, fileName, onRename, onShare, onDelete
             <Text style={styles.rowText}>Rename</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.row} onPress={onShare}>
-            <Ionicons name="share-outline" size={20} color="#6b625a" style={styles.icon} />
-            <Text style={styles.rowText}>Share</Text>
-          </TouchableOpacity>
-
-          <View style={styles.divider} />
+          {!isDirectory && (
+            <TouchableOpacity style={styles.row} onPress={onShare}>
+              <Ionicons name="share-outline" size={20} color="#6b625a" style={styles.icon} />
+              <Text style={styles.rowText}>Share</Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity style={styles.row} onPress={onDelete}>
             <Ionicons name="trash-outline" size={20} color="#c0392b" style={styles.icon} />

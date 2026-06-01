@@ -40,6 +40,7 @@ export default function FileListScreen() {
   const [showNewFolderInput, setShowNewFolderInput] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileInfo | null>(null);
   const [contextMenuTarget, setContextMenuTarget] = useState<FileInfo | null>(null);
+  const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<FileInfo | null>(null);
   const [fabOpen, setFabOpen] = useState(false);
   const fabAnimY = useRef(new Animated.Value(40)).current;
   const fabAnimOpacity = useRef(new Animated.Value(0)).current;
@@ -85,9 +86,9 @@ export default function FileListScreen() {
   }, [currentDir]);
 
   const navigateToFolder = useCallback((dirUri: string) => {
-    setCurrentDir(dirUri);
-    // loadFiles will trigger via useEffect-like pattern — call immediately
-    scanDirectory(dirUri).then(setFiles).catch(() => {});
+    const dir = dirUri.endsWith('/') ? dirUri : dirUri + '/';
+    setCurrentDir(dir);
+    scanDirectory(dir).then(setFiles).catch(() => {});
   }, []);
 
   const goToParent = useCallback(() => {
@@ -135,7 +136,15 @@ export default function FileListScreen() {
     const file = contextMenuTarget;
     if (!file) return;
     setContextMenuTarget(null);
-    deleteFile(file.uri).then(() => loadFiles());
+    setDeleteConfirmTarget(file);
+  };
+
+  const handleConfirmDelete = async () => {
+    const file = deleteConfirmTarget;
+    if (!file) return;
+    setDeleteConfirmTarget(null);
+    await deleteFile(file.uri);
+    loadFiles();
   };
 
   const handleContextShare = async () => {
@@ -197,7 +206,7 @@ export default function FileListScreen() {
     const newName = newFileName.trim();
     if (!newName) return;
     try {
-      const updated = await renameFile(renameTarget.uri, newName);
+      const updated = await renameFile(renameTarget.uri, newName, renameTarget.isDirectory);
       if (state.currentFile && state.currentFile.uri === renameTarget.uri) {
         actions.openFile({ ...state.currentFile, name: updated.name, uri: updated.uri });
       }
@@ -295,6 +304,7 @@ export default function FileListScreen() {
       <FileContextMenu
         visible={!!contextMenuTarget}
         fileName={contextMenuTarget?.name ?? ''}
+        isDirectory={contextMenuTarget?.isDirectory}
         onRename={handleContextRename}
         onShare={handleContextShare}
         onDelete={handleContextDelete}
@@ -336,6 +346,28 @@ export default function FileListScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Delete confirmation modal */}
+      <Modal visible={!!deleteConfirmTarget} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>
+              Delete {deleteConfirmTarget?.isDirectory ? 'folder' : 'file'}
+            </Text>
+            <Text style={styles.deleteConfirmText}>
+              "{deleteConfirmTarget?.name}" will be permanently deleted.
+            </Text>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity onPress={() => setDeleteConfirmTarget(null)}>
+                <Text style={styles.modalCancel}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleConfirmDelete}>
+                <Text style={styles.modalDelete}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -361,4 +393,6 @@ const styles = StyleSheet.create({
   modalButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 20 },
   modalCancel: { fontSize: 16, color: '#999' },
   modalOk: { fontSize: 16, color: '#bc6a3a', fontWeight: '600' },
+  deleteConfirmText: { fontSize: 15, color: '#6b625a', marginBottom: 20, lineHeight: 22 },
+  modalDelete: { fontSize: 16, color: '#c0392b', fontWeight: '600' },
 });
