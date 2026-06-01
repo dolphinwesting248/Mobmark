@@ -22,9 +22,7 @@ function RootNavigator() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: '#faf9f5' },
-          headerTintColor: '#1c1815',
-          headerTitleStyle: { fontWeight: '600' },
+          headerShown: false,
         }}
       >
         <Stack.Screen name="index" options={{ title: 'Mobmark' }} />

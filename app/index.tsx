@@ -12,6 +12,7 @@ import {
   Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { FileListItem } from '../src/components/FileListItem';
 import { EmptyState } from '../src/components/EmptyState';
@@ -21,6 +22,7 @@ import { FileInfo, CurrentFile } from '../src/types';
 export default function FileListScreen() {
   const { state, actions } = useApp();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [currentDir, setCurrentDir] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -149,7 +151,7 @@ export default function FileListScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.dirBar}>
+      <View style={[styles.dirBar, { paddingTop: insets.top + 8 }]}>
         <Text style={styles.dirText} numberOfLines={1}>
           📁 Mobmark
         </Text>
@@ -173,7 +175,7 @@ export default function FileListScreen() {
       />
 
       <TouchableOpacity
-        style={styles.fab}
+        style={[styles.fab, { bottom: insets.bottom + 24 }]}
         onPress={() => setShowNewFileInput(true)}
       >
         <Text style={styles.fabText}>+</Text>

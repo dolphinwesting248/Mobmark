@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { useAutoSave } from '../src/hooks/useAutoSave';
 import { useTheme } from '../src/hooks/useTheme';
@@ -21,6 +22,7 @@ export default function EditorScreen() {
   const { state, actions } = useApp();
   const router = useRouter();
   const { theme, css } = useTheme();
+  const insets = useSafeAreaInsets();
   const webViewRef = useRef<WebView>(null);
   const editorRef = useRef<TextInput>(null);
 
@@ -33,7 +35,6 @@ export default function EditorScreen() {
 
   const content = state.currentFile?.content ?? '';
 
-  // Update stats on content change
   useEffect(() => {
     if (!state.currentFile) return;
     const text = state.currentFile.content;
@@ -41,7 +42,6 @@ export default function EditorScreen() {
     setLineCount(text.split('\n').length);
   }, [state.currentFile?.content]);
 
-  // Generate preview HTML
   useEffect(() => {
     (async () => {
       if (!content) {
@@ -59,7 +59,6 @@ export default function EditorScreen() {
     })();
   }, [content, css]);
 
-  // Regenerate preview when mode switches to preview
   useEffect(() => {
     if (state.editMode === 'preview' && content) {
       (async () => {
@@ -91,9 +90,9 @@ export default function EditorScreen() {
   return (
     <View style={[styles.container, { backgroundColor: theme.bgColor }]}>
       {/* Header */}
-      <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
+      <View style={[styles.header, { borderBottomColor: theme.borderColor, paddingTop: insets.top + 4 }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: theme.accentColor }]}>◀ Back</Text>
+          <Text style={[styles.backText, { color: theme.accentColor }]}>◀</Text>
         </TouchableOpacity>
         <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
           {state.currentFile.name}
@@ -145,7 +144,7 @@ export default function EditorScreen() {
       )}
 
       {/* Footer */}
-      <View style={[styles.footer, { borderTopColor: theme.borderColor }]}>
+      <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
         <Text style={[styles.stats, { color: theme.mutedColor }]}>
           {wordCount} words | {lineCount} lines
         </Text>
@@ -161,12 +160,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 8,
     paddingBottom: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   backBtn: { paddingRight: 12 },
-  backText: { fontSize: 16 },
+  backText: { fontSize: 18 },
   fileName: { flex: 1, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   modeBtn: { paddingLeft: 12 },
   modeText: { fontSize: 22 },

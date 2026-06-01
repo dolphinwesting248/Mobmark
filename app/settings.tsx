@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { ThemeList } from '../src/components/ThemeList';
 import { validateCSS, generateThemeId } from '../src/services/theme.service';
@@ -18,6 +19,7 @@ import { Theme } from '../src/types';
 
 export default function SettingsScreen() {
   const { state, actions } = useApp();
+  const insets = useSafeAreaInsets();
   const [importing, setImporting] = useState(false);
 
   const handleImportCSS = async () => {
@@ -65,7 +67,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}>
       {/* Theme Section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Themes</Text>
