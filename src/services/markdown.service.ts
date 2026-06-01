@@ -31,19 +31,35 @@ export interface HeadingItem {
   id: string;
 }
 
+/** Recursively collect text from tokens, preserving inline markdown syntax */
+function getTokenText(tokens: any[]): string {
+  return tokens.map((t: any) => {
+    if (t.type === 'text') return t.text;
+    if (t.type === 'strong') return '**' + getTokenText(t.tokens || []) + '**';
+    if (t.type === 'em') return '*' + getTokenText(t.tokens || []) + '*';
+    if (t.type === 'codespan') return '`' + t.text + '`';
+    if (t.type === 'del') return '~~' + getTokenText(t.tokens || []) + '~~';
+    if (t.type === 'link') return getTokenText(t.tokens || []);
+    if (t.type === 'image') return t.text || '';
+    if (t.type === 'html') return t.text || '';
+    if (t.tokens) return getTokenText(t.tokens);
+    return t.text || '';
+  }).join('');
+}
+
 /** Extract headings from markdown for outline */
 export function extractHeadings(md: string): HeadingItem[] {
   const tokens = marked.lexer(md);
   const headings: HeadingItem[] = [];
   for (const token of tokens) {
     if (token.type === 'heading') {
-      const text = token.tokens
-        ?.filter((t: any) => t.type === 'text')
-        .map((t: any) => t.text)
-        .join(' ') ?? token.text ?? '';
-      // Same id algorithm marked uses
-      const id = text.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
-      headings.push({ level: token.depth, text, id });
+      const rawText = token.tokens
+        ? getTokenText(token.tokens)
+        : (token as any).text ?? '';
+      // Plain text for id generation (strip markdown syntax)
+      const plainText = rawText.replace(/[*_~`]/g, '').trim();
+      const id = plainText.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
+      headings.push({ level: token.depth, text: rawText, id });
     }
   }
   return headings;

@@ -141,11 +141,9 @@ export default function EditorScreen() {
       for (const line of lines) {
         const trimmed = line.replace(/^#+\s*/, '').trim();
         if (trimmed === text) {
-          const saved = cursorStateRef.current;
+          cursorStateRef.current = { start: charPos, end: charPos };
+          selectionRef.current = { start: charPos, end: charPos };
           editorRef.current?.setSelection(charPos, charPos);
-          setTimeout(() => {
-            editorRef.current?.setSelection(saved.start, saved.end);
-          }, 100);
           return;
         }
         charPos += line.length + 1; // +1 for \n
