@@ -5,12 +5,12 @@ import {
   View,
   FlatList,
   TouchableOpacity,
+  Pressable,
   Text,
   StyleSheet,
   Alert,
   TextInput,
   Modal,
-  Pressable,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -19,8 +19,8 @@ import { useApp } from '../src/context/AppContext';
 import { FileListItem } from '../src/components/FileListItem';
 import { FileContextMenu } from '../src/components/FileContextMenu';
 import { EmptyState } from '../src/components/EmptyState';
-import { scanDirectory, readFile, createFile, deleteFile, renameFile, ensureMobmarkDir, importFile } from '../src/services/file.service';
 import * as DocumentPicker from 'expo-document-picker';
+import { scanDirectory, readFile, createFile, deleteFile, renameFile, importFile, ensureMobmarkDir } from '../src/services/file.service';
 import { FileInfo, CurrentFile } from '../src/types';
 
 export default function FileListScreen() {
@@ -100,6 +100,25 @@ export default function FileListScreen() {
     deleteFile(file.uri).then(() => loadFiles());
   };
 
+  const handleImport = async () => {
+    setFabOpen(false);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: 'text/markdown',
+        copyToCacheDirectory: true,
+        multiple: true,
+      });
+      if (result.canceled || !result.assets?.length) return;
+
+      for (const asset of result.assets) {
+        await importFile(asset.uri, currentDir, asset.name);
+      }
+      loadFiles();
+    } catch {
+      Alert.alert('Error', 'Failed to import file.');
+    }
+  };
+
   const handleCreateFile = async () => {
     const name = newFileName.trim();
     if (!name) return;
@@ -109,23 +128,9 @@ export default function FileListScreen() {
       setShowNewFileInput(false);
       loadFiles();
     } catch (err: any) {
-      Alert.alert('Error', 'Cannot create file.');
-    }
-  };
-
-  const handleImport = async () => {
-    setFabOpen(false);
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['text/markdown', 'text/*', '*/*'],
-        copyToCacheDirectory: true,
-      });
-      if (result.canceled || !result.assets?.[0]) return;
-      const asset = result.assets[0];
-      await importFile(asset.uri, asset.name);
-      loadFiles();
-    } catch {
-      Alert.alert('Error', 'Cannot import file.');
+      if (err?.message === 'FILE_EXISTS') {
+        Alert.alert('Error', 'A file with this name already exists.');
+      }
     }
   };
 
@@ -188,27 +193,24 @@ export default function FileListScreen() {
         contentContainerStyle={files.length === 0 ? { flex: 1 } : undefined}
       />
 
-      {/* FAB group with overlay */}
+      {/* Speed Dial FAB */}
       {fabOpen && (
-        <Pressable style={styles.fabOverlay} onPress={() => setFabOpen(false)}>
-          <View />
-        </Pressable>
+        <Pressable style={styles.fabOverlay} onPress={() => setFabOpen(false)} />
       )}
       {fabOpen && (
-        <>
+        <View style={[styles.fabGroup, { bottom: insets.bottom + 88 }]}>
           <TouchableOpacity
-            style={[styles.fabMini, { bottom: insets.bottom + 96 }]}
+            style={styles.fabChild}
             onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}
           >
-            <Ionicons name="add-outline" size={22} color="#6b625a" />
+            <Ionicons name="document-outline" size={20} color="#6b625a" />
+            <Text style={styles.fabChildLabel}>New file</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.fabMini, { bottom: insets.bottom + 152 }]}
-            onPress={handleImport}
-          >
-            <Ionicons name="download-outline" size={22} color="#6b625a" />
+          <TouchableOpacity style={styles.fabChild} onPress={handleImport}>
+            <Ionicons name="folder-open-outline" size={20} color="#6b625a" />
+            <Text style={styles.fabChildLabel}>Import</Text>
           </TouchableOpacity>
-        </>
+        </View>
       )}
       <TouchableOpacity
         style={[styles.fab, { bottom: insets.bottom + 24 }]}
@@ -284,9 +286,37 @@ const styles = StyleSheet.create({
   },
   dirText: { fontSize: 14, color: '#1c1815', fontWeight: '600' },
   dirPath: { fontSize: 12, color: '#72695e' },
+  fabOverlay: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.15)',
+    zIndex: 1,
+  },
+  fabGroup: {
+    position: 'absolute',
+    right: 24,
+    zIndex: 2,
+    alignItems: 'flex-end',
+    gap: 10,
+  },
+  fabChild: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fcfaf7',
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#ddd5ca',
+    shadowColor: '#493122',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  fabChildLabel: { fontSize: 15, color: '#6b625a', marginLeft: 10 },
   fab: {
     position: 'absolute',
-    bottom: 24,
     right: 24,
     width: 56,
     height: 56,
@@ -294,35 +324,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#bc6a3a',
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-  },
-  fabOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  fabMini: {
-    position: 'absolute',
-    right: 32,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#fcfaf7',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ddd5ca',
     elevation: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    zIndex: 2,
   },
   modalOverlay: {
     flex: 1,

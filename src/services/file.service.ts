@@ -55,9 +55,14 @@ export async function writeFile(uri: string, content: string): Promise<void> {
 
 /** Create a new empty .md file */
 export async function createFile(dirUri: string, name: string): Promise<FileInfo> {
-  const base = (name.endsWith('.md') ? name.slice(0, -3) : name) || 'note';
-  const safeName = `${base}_${timestampSuffix()}.md`;
+  const safeName = name.endsWith('.md') ? name : `${name}.md`;
   const uri = `${dirUri}${safeName}`;
+
+  const existing = await FileSystem.getInfoAsync(uri);
+  if (existing.exists) {
+    throw new Error('FILE_EXISTS');
+  }
+
   await writeFile(uri, '');
   return { uri, name: safeName, size: 0, lastModified: Date.now() };
 }
@@ -82,43 +87,33 @@ export async function renameFile(uri: string, newName: string): Promise<FileInfo
   return { uri: newUri, name: safeName, size: 0, lastModified: Date.now() };
 }
 
-/** Generate timestamp suffix for unique filenames */
-export function timestampSuffix(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-}
-
-/** Import a file from an external URI into the mobmark directory */
-export async function importFile(externalUri: string, originalName: string): Promise<FileInfo> {
-  await ensureMobmarkDir();
-  const base = originalName.replace(/\.md$/i, '');
-  const safeName = `${base}_${timestampSuffix()}.md`;
-  const destUri = `${MOBMARK_DIR}${safeName}`;
-  await FileSystem.copyAsync({ from: externalUri, to: destUri });
-  const info = await FileSystem.getInfoAsync(destUri, { size: true } as any);
-  return { uri: destUri, name: safeName, size: (info as any).size ?? 0, lastModified: Date.now() };
-}
-
-/** Format relative time for display */
-export function formatRelativeTime(timestamp: number): string {
-  const diff = Date.now() - timestamp;
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  if (hours < 24) return `${hours}h ago`;
-  if (days < 7) return `${days}d ago`;
-  const d = new Date(timestamp);
-  return `${d.getMonth() + 1}/${d.getDate()}`;
-}
-
 /** Format file size for display */
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes}B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+}
+
+/** Import a file from sourceUri into targetDir, handling name conflicts */
+export async function importFile(sourceUri: string, targetDir: string, baseName: string): Promise<FileInfo> {
+  await ensureDir(targetDir);
+
+  let name = baseName.endsWith('.md') ? baseName : `${baseName}.md`;
+  let uri = `${targetDir}${name}`;
+
+  // If name exists, append (1), (2), etc.
+  let counter = 1;
+  while (true) {
+    const info = await FileSystem.getInfoAsync(uri);
+    if (!info.exists) break;
+    const stem = name.replace(/\.md$/, '');
+    uri = `${targetDir}${stem} (${counter}).md`;
+    counter++;
+  }
+
+  await FileSystem.copyAsync({ from: sourceUri, to: uri });
+  const info = await FileSystem.getInfoAsync(uri) as any;
+  return { uri, name: uri.split('/').pop() ?? name, size: info.size ?? 0, lastModified: info.modificationTime ?? Date.now() };
 }
 
 async function ensureDir(dirUri: string): Promise<void> {
