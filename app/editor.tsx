@@ -18,7 +18,7 @@ import { useTheme } from '../src/hooks/useTheme';
 import { EditorToolbar } from '../src/components/EditorToolbar';
 import { markdownToHTML } from '../src/services/markdown.service';
 import { buildPreviewHTML } from '../src/services/theme.service';
-import { writeFile } from '../src/services/file.service';
+// import { writeFile } from '../src/services/file.service'; // TEST: disabled
 
 export default function EditorScreen() {
   const { state, actions } = useApp();
@@ -61,12 +61,12 @@ export default function EditorScreen() {
     [syncToContext],
   );
 
-  // Auto-save
-  useEffect(() => {
-    const text = state.currentFile?.content;
-    if (!text || !state.currentFile) return;
-    writeFile(state.currentFile.uri, text).catch(() => {});
-  }, [state.currentFile?.content]);
+  // Auto-save — temporarily disabled for perf test
+  // useEffect(() => {
+  //   const text = state.currentFile?.content;
+  //   if (!text || !state.currentFile) return;
+  //   writeFile(state.currentFile.uri, text).catch(() => {});
+  // }, [state.currentFile?.content]);
 
   // Stats polling
   useEffect(() => {
