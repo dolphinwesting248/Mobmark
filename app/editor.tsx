@@ -37,7 +37,7 @@ export default function EditorScreen() {
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
   const [initialContent] = useState(state.currentFile?.content ?? '');
-  const [modeSwitching, setModeSwitching] = useState(false);
+  const [modeSwitching, setModeSwitching] = useState(true);
 
   const isPreview = state.editMode === 'preview';
 
@@ -105,7 +105,6 @@ export default function EditorScreen() {
   useEffect(() => {
     if (!isPreview) return;
     const text = contentRef.current;
-    setModeSwitching(true);
     (async () => {
       const body = await generateBodyHTML(text);
       if (webViewReadyRef.current) {
@@ -126,10 +125,14 @@ export default function EditorScreen() {
     })();
   }, [isPreview]);
 
+  const handleToggleMode = useCallback(() => {
+    setModeSwitching(true);
+    actions.toggleEditMode();
+  }, [actions]);
+
   // Restore cursor when switching to source
   useEffect(() => {
     if (isPreview) return;
-    setModeSwitching(true);
     setTimeout(() => {
       editorRef.current?.setSelection(
         cursorStateRef.current.start,
@@ -191,7 +194,7 @@ export default function EditorScreen() {
         <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
           {state.currentFile.name}
         </Text>
-        <TouchableOpacity onPress={actions.toggleEditMode} style={styles.modeBtn}>
+        <TouchableOpacity onPress={handleToggleMode} style={styles.modeBtn}>
           <Ionicons
             name={isPreview ? 'create-outline' : 'eye-outline'}
             size={24}
