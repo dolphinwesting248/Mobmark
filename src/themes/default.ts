@@ -1,6 +1,6 @@
 // src/themes/default.ts
 // Bump this version whenever DEFAULT_CSS changes to auto-update stored preset
-export const PRESET_VERSION = 4;
+export const PRESET_VERSION = 1;
 
 export const DEFAULT_CSS = `:root {
     --side-bar-bg-color: #f5f2ec;
@@ -214,7 +214,8 @@ pre {
     margin-top: 14px;
     line-height: 1.55;
     overflow-x: auto;
-    white-space: pre;
+    white-space: pre-wrap;
+    word-break: break-word;
     -webkit-overflow-scrolling: touch;
 }
 
