@@ -197,30 +197,29 @@ table tbody tr:hover td {
     background-color: var(--table-hover-color);
 }
 
-/* Fenced code blocks */
+/* Base code — monospace */
+code {
+    font-family: var(--font-mono);
+}
+
+/* Fenced code blocks — dark theme, line numbers */
 pre {
     font-family: var(--font-mono);
-    border: 1px solid var(--code-border-color);
-    background-color: var(--code-bg-color);
-    color: var(--code-text-color);
-    border-radius: 8px;
-    padding: 14px 16px;
-    font-size: 0.85em;
-    box-shadow: 0 1px 0 rgba(43, 38, 33, 0.03);
+    background-color: #1e1e2e;
+    color: #cdd6f4;
+    border-radius: 10px;
+    padding: 16px 0;
+    font-size: 0.82em;
     margin: 14px 0 18px;
-    line-height: 1.55;
+    line-height: 1.65;
     overflow-x: auto;
     white-space: pre;
     -webkit-overflow-scrolling: touch;
 }
 
-/* Base code — no inline styling by default */
-code {
-    font-family: var(--font-mono);
-}
-
-/* Code inside pre — strip styling, inherit from pre */
+/* Code container inside pre */
 pre code {
+    display: block;
     border: 0;
     background: transparent;
     padding: 0;
@@ -230,6 +229,36 @@ pre code {
     font-size: inherit;
     color: inherit;
     white-space: inherit;
+    counter-reset: line;
+}
+
+/* Each line */
+.code-line {
+    display: table-row;
+    counter-increment: line;
+}
+
+/* Line number */
+.line-nr {
+    display: table-cell;
+    text-align: right;
+    padding: 0 16px 0 12px;
+    color: #585b70;
+    user-select: none;
+    white-space: pre;
+    min-width: 3em;
+}
+
+.line-nr::before {
+    content: counter(line);
+}
+
+/* Line content — no wrapping */
+.line-content {
+    display: table-cell;
+    padding: 0 16px 0 0;
+    white-space: pre;
+    color: #cdd6f4;
 }
 
 /* Inline code — pill style, only outside pre */
