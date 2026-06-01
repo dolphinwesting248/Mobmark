@@ -8,8 +8,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Linking,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -166,11 +164,7 @@ export default function EditorScreen() {
       {!isPreview && <EditorToolbar onInsert={handleInsert} />}
 
       {/* Content — both panels kept mounted via display toggle */}
-      <KeyboardAvoidingView
-        style={styles.contentArea}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+      <View style={styles.contentArea}>
         <WebView
           ref={webViewRef}
           source={{
@@ -220,7 +214,7 @@ export default function EditorScreen() {
           spellCheck={false}
           editable={isPreview ? false : true}
         />
-      </KeyboardAvoidingView>
+      </View>
 
       {/* Footer */}
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>

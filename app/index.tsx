@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { FileListItem } from '../src/components/FileListItem';
+import { FileContextMenu } from '../src/components/FileContextMenu';
 import { EmptyState } from '../src/components/EmptyState';
 import { scanDirectory, readFile, createFile, deleteFile, renameFile, ensureMobmarkDir } from '../src/services/file.service';
 import { FileInfo, CurrentFile } from '../src/types';
@@ -30,6 +31,7 @@ export default function FileListScreen() {
   const [newFileName, setNewFileName] = useState('');
   const [showNewFileInput, setShowNewFileInput] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileInfo | null>(null);
+  const [contextMenuTarget, setContextMenuTarget] = useState<FileInfo | null>(null);
   const [initializing, setInitializing] = useState(true);
 
   // On mount, ensure and use the default mobmark directory
@@ -79,27 +81,20 @@ export default function FileListScreen() {
   };
 
   const handleLongPress = (file: FileInfo) => {
-    Alert.alert(file.name, '', [
-      { text: 'Rename', onPress: () => setRenameTarget(file) },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          Alert.alert('Delete', `Delete "${file.name}"?`, [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Delete',
-              style: 'destructive',
-              onPress: async () => {
-                await deleteFile(file.uri);
-                loadFiles();
-              },
-            },
-          ]);
-        },
-      },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    setContextMenuTarget(file);
+  };
+
+  const handleContextRename = () => {
+    const file = contextMenuTarget;
+    setContextMenuTarget(null);
+    if (file) setRenameTarget(file);
+  };
+
+  const handleContextDelete = () => {
+    const file = contextMenuTarget;
+    if (!file) return;
+    setContextMenuTarget(null);
+    deleteFile(file.uri).then(() => loadFiles());
   };
 
   const handleCreateFile = async () => {
@@ -182,6 +177,14 @@ export default function FileListScreen() {
       >
         <Text style={styles.fabText}>+</Text>
       </TouchableOpacity>
+
+      <FileContextMenu
+        visible={!!contextMenuTarget}
+        fileName={contextMenuTarget?.name ?? ''}
+        onRename={handleContextRename}
+        onDelete={handleContextDelete}
+        onClose={() => setContextMenuTarget(null)}
+      />
 
       <Modal visible={showNewFileInput || !!renameTarget} transparent animationType="fade">
         <View style={styles.modalOverlay}>

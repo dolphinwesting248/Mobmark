@@ -1,6 +1,6 @@
 // src/themes/default.ts
 // Bump this version whenever DEFAULT_CSS changes to auto-update stored preset
-export const PRESET_VERSION = 1;
+export const PRESET_VERSION = 0;
 
 export const DEFAULT_CSS = `:root {
     --side-bar-bg-color: #f5f2ec;
@@ -33,7 +33,7 @@ export const DEFAULT_CSS = `:root {
 }
 
 html {
-    font-size: 16px;
+    font-size: 13px;
     -webkit-font-smoothing: antialiased;
     background-color: var(--bg-color);
 }
@@ -80,10 +80,10 @@ h1, h2, h3, h4, h5, h6 {
     letter-spacing: 0;
 }
 
-h1 { font-size: 1.84em; line-height: 1.16; margin-top: 0.35rem; }
-h2 { font-size: 1.48em; line-height: 1.2; }
-h3 { font-size: 1.24em; line-height: 1.32; }
-h4 { font-size: 1.12em; }
+h1 { font-size: 1.74em; line-height: 1.16; margin-top: 0.35rem; }
+h2 { font-size: 1.38em; line-height: 1.2; }
+h3 { font-size: 1.14em; line-height: 1.32; }
+h4 { font-size: 1.02em; }
 h5 { font-size: 1em; }
 h6 { font-size: 1em; color: var(--control-text-color); }
 
@@ -213,7 +213,7 @@ pre {
     color: var(--code-text-color);
     border-radius: 8px;
     padding: 0.9rem 1rem 0.85rem;
-    font-size: 0.7em;
+    font-size: 0.9em;
     box-shadow: 0 1px 0 rgba(43, 38, 33, 0.03);
     margin-bottom: 18px;
     margin-top: 14px;
