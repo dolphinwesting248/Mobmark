@@ -8,8 +8,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Linking,
-  ActivityIndicator,
-  Modal,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,12 +35,12 @@ export default function EditorScreen() {
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
   const [initialContent] = useState(state.currentFile?.content ?? '');
-  const [modeSwitching, setModeSwitching] = useState(true);
 
   const isPreview = state.editMode === 'preview';
 
   // Preview state
   const [previewHTML, setPreviewHTML] = useState('');
+  const [previewGenerating, setPreviewGenerating] = useState(false);
   const webViewReadyRef = useRef(false);
   const webViewScrollYRef = useRef(0);
 
@@ -106,6 +104,7 @@ export default function EditorScreen() {
     if (!isPreview) return;
     const text = contentRef.current;
     (async () => {
+      setPreviewGenerating(true);
       const body = await generateBodyHTML(text);
       if (webViewReadyRef.current) {
         const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
@@ -116,30 +115,24 @@ export default function EditorScreen() {
           webViewRef.current?.injectJavaScript(
             `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
           );
-          setModeSwitching(false);
-        }, 80);
+        }, 50);
       } else {
         setPreviewHTML(buildPreviewHTML(body, css));
-        setTimeout(() => setModeSwitching(false), 150);
       }
+      setPreviewGenerating(false);
     })();
   }, [isPreview]);
 
-  const handleToggleMode = useCallback(() => {
-    setModeSwitching(true);
-    actions.toggleEditMode();
-  }, [actions]);
-
   // Restore cursor when switching to source
   useEffect(() => {
-    if (isPreview) return;
-    setTimeout(() => {
-      editorRef.current?.setSelection(
-        cursorStateRef.current.start,
-        cursorStateRef.current.end,
-      );
-      setModeSwitching(false);
-    }, 100);
+    if (!isPreview) {
+      setTimeout(() => {
+        editorRef.current?.setSelection(
+          cursorStateRef.current.start,
+          cursorStateRef.current.end,
+        );
+      }, 80);
+    }
   }, [isPreview]);
 
   const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
@@ -194,7 +187,7 @@ export default function EditorScreen() {
         <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
           {state.currentFile.name}
         </Text>
-        <TouchableOpacity onPress={handleToggleMode} style={styles.modeBtn}>
+        <TouchableOpacity onPress={actions.toggleEditMode} style={styles.modeBtn}>
           <Ionicons
             name={isPreview ? 'create-outline' : 'eye-outline'}
             size={24}
@@ -206,6 +199,11 @@ export default function EditorScreen() {
       {!isPreview && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
+        {previewGenerating && (
+          <View style={styles.previewLoading}>
+            <Text style={{ color: theme.mutedColor, fontSize: 15 }}>Generating preview...</Text>
+          </View>
+        )}
         <WebView
           ref={webViewRef}
           source={{ html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css), baseUrl: fileBaseUrl }}
@@ -259,41 +257,11 @@ export default function EditorScreen() {
           {wordCount} words | {lineCount} lines
         </Text>
       </View>
-
-      <Modal visible={modeSwitching} transparent animationType="fade">
-        <View style={styles.switchOverlay}>
-          <View style={styles.switchBox}>
-            <ActivityIndicator size="large" color="#bc6a3a" />
-            <Text style={styles.switchText}>Loading...</Text>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  switchOverlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.2)',
-  },
-  switchBox: {
-    backgroundColor: '#fcfaf7',
-    borderRadius: 14,
-    paddingVertical: 28,
-    paddingHorizontal: 40,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ddd5ca',
-    shadowColor: '#493122',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  switchText: { marginTop: 14, fontSize: 15, color: '#6b625a' },
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -315,6 +283,13 @@ const styles = StyleSheet.create({
   },
   panelShow: { display: 'flex' as const },
   panelHide: { display: 'none' as const },
+  previewLoading: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1,
+  },
   editor: {
     paddingHorizontal: 20,
     paddingTop: 16,

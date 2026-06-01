@@ -92,7 +92,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
 /** Initial app state */
 export const INITIAL_STATE: AppState = {
   currentFile: null,
-  editMode: 'preview',
+  editMode: 'source',
   themes: [],
   activeThemeId: '',
   preferences: DEFAULT_PREFERENCES,
