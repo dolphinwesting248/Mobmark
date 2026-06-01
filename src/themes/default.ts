@@ -1,6 +1,6 @@
 // src/themes/default.ts
 // Bump this version whenever DEFAULT_CSS changes to auto-update stored preset
-export const PRESET_VERSION = 1;
+export const PRESET_VERSION = 3;
 
 export const DEFAULT_CSS = `:root {
     --side-bar-bg-color: #f5f2ec;
@@ -200,15 +200,18 @@ table tbody tr:hover td {
     background-color: var(--table-hover-color);
 }
 
-/* Fenced code blocks — dark background */
+/* Fenced code blocks — matching Typora default.css */
 pre {
     font-family: var(--font-mono);
-    background-color: #1e1e1e;
-    color: #d4d4d4;
+    border: 1px solid var(--code-border-color);
+    background-color: var(--code-bg-color);
+    color: var(--code-text-color);
     border-radius: 8px;
-    padding: 14px 16px;
-    font-size: 0.85em;
-    margin: 14px 0 18px;
+    padding: 0.9rem 1rem 0.85rem;
+    font-size: 0.9em;
+    box-shadow: 0 1px 0 rgba(43, 38, 33, 0.03);
+    margin-bottom: 18px;
+    margin-top: 14px;
     line-height: 1.55;
     overflow-x: auto;
     white-space: pre;
@@ -222,11 +225,6 @@ code {
 
 /* Code inside pre — strip all inline styling, inherit from pre */
 pre code {
-    border: 0 !important;
-    background: transparent !important;
-    padding: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
     font-family: inherit;
     font-size: inherit;
     color: inherit;
