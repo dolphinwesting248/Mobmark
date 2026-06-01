@@ -300,11 +300,12 @@ const styles = StyleSheet.create({
   },
   stats: { fontSize: 11, paddingVertical: 6, textAlign: 'right' },
   loadingOverlay: {
-    position: 'absolute',
+    position: 'absolute' as const,
     top: 0, left: 0, right: 0, bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 10,
+    backgroundColor: 'rgba(250,249,245,0.85)',
+    zIndex: 999,
   },
-  loadingText: { fontSize: 15, opacity: 0.7 },
+  loadingText: { fontSize: 15, color: '#6b625a' },
 });
