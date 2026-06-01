@@ -98,12 +98,33 @@ export default function EditorScreen() {
     }
   }, []);
 
-  // Initial preview and on mode switch
+  // Background preview generation on mount — doesn't block source mode
+  const cachedBodyRef = useRef('');
+  useEffect(() => {
+    (async () => {
+      const body = await generateBodyHTML(contentRef.current);
+      cachedBodyRef.current = body;
+      // If already in preview mode (e.g. toggled while generating), update now
+      if (isPreview) {
+        if (webViewReadyRef.current) {
+          const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+          webViewRef.current?.injectJavaScript(
+            `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
+          );
+        } else {
+          setPreviewHTML(buildPreviewHTML(body, css));
+        }
+      }
+    })();
+  }, []);
+
+  // On mode switch to preview: inject cached body or regenerate
   useEffect(() => {
     if (!isPreview) return;
-    const text = contentRef.current;
     (async () => {
-      const body = await generateBodyHTML(text);
+      // Regenerate from latest content (user may have edited in source mode)
+      const body = await generateBodyHTML(contentRef.current);
+      cachedBodyRef.current = body;
       if (webViewReadyRef.current) {
         const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
         webViewRef.current?.injectJavaScript(
