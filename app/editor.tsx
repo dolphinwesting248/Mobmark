@@ -92,11 +92,17 @@ export default function EditorScreen() {
         setSwitchingMode(false);
       })();
     } else {
+      setHeadings(extractHeadings(contentRef.current));
       setTimeout(() => {
         editorRef.current?.setSelection(cursorStateRef.current.start, cursorStateRef.current.end);
       }, 80);
     }
   }, [isPreview]);
+
+  // Extract headings on mount
+  useEffect(() => {
+    setHeadings(extractHeadings(contentRef.current));
+  }, []);
 
   // Save on back
   const handleBack = useCallback(() => {
@@ -122,11 +128,30 @@ export default function EditorScreen() {
   }, []);
 
   const scrollToHeading = useCallback((_id: string, text: string) => {
-    const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    webViewRef.current?.injectJavaScript(
-      `var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6'); for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){hs[i].scrollIntoView({behavior:'smooth',block:'start'});break;}} true;`
-    );
-  }, []);
+    if (isPreview) {
+      const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      webViewRef.current?.injectJavaScript(
+        `var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6'); for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){hs[i].scrollIntoView({behavior:'smooth',block:'start'});break;}} true;`
+      );
+    } else {
+      // Edit mode: find heading in raw text, move cursor to scroll
+      const raw = contentRef.current;
+      const lines = raw.split('\n');
+      let charPos = 0;
+      for (const line of lines) {
+        const trimmed = line.replace(/^#+\s*/, '').trim();
+        if (trimmed === text) {
+          const saved = cursorStateRef.current;
+          editorRef.current?.setSelection(charPos, charPos);
+          setTimeout(() => {
+            editorRef.current?.setSelection(saved.start, saved.end);
+          }, 100);
+          return;
+        }
+        charPos += line.length + 1; // +1 for \n
+      }
+    }
+  }, [isPreview]);
 
   const handleInsert = useCallback(
     (snippet: string, cursorOffset: number) => {
@@ -159,11 +184,9 @@ export default function EditorScreen() {
         <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
           {state.currentFile.name}
         </Text>
-        {isPreview && (
-          <TouchableOpacity onPress={() => setOutlineVisible(true)} style={styles.modeBtn}>
-            <Ionicons name="list-outline" size={24} color={theme.accentColor} />
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity onPress={() => setOutlineVisible(true)} style={styles.modeBtn}>
+          <Ionicons name="list-outline" size={24} color={theme.accentColor} />
+        </TouchableOpacity>
         <TouchableOpacity onPress={actions.toggleEditMode} style={styles.modeBtn}>
           <Ionicons
             name={isPreview ? 'create-outline' : 'eye-outline'}
@@ -204,7 +227,7 @@ export default function EditorScreen() {
           style={[
             styles.panel,
             styles.editor,
-            isPreview ? { opacity: 0, pointerEvents: 'none' as const } : undefined,
+            isPreview ? { display: 'none' as const } : { display: 'flex' as const },
             { color: theme.textColor, backgroundColor: theme.bgColor, fontSize: state.preferences.fontSize },
           ]}
           defaultValue={initialContent}
@@ -216,7 +239,6 @@ export default function EditorScreen() {
           }}
           multiline
           textAlignVertical="top"
-          textBreakStrategy="simple"
           autoCorrect={false}
           autoCapitalize="none"
           spellCheck={false}
