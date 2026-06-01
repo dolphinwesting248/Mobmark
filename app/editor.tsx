@@ -165,14 +165,12 @@ export default function EditorScreen() {
       {/* Toolbar — above content, source mode only */}
       {!isPreview && <EditorToolbar onInsert={handleInsert} />}
 
-      {/* KeyboardAvoidingView pushes content up when keyboard appears */}
+      {/* Content — both panels kept mounted via display toggle */}
       <KeyboardAvoidingView
-        style={styles.keyboardView}
+        style={styles.contentArea}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
-        {/* Content — both panels kept mounted via display toggle */}
-        <View style={styles.contentArea}>
         <WebView
           ref={webViewRef}
           source={{
@@ -222,7 +220,7 @@ export default function EditorScreen() {
           spellCheck={false}
           editable={isPreview ? false : true}
         />
-      </View>
+      </KeyboardAvoidingView>
 
       {/* Footer */}
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
@@ -230,7 +228,6 @@ export default function EditorScreen() {
           {wordCount} words | {lineCount} lines
         </Text>
       </View>
-      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -247,7 +244,6 @@ const styles = StyleSheet.create({
   backBtn: { paddingRight: 12 },
   fileName: { flex: 1, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   modeBtn: { paddingLeft: 12 },
-  keyboardView: { flex: 1 },
   contentArea: { flex: 1, position: 'relative' },
   panel: {
     position: 'absolute',
