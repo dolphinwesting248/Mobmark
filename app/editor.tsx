@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Linking,
+  ActivityIndicator,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,6 +36,7 @@ export default function EditorScreen() {
   const [initialContent] = useState(state.currentFile?.content ?? '');
 
   const isPreview = state.editMode === 'preview';
+  const [switchingMode, setSwitchingMode] = useState(false);
 
   const [previewHTML, setPreviewHTML] = useState('');
   const webViewScrollYRef = useRef(0);
@@ -69,18 +71,21 @@ export default function EditorScreen() {
   // Mode switch
   useEffect(() => {
     if (isPreview) {
-      // Save + generate preview
+      // Fire-and-forget save (don't block preview generation)
       persist();
+      // Show loading, generate preview
+      setSwitchingMode(true);
       (async () => {
         const text = contentRef.current;
         let body: string;
         if (!text) {
           body = '<p style="color: #999;">Empty document</p>';
         } else {
-          try { body = await markdownToHTML(text); } catch { body = '<p>Render error</p>'; }
+          try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; }
         }
         updateStats();
         setPreviewHTML(buildPreviewHTML(body, css));
+        setSwitchingMode(false);
       })();
     } else {
       setTimeout(() => {
@@ -202,6 +207,15 @@ export default function EditorScreen() {
         />
       </View>
 
+      {switchingMode && (
+        <View style={styles.switchOverlay}>
+          <View style={styles.switchBox}>
+            <ActivityIndicator size="large" color="#bc6a3a" />
+            <Text style={styles.switchText}>Rendering preview...</Text>
+          </View>
+        </View>
+      )}
+
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
         <Text style={[styles.stats, { color: theme.mutedColor }]}>
           {wordCount} words | {lineCount} lines
@@ -244,4 +258,26 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   stats: { fontSize: 11, paddingVertical: 6, textAlign: 'right' },
+  switchOverlay: {
+    position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.15)',
+    zIndex: 10,
+  },
+  switchBox: {
+    backgroundColor: '#fcfaf7',
+    borderRadius: 14,
+    paddingVertical: 28,
+    paddingHorizontal: 36,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd5ca',
+    shadowColor: '#493122',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  switchText: { marginTop: 14, fontSize: 15, color: '#6b625a' },
 });

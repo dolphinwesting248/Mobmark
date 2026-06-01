@@ -116,7 +116,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const actions: AppActions = {
     openFile(file: CurrentFile) {
       dispatch({ type: 'SET_FILE', payload: file });
-      dispatch({ type: 'SET_EDIT_MODE', payload: 'source' });
+      dispatch({ type: 'SET_EDIT_MODE', payload: 'preview' });
     },
 
     closeFile() {
