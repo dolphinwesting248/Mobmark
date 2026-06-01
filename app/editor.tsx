@@ -155,6 +155,9 @@ export default function EditorScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* Toolbar — above content, source mode only */}
+      {!isPreview && <EditorToolbar onInsert={handleInsert} />}
+
       {/* Content — both panels kept mounted via display toggle */}
       <View style={styles.contentArea}>
         <WebView
@@ -209,7 +212,6 @@ export default function EditorScreen() {
         <Text style={[styles.stats, { color: theme.mutedColor }]}>
           {wordCount} words | {lineCount} lines
         </Text>
-        {!isPreview && <EditorToolbar onInsert={handleInsert} />}
       </View>
     </View>
   );
