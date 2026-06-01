@@ -221,15 +221,13 @@ export default function FileListScreen() {
       {fabOpen && (
         <View style={[styles.fabGroup, { bottom: insets.bottom + 88 }]}>
           <TouchableOpacity
-            style={styles.fabChild}
+            style={styles.fabMini}
             onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}
           >
-            <Ionicons name="document-outline" size={20} color="#6b625a" />
-            <Text style={styles.fabChildLabel}>New file</Text>
+            <Ionicons name="document-text-outline" size={22} color="#6b625a" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.fabChild} onPress={handleImport}>
-            <Ionicons name="folder-open-outline" size={20} color="#6b625a" />
-            <Text style={styles.fabChildLabel}>Import</Text>
+          <TouchableOpacity style={styles.fabMini} onPress={handleImport}>
+            <Ionicons name="download-outline" size={22} color="#6b625a" />
           </TouchableOpacity>
         </View>
       )}
@@ -350,13 +348,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: 10,
   },
-  fabChild: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  fabMini: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#fcfaf7',
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
     borderWidth: 1,
     borderColor: '#ddd5ca',
     shadowColor: '#493122',
@@ -365,7 +363,6 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
-  fabChildLabel: { fontSize: 15, color: '#6b625a', marginLeft: 10 },
   fab: {
     position: 'absolute',
     right: 24,
