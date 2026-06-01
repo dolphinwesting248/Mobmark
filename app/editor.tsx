@@ -14,11 +14,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
-import { useAutoSave } from '../src/hooks/useAutoSave';
 import { useTheme } from '../src/hooks/useTheme';
 import { EditorToolbar } from '../src/components/EditorToolbar';
 import { markdownToHTML } from '../src/services/markdown.service';
 import { buildPreviewHTML } from '../src/services/theme.service';
+import { writeFile } from '../src/services/file.service';
 
 export default function EditorScreen() {
   const { state, actions } = useApp();
@@ -28,10 +28,14 @@ export default function EditorScreen() {
   const webViewRef = useRef<WebView>(null);
   const editorRef = useRef<TextInput>(null);
 
+  // Content via ref — no re-render on keystroke
+  const contentRef = useRef(state.currentFile?.content ?? '');
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
+  const [initialContent] = useState(state.currentFile?.content ?? '');
 
-  // Both panels kept mounted; display toggle preserves scroll + cursor
   const isPreview = state.editMode === 'preview';
 
   // Preview state
@@ -43,24 +47,48 @@ export default function EditorScreen() {
   const selectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
   const cursorStateRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
 
-  useAutoSave(2000);
-
-  const content = state.currentFile?.content ?? '';
-
-  // Base URL for resolving relative image paths
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
     : '';
 
-  // Word/line stats
+  // -- Debounced sync to context (for auto-save) --
+  const syncToContext = useCallback(
+    (text: string) => {
+      actions.updateContent(text);
+    },
+    [actions],
+  );
+
+  const handleChangeText = useCallback(
+    (text: string) => {
+      contentRef.current = text;
+      // Debounce context sync
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => {
+        syncToContext(text);
+      }, 500);
+    },
+    [syncToContext],
+  );
+
+  // Auto-save: write file when context content updates
   useEffect(() => {
-    if (!state.currentFile) return;
-    const text = state.currentFile.content;
-    setWordCount(text.trim() ? text.trim().split(/\s+/).length : 0);
-    setLineCount(text.split('\n').length);
+    const text = state.currentFile?.content;
+    if (!text || !state.currentFile) return;
+    writeFile(state.currentFile.uri, text).catch(() => {});
   }, [state.currentFile?.content]);
 
-  // Generate preview body HTML (no wrapper — raw body only)
+  // -- Stats (debounced, from ref) --
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const text = contentRef.current;
+      setWordCount(text.trim() ? text.trim().split(/\s+/).length : 0);
+      setLineCount(text.split('\n').length);
+    }, 800);
+    return () => clearInterval(timer);
+  }, []);
+
+  // -- Preview HTML helpers --
   const generateBodyHTML = useCallback(async (md: string): Promise<string> => {
     if (!md) return '<p style="color: #999;">Empty document</p>';
     try {
@@ -70,36 +98,39 @@ export default function EditorScreen() {
     }
   }, []);
 
-  // On mode switch: generate or inject preview
+  // Initial preview and on mode switch
   useEffect(() => {
-    if (!content && !state.currentFile) return;
-
-    if (isPreview) {
-      (async () => {
-        const body = await generateBodyHTML(content);
-        if (webViewReadyRef.current) {
-          // Hot swap: inject content without full reload
-          const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+    if (!isPreview) return;
+    const text = contentRef.current;
+    (async () => {
+      const body = await generateBodyHTML(text);
+      if (webViewReadyRef.current) {
+        const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+        webViewRef.current?.injectJavaScript(
+          `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
+        );
+        setTimeout(() => {
           webViewRef.current?.injectJavaScript(
-            `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
+            `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
           );
-          setTimeout(() => {
-            webViewRef.current?.injectJavaScript(
-              `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
-            );
-          }, 50);
-        } else {
-          // Cold start: full page load
-          setPreviewHTML(buildPreviewHTML(body, css));
-        }
-      })();
-    } else {
-      // Restore cursor on switching to source
+        }, 50);
+      } else {
+        setPreviewHTML(buildPreviewHTML(body, css));
+      }
+    })();
+  }, [isPreview]);
+
+  // Restore cursor when switching to source
+  useEffect(() => {
+    if (!isPreview) {
       setTimeout(() => {
-        editorRef.current?.setSelection(cursorStateRef.current.start, cursorStateRef.current.end);
+        editorRef.current?.setSelection(
+          cursorStateRef.current.start,
+          cursorStateRef.current.end,
+        );
       }, 80);
     }
-  }, [state.editMode]);
+  }, [isPreview]);
 
   const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
     try {
@@ -118,17 +149,20 @@ export default function EditorScreen() {
     (snippet: string, cursorOffset: number) => {
       if (!state.currentFile) return;
       const { start, end } = selectionRef.current;
-      const text = state.currentFile.content;
+      const text = contentRef.current;
       const newContent = text.slice(0, start) + snippet + text.slice(end);
       const newPos = start + cursorOffset;
       selectionRef.current = { start: newPos, end: newPos };
       cursorStateRef.current = { start: newPos, end: newPos };
-      actions.updateContent(newContent);
+      contentRef.current = newContent;
+      // Force TextInput update and persistent sync
+      editorRef.current?.setNativeProps({ text: newContent });
       setTimeout(() => {
         editorRef.current?.setSelection(newPos, newPos);
       }, 50);
+      syncToContext(newContent);
     },
-    [state.currentFile, actions],
+    [state.currentFile, syncToContext],
   );
 
   useEffect(() => {
@@ -143,7 +177,6 @@ export default function EditorScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.bgColor }]}>
-      {/* Header */}
       <View style={[styles.header, { borderBottomColor: theme.borderColor, paddingTop: insets.top + 4 }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={theme.accentColor} />
@@ -160,17 +193,12 @@ export default function EditorScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Toolbar — above content, source mode only */}
       {!isPreview && <EditorToolbar onInsert={handleInsert} />}
 
-      {/* Content — both panels kept mounted via display toggle */}
       <View style={styles.contentArea}>
         <WebView
           ref={webViewRef}
-          source={{
-            html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css),
-            baseUrl: fileBaseUrl,
-          }}
+          source={{ html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css), baseUrl: fileBaseUrl }}
           style={[styles.panel, isPreview ? styles.panelShow : styles.panelHide]}
           originWhitelist={['*']}
           allowFileAccess
@@ -200,8 +228,8 @@ export default function EditorScreen() {
               fontSize: state.preferences.fontSize,
             },
           ]}
-          value={content}
-          onChangeText={actions.updateContent}
+          defaultValue={initialContent}
+          onChangeText={handleChangeText}
           onSelectionChange={(e) => {
             const sel = e.nativeEvent.selection;
             selectionRef.current = sel;
@@ -212,11 +240,10 @@ export default function EditorScreen() {
           autoCorrect={false}
           autoCapitalize="none"
           spellCheck={false}
-          editable={isPreview ? false : true}
+          editable={!isPreview}
         />
       </View>
 
-      {/* Footer */}
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
         <Text style={[styles.stats, { color: theme.mutedColor }]}>
           {wordCount} words | {lineCount} lines
