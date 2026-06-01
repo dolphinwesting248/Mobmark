@@ -110,12 +110,12 @@ export default function EditorScreen() {
   }, []);
 
   const handleInsert = useCallback(
-    (snippet: string) => {
+    (snippet: string, cursorOffset: number) => {
       if (!state.currentFile) return;
       const { start, end } = selectionRef.current;
       const text = state.currentFile.content;
       const newContent = text.slice(0, start) + snippet + text.slice(end);
-      const newPos = start + snippet.length;
+      const newPos = start + cursorOffset;
       selectionRef.current = { start: newPos, end: newPos };
       cursorStateRef.current = { start: newPos, end: newPos };
       actions.updateContent(newContent);

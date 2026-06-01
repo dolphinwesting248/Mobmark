@@ -6,23 +6,28 @@ import { View, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-nati
 interface ToolbarButton {
   label: string;
   snippet: string;
+  cursorOffset: number; // chars from insert start to place cursor
 }
 
 const TOOLS: ToolbarButton[] = [
-  { label: 'H', snippet: '## ' },
-  { label: 'B', snippet: '****' },
-  { label: 'I', snippet: '__' },
-  { label: '`', snippet: '``' },
-  { label: '-', snippet: '- ' },
-  { label: '[ ]', snippet: '- [ ] ' },
-  { label: '>', snippet: '> ' },
-  { label: '---', snippet: '\n---\n' },
-  { label: 'TBL', snippet: '\n| Col1 | Col2 |\n| --- | --- |\n|  |  |\n' },
-  { label: 'LNK', snippet: '[]()' },
+  { label: 'H2', snippet: '## ', cursorOffset: 3 },
+  { label: 'H3', snippet: '### ', cursorOffset: 4 },
+  { label: 'B', snippet: '****', cursorOffset: 2 },
+  { label: 'I', snippet: '__', cursorOffset: 1 },
+  { label: 'S', snippet: '~~~~', cursorOffset: 2 },
+  { label: '`', snippet: '``', cursorOffset: 1 },
+  { label: 'LNK', snippet: '[]()', cursorOffset: 1 },
+  { label: 'IMG', snippet: '![]()', cursorOffset: 1 },
+  { label: '>', snippet: '> ', cursorOffset: 2 },
+  { label: '-', snippet: '- ', cursorOffset: 2 },
+  { label: '1.', snippet: '1. ', cursorOffset: 3 },
+  { label: '[ ]', snippet: '- [ ] ', cursorOffset: 6 },
+  { label: '---', snippet: '\n---\n', cursorOffset: 5 },
+  { label: 'TBL', snippet: '\n|  |  |\n| --- | --- |\n|  |  |\n', cursorOffset: 4 },
 ];
 
 interface Props {
-  onInsert: (snippet: string) => void;
+  onInsert: (snippet: string, cursorOffset: number) => void;
 }
 
 export function EditorToolbar({ onInsert }: Props) {
@@ -33,7 +38,7 @@ export function EditorToolbar({ onInsert }: Props) {
           <TouchableOpacity
             key={tool.label}
             style={styles.button}
-            onPress={() => onInsert(tool.snippet)}
+            onPress={() => onInsert(tool.snippet, tool.cursorOffset)}
           >
             <Text style={styles.buttonText}>{tool.label}</Text>
           </TouchableOpacity>
@@ -52,13 +57,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   button: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 8,
-    marginHorizontal: 3,
+    marginHorizontal: 2,
     backgroundColor: '#f0ede8',
     borderRadius: 6,
     borderWidth: 1,
     borderColor: '#e0dcd6',
   },
-  buttonText: { fontSize: 14, fontWeight: '600', color: '#6b625a' },
+  buttonText: { fontSize: 13, fontWeight: '600', color: '#6b625a' },
 });

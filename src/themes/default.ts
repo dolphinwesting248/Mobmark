@@ -1,6 +1,6 @@
 // src/themes/default.ts
 // Bump this version whenever DEFAULT_CSS changes to auto-update stored preset
-export const PRESET_VERSION = 1;
+export const PRESET_VERSION = 0;
 
 export const DEFAULT_CSS = `:root {
     --side-bar-bg-color: #f5f2ec;
@@ -208,7 +208,7 @@ pre {
     color: var(--code-text-color);
     border-radius: 8px;
     padding: 0.9rem 1rem 0.85rem;
-    font-size: 0.9em;
+    font-size: 0.7em;
     box-shadow: 0 1px 0 rgba(43, 38, 33, 0.03);
     margin-bottom: 18px;
     margin-top: 14px;
