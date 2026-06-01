@@ -32,6 +32,7 @@ export interface FileInfo {
   name: string;
   size: number;
   lastModified: number;
+  isExternal?: boolean; // true for files opened via document picker
 }
 
 /** Currently open file state */

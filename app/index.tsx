@@ -19,7 +19,7 @@ import { useApp } from '../src/context/AppContext';
 import { FileListItem } from '../src/components/FileListItem';
 import { FileContextMenu } from '../src/components/FileContextMenu';
 import { EmptyState } from '../src/components/EmptyState';
-import { scanDirectory, readFile, createFile, deleteFile, renameFile, ensureMobmarkDir } from '../src/services/file.service';
+import { scanDirectory, readFile, createFile, deleteFile, renameFile, ensureMobmarkDir, loadExternalRefs, saveExternalRef, removeExternalRef } from '../src/services/file.service';
 import { FileInfo, CurrentFile } from '../src/types';
 
 export default function FileListScreen() {
@@ -54,8 +54,9 @@ export default function FileListScreen() {
   const loadFiles = useCallback(async () => {
     if (!currentDir) return;
     try {
-      const entries = await scanDirectory(currentDir);
-      setFiles(entries);
+      const local = await scanDirectory(currentDir);
+      const external = await loadExternalRefs();
+      setFiles([...local, ...external]);
     } catch {
       Alert.alert('Error', 'Cannot read directory. Check storage permissions.');
     }
@@ -91,6 +92,16 @@ export default function FileListScreen() {
 
       const asset = result.assets[0];
       const content = await readFile(asset.uri);
+
+      // Save as external ref so it appears in file list
+      await saveExternalRef({
+        uri: asset.uri,
+        name: asset.name,
+        size: asset.size ?? 0,
+        lastModified: Date.now(),
+      });
+      loadFiles();
+
       const currentFile: CurrentFile = {
         uri: asset.uri,
         name: asset.name,
@@ -117,7 +128,11 @@ export default function FileListScreen() {
     const file = contextMenuTarget;
     if (!file) return;
     setContextMenuTarget(null);
-    deleteFile(file.uri).then(() => loadFiles());
+    if (file.isExternal) {
+      removeExternalRef(file.uri).then(() => loadFiles());
+    } else {
+      deleteFile(file.uri).then(() => loadFiles());
+    }
   };
 
   const handleCreateFile = async () => {

@@ -25,7 +25,12 @@ export function FileListItem({ file, onPress, onLongPress }: Props) {
       onLongPress={onLongPress}
       delayLongPress={500}
     >
-      <Ionicons name="document-text-outline" size={24} color="#6b625a" style={styles.icon} />
+      <Ionicons
+        name={file.isExternal ? 'link-outline' : 'document-text-outline'}
+        size={24}
+        color="#6b625a"
+        style={styles.icon}
+      />
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={1}>
           {file.name}

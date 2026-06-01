@@ -1,9 +1,11 @@
 // src/services/file.service.ts
 
 import * as FileSystem from 'expo-file-system/legacy';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FileInfo } from '../types';
 
 const MOBMARK_DIR = `${FileSystem.documentDirectory}mobmark/`;
+const EXTERNAL_REFS_KEY = 'mobmark_external_refs';
 
 /** Ensure the mobmark directory exists */
 export async function ensureMobmarkDir(): Promise<string> {
@@ -99,4 +101,29 @@ async function ensureDir(dirUri: string): Promise<void> {
   if (!info.exists) {
     await FileSystem.makeDirectoryAsync(dirUri, { intermediates: true });
   }
+}
+
+// --- External file references (content:// URIs from document picker) ---
+
+/** Load all external file refs from storage */
+export async function loadExternalRefs(): Promise<FileInfo[]> {
+  const raw = await AsyncStorage.getItem(EXTERNAL_REFS_KEY);
+  if (!raw) return [];
+  return (JSON.parse(raw) as FileInfo[]).map((f) => ({ ...f, isExternal: true }));
+}
+
+/** Save an external file ref (dedupe by URI) */
+export async function saveExternalRef(ref: FileInfo): Promise<void> {
+  const refs = await loadExternalRefs();
+  const existing = refs.findIndex((r) => r.uri === ref.uri);
+  if (existing >= 0) refs.splice(existing, 1);
+  refs.unshift({ ...ref, isExternal: true });
+  await AsyncStorage.setItem(EXTERNAL_REFS_KEY, JSON.stringify(refs));
+}
+
+/** Remove an external file ref by URI */
+export async function removeExternalRef(uri: string): Promise<void> {
+  const refs = await loadExternalRefs();
+  const filtered = refs.filter((r) => r.uri !== uri);
+  await AsyncStorage.setItem(EXTERNAL_REFS_KEY, JSON.stringify(filtered));
 }
