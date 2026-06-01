@@ -1,6 +1,6 @@
 // app/index.tsx
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   FlatList,
@@ -12,54 +12,48 @@ import {
   Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
 import { useApp } from '../src/context/AppContext';
 import { FileListItem } from '../src/components/FileListItem';
 import { EmptyState } from '../src/components/EmptyState';
-import { scanDirectory, readFile, createFile, deleteFile, renameFile } from '../src/services/file.service';
+import { scanDirectory, readFile, createFile, deleteFile, renameFile, ensureMobmarkDir } from '../src/services/file.service';
 import { FileInfo, CurrentFile } from '../src/types';
 
 export default function FileListScreen() {
   const { state, actions } = useApp();
   const router = useRouter();
   const [files, setFiles] = useState<FileInfo[]>([]);
-  const [currentDir, setCurrentDir] = useState(state.preferences.defaultDir);
+  const [currentDir, setCurrentDir] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [newFileName, setNewFileName] = useState('');
   const [showNewFileInput, setShowNewFileInput] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileInfo | null>(null);
+  const [initializing, setInitializing] = useState(true);
+
+  // On mount, ensure and use the default mobmark directory
+  useEffect(() => {
+    (async () => {
+      try {
+        const dir = await ensureMobmarkDir();
+        setCurrentDir(dir);
+        const entries = await scanDirectory(dir);
+        setFiles(entries);
+      } catch {
+        Alert.alert('Error', 'Cannot access file storage.');
+      } finally {
+        setInitializing(false);
+      }
+    })();
+  }, []);
 
   const loadFiles = useCallback(async () => {
+    if (!currentDir) return;
     try {
-      const dir = currentDir || '';
-      if (!dir) return;
-      const entries = await scanDirectory(dir);
+      const entries = await scanDirectory(currentDir);
       setFiles(entries);
     } catch {
       Alert.alert('Error', 'Cannot read directory. Check storage permissions.');
     }
   }, [currentDir]);
-
-  React.useEffect(() => {
-    if (currentDir) loadFiles();
-  }, [currentDir, loadFiles]);
-
-  const handlePickDirectory = async () => {
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: '*/*',
-        copyToCacheDirectory: false,
-      });
-      if (!result.canceled && result.assets?.[0]) {
-        const uri = result.assets[0].uri;
-        const dirUri = uri.substring(0, uri.lastIndexOf('/') + 1);
-        setCurrentDir(dirUri);
-        actions.updatePreferences({ defaultDir: dirUri });
-      }
-    } catch {
-      Alert.alert('Error', 'Cannot open file picker.');
-    }
-  };
 
   const handleOpenFile = async (file: FileInfo) => {
     try {
@@ -145,19 +139,10 @@ export default function FileListScreen() {
     setRefreshing(false);
   };
 
-  React.useEffect(() => {
-    if (!currentDir && state.preferences.defaultDir) {
-      setCurrentDir(state.preferences.defaultDir);
-    }
-  }, [state.preferences.defaultDir]);
-
-  if (!currentDir) {
+  if (initializing) {
     return (
       <View style={styles.centerContainer}>
-        <Text style={styles.promptText}>Select a folder to get started</Text>
-        <TouchableOpacity style={styles.pickButton} onPress={handlePickDirectory}>
-          <Text style={styles.pickButtonText}>Choose folder</Text>
-        </TouchableOpacity>
+        <Text style={styles.promptText}>Loading...</Text>
       </View>
     );
   }
@@ -166,11 +151,9 @@ export default function FileListScreen() {
     <View style={styles.container}>
       <View style={styles.dirBar}>
         <Text style={styles.dirText} numberOfLines={1}>
-          📁 {currentDir}
+          📁 Mobmark
         </Text>
-        <TouchableOpacity onPress={handlePickDirectory}>
-          <Text style={styles.changeDirBtn}>Change</Text>
-        </TouchableOpacity>
+        <Text style={styles.dirPath}>{files.length} files</Text>
       </View>
 
       <FlatList
@@ -242,25 +225,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#faf9f5',
     paddingHorizontal: 40,
   },
-  promptText: { fontSize: 18, color: '#1c1815', marginBottom: 20, textAlign: 'center' },
-  pickButton: {
-    backgroundColor: '#bc6a3a',
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderRadius: 8,
-  },
-  pickButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  promptText: { fontSize: 18, color: '#6b625a' },
   dirBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 10,
     backgroundColor: '#f5f2ec',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#ddd5ca',
   },
-  dirText: { flex: 1, fontSize: 12, color: '#72695e' },
-  changeDirBtn: { fontSize: 14, color: '#bc6a3a', fontWeight: '600' },
+  dirText: { fontSize: 14, color: '#1c1815', fontWeight: '600' },
+  dirPath: { fontSize: 12, color: '#72695e' },
   fab: {
     position: 'absolute',
     bottom: 24,
