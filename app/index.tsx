@@ -214,29 +214,26 @@ export default function FileListScreen() {
         contentContainerStyle={files.length === 0 ? { flex: 1 } : undefined}
       />
 
-      {/* Speed Dial FAB */}
-      {fabOpen && (
-        <Pressable style={styles.fabOverlay} onPress={() => setFabOpen(false)} />
-      )}
-      {fabOpen && (
-        <View style={[styles.fabGroup, { bottom: insets.bottom + 88 }]}>
-          <TouchableOpacity
-            style={styles.fabMini}
-            onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}
-          >
-            <Ionicons name="document-text-outline" size={22} color="#6b625a" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.fabMini} onPress={handleImport}>
-            <Ionicons name="download-outline" size={22} color="#6b625a" />
-          </TouchableOpacity>
-        </View>
-      )}
-      <TouchableOpacity
-        style={[styles.fab, { bottom: insets.bottom + 24 }]}
-        onPress={() => setFabOpen(!fabOpen)}
-      >
-        <Ionicons name={fabOpen ? 'close' : 'add'} size={28} color="#fff" />
-      </TouchableOpacity>
+      {/* Speed Dial FAB — sub buttons left, main FAB right, same Y */}
+      {fabOpen && <Pressable style={styles.fabOverlay} onPress={() => setFabOpen(false)} />}
+      <View style={[styles.fabRow, { bottom: insets.bottom + 24 }]}>
+        {fabOpen && (
+          <>
+            <TouchableOpacity
+              style={styles.fabMini}
+              onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}
+            >
+              <Ionicons name="document-text-outline" size={22} color="#6b625a" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.fabMini} onPress={handleImport}>
+              <Ionicons name="download-outline" size={22} color="#6b625a" />
+            </TouchableOpacity>
+          </>
+        )}
+        <TouchableOpacity style={styles.fab} onPress={() => setFabOpen(!fabOpen)}>
+          <Ionicons name={fabOpen ? 'close' : 'add'} size={28} color="#fff" />
+        </TouchableOpacity>
+      </View>
 
       <Modal visible={loadingFile} transparent animationType="fade">
         <View style={styles.loaderOverlay}>
@@ -341,12 +338,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.15)',
     zIndex: 1,
   },
-  fabGroup: {
+  fabRow: {
     position: 'absolute',
     right: 24,
     zIndex: 2,
-    alignItems: 'flex-end',
-    gap: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   fabMini: {
     width: 44,
@@ -364,8 +362,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   fab: {
-    position: 'absolute',
-    right: 24,
     width: 56,
     height: 56,
     borderRadius: 28,
@@ -377,7 +373,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
-    zIndex: 2,
   },
   modalOverlay: {
     flex: 1,
