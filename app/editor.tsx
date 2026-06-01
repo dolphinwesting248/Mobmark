@@ -33,6 +33,8 @@ export default function EditorScreen() {
   const [lineCount, setLineCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
+  const isPreview = state.editMode === 'preview';
+
   useAutoSave(2000);
 
   const content = state.currentFile?.content ?? '';
@@ -61,19 +63,13 @@ export default function EditorScreen() {
     })();
   }, [content, css]);
 
-  // Regenerate preview, and restore cursor when switching back to source
+  // Regenerate preview when switching to preview mode
   useEffect(() => {
     if (state.editMode === 'preview' && content) {
       (async () => {
         const html = await markdownToHTML(content);
         setPreviewHTML(buildPreviewHTML(html, css));
       })();
-    } else if (state.editMode === 'source') {
-      // Restore cursor after TextInput re-mounts
-      setTimeout(() => {
-        const pos = selectionRef.current;
-        editorRef.current?.setSelection(pos.start, pos.end);
-      }, 50);
     }
   }, [state.editMode]);
 
@@ -120,9 +116,14 @@ export default function EditorScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Content */}
-      {state.editMode === 'preview' ? (
-        <View style={styles.previewContainer}>
+      {/* Content — both panels always mounted for scroll preservation */}
+      <View style={styles.contentArea}>
+        <View
+          style={[
+            styles.panel,
+            isPreview ? styles.panelVisible : styles.panelHidden,
+          ]}
+        >
           {loading ? (
             <View style={styles.loadingContainer}>
               <Text style={{ color: theme.mutedColor }}>Loading preview...</Text>
@@ -136,10 +137,8 @@ export default function EditorScreen() {
               scrollEnabled
               showsVerticalScrollIndicator
               onShouldStartLoadWithRequest={(request) => {
-                // Allow initial load (about:blank) and same-document anchors
                 if (request.url === 'about:blank') return true;
                 if (request.navigationType !== 'click') return true;
-                // Open external links in device browser
                 if (request.url.startsWith('http')) {
                   Linking.openURL(request.url).catch(() => {});
                   return false;
@@ -149,11 +148,13 @@ export default function EditorScreen() {
             />
           )}
         </View>
-      ) : (
+
         <TextInput
           ref={editorRef}
           style={[
+            styles.panel,
             styles.editor,
+            isPreview ? styles.panelHidden : styles.panelVisible,
             {
               color: theme.textColor,
               backgroundColor: theme.bgColor,
@@ -170,8 +171,9 @@ export default function EditorScreen() {
           autoCorrect={false}
           autoCapitalize="none"
           spellCheck={false}
+          editable={!isPreview}
         />
-      )}
+      </View>
 
       {/* Footer */}
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
@@ -198,11 +200,19 @@ const styles = StyleSheet.create({
   fileName: { flex: 1, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   modeBtn: { paddingLeft: 12 },
   modeText: { fontSize: 22 },
-  previewContainer: { flex: 1 },
+  contentArea: { flex: 1, position: 'relative' },
+  panel: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  panelVisible: { opacity: 1 },
+  panelHidden: { opacity: 0 },
   webview: { flex: 1, backgroundColor: 'transparent' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   editor: {
-    flex: 1,
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 16,
