@@ -1,6 +1,6 @@
 // src/themes/default.ts
 // Bump this version whenever DEFAULT_CSS changes to auto-update stored preset
-export const PRESET_VERSION = 0;
+export const PRESET_VERSION = 1;
 
 export const DEFAULT_CSS = `:root {
     --side-bar-bg-color: #f5f2ec;
@@ -62,6 +62,11 @@ body {
 a {
     color: var(--accent-color);
     text-decoration: none;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
 }
 
 h1, h2, h3, h4, h5, h6 {
