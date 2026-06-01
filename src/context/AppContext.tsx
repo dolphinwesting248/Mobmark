@@ -1,0 +1,174 @@
+// src/context/AppContext.tsx
+
+import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import {
+  AppState,
+  AppAction,
+  INITIAL_STATE,
+  AppPreferences,
+  Theme,
+  CurrentFile,
+  EditorMode,
+} from '../types';
+import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId, generateThemeId } from '../services/theme.service';
+import { ensureMobmarkDir } from '../services/file.service';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DEFAULT_CSS } from '../themes/default';
+
+const PREFS_KEY = 'mobmark_preferences';
+
+interface AppContextValue {
+  state: AppState;
+  dispatch: React.Dispatch<AppAction>;
+  actions: AppActions;
+}
+
+interface AppActions {
+  openFile: (file: CurrentFile) => void;
+  closeFile: () => void;
+  updateContent: (content: string) => void;
+  toggleEditMode: () => void;
+  addTheme: (theme: Theme) => Promise<void>;
+  deleteTheme: (id: string) => Promise<void>;
+  selectTheme: (id: string) => Promise<void>;
+  updatePreferences: (prefs: Partial<AppPreferences>) => Promise<void>;
+  refreshThemes: () => Promise<void>;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+function reducer(state: AppState, action: AppAction): AppState {
+  switch (action.type) {
+    case 'SET_FILE':
+      return { ...state, currentFile: action.payload };
+    case 'SET_CONTENT':
+      return {
+        ...state,
+        currentFile: state.currentFile
+          ? { ...state.currentFile, content: action.payload }
+          : null,
+      };
+    case 'SET_EDIT_MODE':
+      return { ...state, editMode: action.payload };
+    case 'SET_THEMES':
+      return { ...state, themes: action.payload };
+    case 'ADD_THEME':
+      return { ...state, themes: [...state.themes, action.payload] };
+    case 'REMOVE_THEME':
+      return { ...state, themes: state.themes.filter((t) => t.id !== action.payload) };
+    case 'SET_ACTIVE_THEME':
+      return { ...state, activeThemeId: action.payload };
+    case 'SET_PREFERENCES':
+      return { ...state, preferences: { ...state.preferences, ...action.payload } };
+    default:
+      return state;
+  }
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
+
+  useEffect(() => {
+    const init = async () => {
+      await ensureMobmarkDir();
+
+      let themes = await loadThemes();
+      const hasPreset = themes.some((t) => t.isPreset);
+      if (!hasPreset) {
+        themes.unshift({
+          id: generateThemeId(),
+          name: 'Default',
+          cssContent: DEFAULT_CSS,
+          isPreset: true,
+        });
+        await saveThemes(themes);
+      }
+      dispatch({ type: 'SET_THEMES', payload: themes });
+
+      const activeId = await getActiveThemeId();
+      if (activeId) {
+        dispatch({ type: 'SET_ACTIVE_THEME', payload: activeId });
+      } else if (themes.length > 0) {
+        dispatch({ type: 'SET_ACTIVE_THEME', payload: themes[0].id });
+      }
+
+      const rawPrefs = await AsyncStorage.getItem(PREFS_KEY);
+      if (rawPrefs) {
+        const prefs = JSON.parse(rawPrefs) as AppPreferences;
+        dispatch({ type: 'SET_PREFERENCES', payload: prefs });
+      }
+    };
+    init();
+  }, []);
+
+  const actions: AppActions = {
+    openFile(file: CurrentFile) {
+      dispatch({ type: 'SET_FILE', payload: file });
+      dispatch({ type: 'SET_EDIT_MODE', payload: 'preview' });
+    },
+
+    closeFile() {
+      dispatch({ type: 'SET_FILE', payload: null });
+    },
+
+    updateContent(content: string) {
+      dispatch({ type: 'SET_CONTENT', payload: content });
+    },
+
+    toggleEditMode() {
+      dispatch({
+        type: 'SET_EDIT_MODE',
+        payload: state.editMode === 'preview' ? 'source' : 'preview',
+      });
+    },
+
+    async addTheme(theme: Theme) {
+      const updated = [...state.themes, theme];
+      await saveThemes(updated);
+      dispatch({ type: 'ADD_THEME', payload: theme });
+    },
+
+    async deleteTheme(id: string) {
+      const theme = state.themes.find((t) => t.id === id);
+      if (!theme || theme.isPreset) return;
+      await saveThemes(state.themes.filter((t) => t.id !== id));
+      dispatch({ type: 'REMOVE_THEME', payload: id });
+
+      if (state.activeThemeId === id && state.themes.length > 1) {
+        const next = state.themes.find((t) => t.id !== id);
+        if (next) {
+          await setActiveThemeId(next.id);
+          dispatch({ type: 'SET_ACTIVE_THEME', payload: next.id });
+        }
+      }
+    },
+
+    async selectTheme(id: string) {
+      await setActiveThemeId(id);
+      dispatch({ type: 'SET_ACTIVE_THEME', payload: id });
+    },
+
+    async updatePreferences(prefs: Partial<AppPreferences>) {
+      const updated = { ...state.preferences, ...prefs };
+      await AsyncStorage.setItem(PREFS_KEY, JSON.stringify(updated));
+      dispatch({ type: 'SET_PREFERENCES', payload: prefs });
+    },
+
+    async refreshThemes() {
+      const themes = await loadThemes();
+      dispatch({ type: 'SET_THEMES', payload: themes });
+    },
+  };
+
+  return (
+    <AppContext.Provider value={{ state, dispatch, actions }}>
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used within AppProvider');
+  return ctx;
+}
