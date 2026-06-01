@@ -1,11 +1,9 @@
 // src/services/file.service.ts
 
 import * as FileSystem from 'expo-file-system/legacy';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FileInfo } from '../types';
 
 const MOBMARK_DIR = `${FileSystem.documentDirectory}mobmark/`;
-const EXTERNAL_REFS_KEY = 'mobmark_external_refs';
 
 /** Ensure the mobmark directory exists */
 export async function ensureMobmarkDir(): Promise<string> {
@@ -57,14 +55,9 @@ export async function writeFile(uri: string, content: string): Promise<void> {
 
 /** Create a new empty .md file */
 export async function createFile(dirUri: string, name: string): Promise<FileInfo> {
-  const safeName = name.endsWith('.md') ? name : `${name}.md`;
+  const base = (name.endsWith('.md') ? name.slice(0, -3) : name) || 'note';
+  const safeName = `${base}_${timestampSuffix()}.md`;
   const uri = `${dirUri}${safeName}`;
-
-  const existing = await FileSystem.getInfoAsync(uri);
-  if (existing.exists) {
-    throw new Error('FILE_EXISTS');
-  }
-
   await writeFile(uri, '');
   return { uri, name: safeName, size: 0, lastModified: Date.now() };
 }
@@ -89,6 +82,38 @@ export async function renameFile(uri: string, newName: string): Promise<FileInfo
   return { uri: newUri, name: safeName, size: 0, lastModified: Date.now() };
 }
 
+/** Generate timestamp suffix for unique filenames */
+export function timestampSuffix(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+}
+
+/** Import a file from an external URI into the mobmark directory */
+export async function importFile(externalUri: string, originalName: string): Promise<FileInfo> {
+  await ensureMobmarkDir();
+  const base = originalName.replace(/\.md$/i, '');
+  const safeName = `${base}_${timestampSuffix()}.md`;
+  const destUri = `${MOBMARK_DIR}${safeName}`;
+  await FileSystem.copyAsync({ from: externalUri, to: destUri });
+  const info = await FileSystem.getInfoAsync(destUri, { size: true } as any);
+  return { uri: destUri, name: safeName, size: (info as any).size ?? 0, lastModified: Date.now() };
+}
+
+/** Format relative time for display */
+export function formatRelativeTime(timestamp: number): string {
+  const diff = Date.now() - timestamp;
+  const mins = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days < 7) return `${days}d ago`;
+  const d = new Date(timestamp);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
 /** Format file size for display */
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes}B`;
@@ -101,29 +126,4 @@ async function ensureDir(dirUri: string): Promise<void> {
   if (!info.exists) {
     await FileSystem.makeDirectoryAsync(dirUri, { intermediates: true });
   }
-}
-
-// --- External file references (content:// URIs from document picker) ---
-
-/** Load all external file refs from storage */
-export async function loadExternalRefs(): Promise<FileInfo[]> {
-  const raw = await AsyncStorage.getItem(EXTERNAL_REFS_KEY);
-  if (!raw) return [];
-  return (JSON.parse(raw) as FileInfo[]).map((f) => ({ ...f, isExternal: true }));
-}
-
-/** Save an external file ref (dedupe by URI) */
-export async function saveExternalRef(ref: FileInfo): Promise<void> {
-  const refs = await loadExternalRefs();
-  const existing = refs.findIndex((r) => r.uri === ref.uri);
-  if (existing >= 0) refs.splice(existing, 1);
-  refs.unshift({ ...ref, isExternal: true });
-  await AsyncStorage.setItem(EXTERNAL_REFS_KEY, JSON.stringify(refs));
-}
-
-/** Remove an external file ref by URI */
-export async function removeExternalRef(uri: string): Promise<void> {
-  const refs = await loadExternalRefs();
-  const filtered = refs.filter((r) => r.uri !== uri);
-  await AsyncStorage.setItem(EXTERNAL_REFS_KEY, JSON.stringify(filtered));
 }

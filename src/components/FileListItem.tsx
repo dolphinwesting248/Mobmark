@@ -9,12 +9,17 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FileInfo } from '../types';
-import { formatFileSize } from '../services/file.service';
+import { formatFileSize, formatRelativeTime } from '../services/file.service';
 
 interface Props {
   file: FileInfo;
   onPress: () => void;
   onLongPress: () => void;
+}
+
+/** Strip timestamp suffix from display name */
+function displayName(name: string): string {
+  return name.replace(/_\d{8}_\d{6}(?=\.md$)/, '');
 }
 
 export function FileListItem({ file, onPress, onLongPress }: Props) {
@@ -25,17 +30,14 @@ export function FileListItem({ file, onPress, onLongPress }: Props) {
       onLongPress={onLongPress}
       delayLongPress={500}
     >
-      <Ionicons
-        name={file.isExternal ? 'link-outline' : 'document-text-outline'}
-        size={24}
-        color="#6b625a"
-        style={styles.icon}
-      />
+      <Ionicons name="document-text-outline" size={24} color="#6b625a" style={styles.icon} />
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={1}>
-          {file.name}
+          {displayName(file.name)}
         </Text>
-        <Text style={styles.meta}>{formatFileSize(file.size)}</Text>
+        <Text style={styles.meta}>
+          {formatFileSize(file.size)} · {formatRelativeTime(file.lastModified)}
+        </Text>
       </View>
     </TouchableOpacity>
   );

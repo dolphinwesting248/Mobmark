@@ -10,16 +10,17 @@ import {
   Alert,
   TextInput,
   Modal,
+  Pressable,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { FileListItem } from '../src/components/FileListItem';
 import { FileContextMenu } from '../src/components/FileContextMenu';
 import { EmptyState } from '../src/components/EmptyState';
-import { scanDirectory, readFile, createFile, deleteFile, renameFile, ensureMobmarkDir, loadExternalRefs, saveExternalRef, removeExternalRef } from '../src/services/file.service';
+import { scanDirectory, readFile, createFile, deleteFile, renameFile, ensureMobmarkDir, importFile } from '../src/services/file.service';
+import * as DocumentPicker from 'expo-document-picker';
 import { FileInfo, CurrentFile } from '../src/types';
 
 export default function FileListScreen() {
@@ -33,6 +34,7 @@ export default function FileListScreen() {
   const [showNewFileInput, setShowNewFileInput] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileInfo | null>(null);
   const [contextMenuTarget, setContextMenuTarget] = useState<FileInfo | null>(null);
+  const [fabOpen, setFabOpen] = useState(false);
   const [initializing, setInitializing] = useState(true);
 
   // On mount, ensure and use the default mobmark directory
@@ -54,9 +56,8 @@ export default function FileListScreen() {
   const loadFiles = useCallback(async () => {
     if (!currentDir) return;
     try {
-      const local = await scanDirectory(currentDir);
-      const external = await loadExternalRefs();
-      setFiles([...local, ...external]);
+      const entries = await scanDirectory(currentDir);
+      setFiles(entries);
     } catch {
       Alert.alert('Error', 'Cannot read directory. Check storage permissions.');
     }
@@ -82,38 +83,6 @@ export default function FileListScreen() {
     }
   };
 
-  const handleOpenExternalFile = async () => {
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['text/markdown', 'text/*', '*/*'],
-        copyToCacheDirectory: false,
-      });
-      if (result.canceled || !result.assets?.[0]) return;
-
-      const asset = result.assets[0];
-      const content = await readFile(asset.uri);
-
-      // Save as external ref so it appears in file list
-      await saveExternalRef({
-        uri: asset.uri,
-        name: asset.name,
-        size: asset.size ?? 0,
-        lastModified: Date.now(),
-      });
-      loadFiles();
-
-      const currentFile: CurrentFile = {
-        uri: asset.uri,
-        name: asset.name,
-        content,
-      };
-      actions.openFile(currentFile);
-      router.push('/editor');
-    } catch {
-      Alert.alert('Error', 'Cannot open this file.');
-    }
-  };
-
   const handleLongPress = (file: FileInfo) => {
     setContextMenuTarget(file);
   };
@@ -128,11 +97,7 @@ export default function FileListScreen() {
     const file = contextMenuTarget;
     if (!file) return;
     setContextMenuTarget(null);
-    if (file.isExternal) {
-      removeExternalRef(file.uri).then(() => loadFiles());
-    } else {
-      deleteFile(file.uri).then(() => loadFiles());
-    }
+    deleteFile(file.uri).then(() => loadFiles());
   };
 
   const handleCreateFile = async () => {
@@ -144,9 +109,23 @@ export default function FileListScreen() {
       setShowNewFileInput(false);
       loadFiles();
     } catch (err: any) {
-      if (err?.message === 'FILE_EXISTS') {
-        Alert.alert('Error', 'A file with this name already exists.');
-      }
+      Alert.alert('Error', 'Cannot create file.');
+    }
+  };
+
+  const handleImport = async () => {
+    setFabOpen(false);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['text/markdown', 'text/*', '*/*'],
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      await importFile(asset.uri, asset.name);
+      loadFiles();
+    } catch {
+      Alert.alert('Error', 'Cannot import file.');
     }
   };
 
@@ -191,9 +170,6 @@ export default function FileListScreen() {
           <Text style={styles.dirText}>Mobmark</Text>
         </View>
         <Text style={styles.dirPath}>{files.length} files</Text>
-        <TouchableOpacity onPress={handleOpenExternalFile} style={styles.openBtn}>
-          <Ionicons name="folder-open-outline" size={20} color="#6b625a" />
-        </TouchableOpacity>
       </View>
 
       <FlatList
@@ -212,11 +188,33 @@ export default function FileListScreen() {
         contentContainerStyle={files.length === 0 ? { flex: 1 } : undefined}
       />
 
+      {/* FAB group with overlay */}
+      {fabOpen && (
+        <Pressable style={styles.fabOverlay} onPress={() => setFabOpen(false)}>
+          <View />
+        </Pressable>
+      )}
+      {fabOpen && (
+        <>
+          <TouchableOpacity
+            style={[styles.fabMini, { bottom: insets.bottom + 96 }]}
+            onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}
+          >
+            <Ionicons name="add-outline" size={22} color="#6b625a" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.fabMini, { bottom: insets.bottom + 152 }]}
+            onPress={handleImport}
+          >
+            <Ionicons name="download-outline" size={22} color="#6b625a" />
+          </TouchableOpacity>
+        </>
+      )}
       <TouchableOpacity
         style={[styles.fab, { bottom: insets.bottom + 24 }]}
-        onPress={() => setShowNewFileInput(true)}
+        onPress={() => setFabOpen(!fabOpen)}
       >
-        <Text style={styles.fabText}>+</Text>
+        <Ionicons name={fabOpen ? 'close' : 'add'} size={28} color="#fff" />
       </TouchableOpacity>
 
       <FileContextMenu
@@ -286,7 +284,6 @@ const styles = StyleSheet.create({
   },
   dirText: { fontSize: 14, color: '#1c1815', fontWeight: '600' },
   dirPath: { fontSize: 12, color: '#72695e' },
-  openBtn: { marginLeft: 10, padding: 4 },
   fab: {
     position: 'absolute',
     bottom: 24,
@@ -297,13 +294,36 @@ const styles = StyleSheet.create({
     backgroundColor: '#bc6a3a',
     justifyContent: 'center',
     alignItems: 'center',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+  },
+  fabOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  fabMini: {
+    position: 'absolute',
+    right: 32,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#fcfaf7',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd5ca',
     elevation: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
   },
-  fabText: { fontSize: 28, color: '#fff', lineHeight: 30 },
   modalOverlay: {
     flex: 1,
     justifyContent: 'center',
