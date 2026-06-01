@@ -17,7 +17,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { useTheme } from '../src/hooks/useTheme';
 import { EditorToolbar } from '../src/components/EditorToolbar';
-import { markdownToHTML } from '../src/services/markdown.service';
+import { OutlineModal } from '../src/components/OutlineModal';
+import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML } from '../src/services/theme.service';
 import { writeFile } from '../src/services/file.service';
 
@@ -40,6 +41,8 @@ export default function EditorScreen() {
 
   const [previewHTML, setPreviewHTML] = useState('');
   const webViewScrollYRef = useRef(0);
+  const [outlineVisible, setOutlineVisible] = useState(false);
+  const [headings, setHeadings] = useState<HeadingItem[]>([]);
 
   const selectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
   const cursorStateRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
@@ -79,11 +82,12 @@ export default function EditorScreen() {
         const text = contentRef.current;
         let body: string;
         if (!text) {
-          body = '<p style="color: #999;">Empty document</p>';
+          body = '';
         } else {
           try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; }
         }
         updateStats();
+        setHeadings(extractHeadings(text));
         setPreviewHTML(buildPreviewHTML(body, css));
         setSwitchingMode(false);
       })();
@@ -117,6 +121,12 @@ export default function EditorScreen() {
     }
   }, []);
 
+  const scrollToHeading = useCallback((id: string) => {
+    webViewRef.current?.injectJavaScript(
+      `var el = document.getElementById('${id}'); if (el) { el.scrollIntoView({behavior: 'smooth', block: 'start'}); } true;`
+    );
+  }, []);
+
   const handleInsert = useCallback(
     (snippet: string, cursorOffset: number) => {
       if (!state.currentFile) return;
@@ -148,6 +158,11 @@ export default function EditorScreen() {
         <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
           {state.currentFile.name}
         </Text>
+        {isPreview && (
+          <TouchableOpacity onPress={() => setOutlineVisible(true)} style={styles.modeBtn}>
+            <Ionicons name="list-outline" size={24} color={theme.accentColor} />
+          </TouchableOpacity>
+        )}
         <TouchableOpacity onPress={actions.toggleEditMode} style={styles.modeBtn}>
           <Ionicons
             name={isPreview ? 'create-outline' : 'eye-outline'}
@@ -163,7 +178,7 @@ export default function EditorScreen() {
         {isPreview && (
           <WebView
             ref={webViewRef}
-            source={{ html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css), baseUrl: fileBaseUrl }}
+            source={{ html: previewHTML || buildPreviewHTML('', css), baseUrl: fileBaseUrl }}
             style={styles.panel}
             originWhitelist={['*']}
             allowFileAccess
@@ -215,6 +230,13 @@ export default function EditorScreen() {
           </View>
         </View>
       )}
+
+      <OutlineModal
+        visible={outlineVisible}
+        headings={headings}
+        onSelect={scrollToHeading}
+        onClose={() => setOutlineVisible(false)}
+      />
 
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
         <Text style={[styles.stats, { color: theme.mutedColor }]}>

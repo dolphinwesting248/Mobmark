@@ -24,3 +24,27 @@ marked.setOptions({
 export function markdownToHTML(md: string): string {
   return marked.parse(md) as string;
 }
+
+export interface HeadingItem {
+  level: number;
+  text: string;
+  id: string;
+}
+
+/** Extract headings from markdown for outline */
+export function extractHeadings(md: string): HeadingItem[] {
+  const tokens = marked.lexer(md);
+  const headings: HeadingItem[] = [];
+  for (const token of tokens) {
+    if (token.type === 'heading') {
+      const text = token.tokens
+        ?.filter((t: any) => t.type === 'text')
+        .map((t: any) => t.text)
+        .join(' ') ?? token.text ?? '';
+      // Same id algorithm marked uses
+      const id = text.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
+      headings.push({ level: token.depth, text, id });
+    }
+  }
+  return headings;
+}
