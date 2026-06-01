@@ -111,9 +111,9 @@ export async function importFile(sourceUri: string, targetDir: string, baseName:
     counter++;
   }
 
-  const content = await FileSystem.readAsStringAsync(sourceUri, {
-    encoding: FileSystem.EncodingType.UTF8,
-  });
+  // Read via fetch — handles content:// URIs that FileSystem legacy can't touch
+  const response = await fetch(sourceUri);
+  const content = await response.text();
   await FileSystem.writeAsStringAsync(uri, content, {
     encoding: FileSystem.EncodingType.UTF8,
   });

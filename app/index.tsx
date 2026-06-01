@@ -105,7 +105,6 @@ export default function FileListScreen() {
     try {
       const pickerResult = await DocumentPicker.getDocumentAsync({
         type: '*/*',
-        copyToCacheDirectory: true,
         multiple: true,
       });
 
