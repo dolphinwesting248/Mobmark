@@ -94,6 +94,15 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 </head>
 <body>
 <div id="write">${bodyHTML}</div>
+<script>
+var scrollTimer = null;
+window.addEventListener('scroll', function() {
+  if (scrollTimer) clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(function() {
+    window.ReactNativeWebView.postMessage(JSON.stringify({scrollY: window.scrollY || 0}));
+  }, 150);
+}, {passive: true});
+</script>
 </body>
 </html>`;
 }

@@ -204,19 +204,31 @@ pre {
     background-color: var(--code-bg-color);
     color: var(--code-text-color);
     border-radius: 8px;
-    padding: 0.9rem 1rem 0.85rem;
-    font-size: 0.9em;
+    padding: 14px 16px;
+    font-size: 0.85em;
     box-shadow: 0 1px 0 rgba(43, 38, 33, 0.03);
-    margin-bottom: 18px;
-    margin-top: 14px;
+    margin: 14px 0 18px;
     line-height: 1.55;
     overflow-x: auto;
-    white-space: pre-wrap;
-    word-wrap: break-word;
+    white-space: pre;
+    -webkit-overflow-scrolling: touch;
 }
 
-/* Inline code */
-p > code, li > code, td > code, th > code, strong > code, em > code, a > code, h1 > code, h2 > code, h3 > code, h4 > code, h5 > code, h6 > code {
+/* Code inside pre — strip inline styling, inherit from pre */
+pre > code {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    color: inherit !important;
+    white-space: inherit;
+}
+
+/* Inline code — only match code that is NOT inside pre */
+:not(pre) > code {
     font-family: var(--font-mono);
     border: 1px solid var(--inline-code-border-color);
     background-color: var(--inline-code-bg-color);
@@ -225,18 +237,6 @@ p > code, li > code, td > code, th > code, strong > code, em > code, a > code, h
     padding: 0.08em 0.42em 0.1em;
     font-size: 0.9em;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-
-/* Code inside pre — strip inline styling */
-pre code {
-    border: 0 !important;
-    background: transparent !important;
-    padding: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    font-family: inherit;
-    font-size: inherit;
-    color: inherit;
 }
 
 /* Task list checkboxes */

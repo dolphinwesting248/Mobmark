@@ -58,7 +58,7 @@ export default function EditorScreen() {
       }
       try {
         const html = await markdownToHTML(content);
-        setPreviewHTML(buildPreviewHTML(html + scrollReporterScript, css));
+        setPreviewHTML(buildPreviewHTML(html, css));
       } catch {
         setPreviewHTML(buildPreviewHTML('<p>Render error</p>', css));
       }
@@ -71,7 +71,7 @@ export default function EditorScreen() {
     if (state.editMode === 'preview' && content) {
       (async () => {
         const html = await markdownToHTML(content);
-        setPreviewHTML(buildPreviewHTML(html + scrollReporterScript, css));
+        setPreviewHTML(buildPreviewHTML(html, css));
         // Restore scroll position
         setTimeout(() => {
           webViewRef.current?.injectJavaScript(
@@ -205,18 +205,6 @@ export default function EditorScreen() {
     </View>
   );
 }
-
-// Injected into WebView HTML to report scroll position back to RN
-const scrollReporterScript = `
-<script>
-let scrollTimer;
-window.addEventListener('scroll', function() {
-  clearTimeout(scrollTimer);
-  scrollTimer = setTimeout(function() {
-    window.ReactNativeWebView.postMessage(JSON.stringify({scrollY: window.scrollY}));
-  }, 150);
-}, {passive: true});
-</script>`;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
