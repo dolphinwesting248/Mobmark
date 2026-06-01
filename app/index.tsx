@@ -22,7 +22,8 @@ import { FileListItem } from '../src/components/FileListItem';
 import { FileContextMenu } from '../src/components/FileContextMenu';
 import { EmptyState } from '../src/components/EmptyState';
 import * as DocumentPicker from 'expo-document-picker';
-import { scanDirectory, readFile, createFile, deleteFile, renameFile, importFile, ensureMobmarkDir } from '../src/services/file.service';
+import * as Sharing from 'expo-sharing';
+import { scanDirectory, readFile, createFile, deleteFile, renameFile, importFile, getShareableUri, ensureMobmarkDir } from '../src/services/file.service';
 import { FileInfo, CurrentFile } from '../src/types';
 
 export default function FileListScreen() {
@@ -113,6 +114,18 @@ export default function FileListScreen() {
     if (!file) return;
     setContextMenuTarget(null);
     deleteFile(file.uri).then(() => loadFiles());
+  };
+
+  const handleContextShare = async () => {
+    const file = contextMenuTarget;
+    if (!file) return;
+    setContextMenuTarget(null);
+    try {
+      const shareUri = await getShareableUri(file.uri);
+      await Sharing.shareAsync(shareUri, { mimeType: 'text/markdown', dialogTitle: file.name });
+    } catch {
+      Alert.alert('Error', 'Failed to share file.');
+    }
   };
 
   const handleImport = async () => {
@@ -269,6 +282,7 @@ export default function FileListScreen() {
         visible={!!contextMenuTarget}
         fileName={contextMenuTarget?.name ?? ''}
         onRename={handleContextRename}
+        onShare={handleContextShare}
         onDelete={handleContextDelete}
         onClose={() => setContextMenuTarget(null)}
       />

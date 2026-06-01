@@ -121,6 +121,17 @@ export async function importFile(sourceUri: string, targetDir: string, baseName:
   return { uri, name: uri.split('/').pop() ?? name, size: info.size ?? 0, lastModified: info.modificationTime ?? Date.now() };
 }
 
+/** Copy file to cache dir and return a shareable URI */
+export async function getShareableUri(sourceUri: string): Promise<string> {
+  const cacheDir = FileSystem.cacheDirectory + 'share/';
+  await ensureDir(cacheDir);
+  const name = sourceUri.split('/').pop() ?? 'file.md';
+  const destUri = cacheDir + name;
+  // Overwrite stale cached copy
+  await FileSystem.copyAsync({ from: sourceUri, to: destUri });
+  return destUri;
+}
+
 async function ensureDir(dirUri: string): Promise<void> {
   const info = await FileSystem.getInfoAsync(dirUri);
   if (!info.exists) {

@@ -127,16 +127,27 @@ export default function EditorScreen() {
     }
   }, []);
 
-  const scrollToHeading = useCallback((_id: string, text: string, position: number) => {
+  const scrollToHeading = useCallback((_id: string, text: string) => {
     if (isPreview) {
       const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       webViewRef.current?.injectJavaScript(
         `var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6'); for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){hs[i].scrollIntoView({behavior:'smooth',block:'start'});break;}} true;`
       );
     } else {
-      cursorStateRef.current = { start: position, end: position };
-      selectionRef.current = { start: position, end: position };
-      editorRef.current?.setSelection(position, position);
+      // Edit mode: find heading in raw text, move cursor to scroll
+      const raw = contentRef.current;
+      const lines = raw.split('\n');
+      let charPos = 0;
+      for (const line of lines) {
+        const trimmed = line.replace(/^#+\s*/, '').trim();
+        if (trimmed === text) {
+          cursorStateRef.current = { start: charPos, end: charPos };
+          selectionRef.current = { start: charPos, end: charPos };
+          editorRef.current?.setSelection(charPos, charPos);
+          return;
+        }
+        charPos += line.length + 1; // +1 for \n
+      }
     }
   }, [isPreview]);
 
