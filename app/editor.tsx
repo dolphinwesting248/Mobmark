@@ -204,7 +204,7 @@ export default function EditorScreen() {
           style={[
             styles.panel,
             styles.editor,
-            isPreview ? { display: 'none' as const } : { display: 'flex' as const },
+            isPreview ? { opacity: 0, pointerEvents: 'none' as const } : undefined,
             { color: theme.textColor, backgroundColor: theme.bgColor, fontSize: state.preferences.fontSize },
           ]}
           defaultValue={initialContent}
