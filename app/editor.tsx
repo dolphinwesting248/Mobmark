@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   panelVisible: { opacity: 1 },
-  panelHidden: { opacity: 0 },
+  panelHidden: { opacity: 0, pointerEvents: 'none' },
   webview: { flex: 1, backgroundColor: 'transparent' },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   editor: {
