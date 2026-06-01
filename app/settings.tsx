@@ -10,7 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useApp } from '../src/context/AppContext';
 import { ThemeList } from '../src/components/ThemeList';
 import { validateCSS, generateThemeId } from '../src/services/theme.service';

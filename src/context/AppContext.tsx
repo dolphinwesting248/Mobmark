@@ -8,7 +8,6 @@ import {
   AppPreferences,
   Theme,
   CurrentFile,
-  EditorMode,
 } from '../types';
 import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId, generateThemeId } from '../services/theme.service';
 import { ensureMobmarkDir } from '../services/file.service';
@@ -151,7 +150,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async updatePreferences(prefs: Partial<AppPreferences>) {
       const updated = { ...state.preferences, ...prefs };
       await AsyncStorage.setItem(PREFS_KEY, JSON.stringify(updated));
-      dispatch({ type: 'SET_PREFERENCES', payload: prefs });
+      dispatch({ type: 'SET_PREFERENCES', payload: updated });
     },
 
     async refreshThemes() {

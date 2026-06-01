@@ -149,7 +149,7 @@ export default function FileListScreen() {
     if (!currentDir && state.preferences.defaultDir) {
       setCurrentDir(state.preferences.defaultDir);
     }
-  }, []);
+  }, [state.preferences.defaultDir]);
 
   if (!currentDir) {
     return (

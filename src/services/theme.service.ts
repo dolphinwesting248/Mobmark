@@ -1,7 +1,7 @@
 // src/services/theme.service.ts
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Theme, ThemeVariables, REQUIRED_CSS_VARS, RequiredCSSVar } from '../types';
+import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
 
 const THEMES_KEY = 'mobmark_themes';
 const ACTIVE_THEME_KEY = 'mobmark_active_theme';

@@ -78,8 +78,13 @@ export default function EditorScreen() {
     [state.currentFile, actions],
   );
 
+  useEffect(() => {
+    if (!state.currentFile) {
+      router.replace('/');
+    }
+  }, [state.currentFile]);
+
   if (!state.currentFile) {
-    router.replace('/');
     return null;
   }
 
