@@ -47,6 +47,11 @@ export default function EditorScreen() {
 
   const content = state.currentFile?.content ?? '';
 
+  // Base URL for resolving relative image paths
+  const fileBaseUrl = state.currentFile
+    ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
+    : '';
+
   // Word/line stats
   useEffect(() => {
     if (!state.currentFile) return;
@@ -162,9 +167,13 @@ export default function EditorScreen() {
       <View style={styles.contentArea}>
         <WebView
           ref={webViewRef}
-          source={{ html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css) }}
+          source={{
+            html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css),
+            baseUrl: fileBaseUrl,
+          }}
           style={[styles.panel, isPreview ? styles.panelShow : styles.panelHide]}
           originWhitelist={['*']}
+          allowFileAccess
           scrollEnabled
           showsVerticalScrollIndicator
           onMessage={handleWebViewMessage}
