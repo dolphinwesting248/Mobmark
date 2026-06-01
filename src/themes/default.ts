@@ -1,4 +1,4 @@
-// src/themes/default.ts — Preset theme (Typora claude-like warm paper style)
+// src/themes/default.ts 
 export const DEFAULT_CSS = `:root {
     --side-bar-bg-color: #f5f2ec;
     --control-text-color: #72695e;

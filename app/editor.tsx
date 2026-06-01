@@ -9,33 +9,27 @@ import {
   StyleSheet,
   Linking,
 } from 'react-native';
-import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Markdown from 'react-native-markdown-display';
 import { useApp } from '../src/context/AppContext';
 import { useAutoSave } from '../src/hooks/useAutoSave';
 import { useTheme } from '../src/hooks/useTheme';
 import { EditorToolbar } from '../src/components/EditorToolbar';
-import { markdownToHTML } from '../src/services/markdown.service';
-import { buildPreviewHTML } from '../src/services/theme.service';
+import { defaultThemeStyles } from '../src/themes/defaultTheme';
 
 export default function EditorScreen() {
   const { state, actions } = useApp();
   const router = useRouter();
-  const { theme, css } = useTheme();
+  const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const webViewRef = useRef<WebView>(null);
   const editorRef = useRef<TextInput>(null);
 
-  const [previewHTML, setPreviewHTML] = useState('');
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
-  const [loading, setLoading] = useState(true);
 
-  // Persist cursor & scroll across mode switches
+  // Persist cursor across mode switches
   const selectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
-  const cursorStateRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
-  const webViewScrollYRef = useRef(0);
 
   useAutoSave(2000);
 
@@ -48,55 +42,6 @@ export default function EditorScreen() {
     setLineCount(text.split('\n').length);
   }, [state.currentFile?.content]);
 
-  // Generate preview HTML
-  useEffect(() => {
-    (async () => {
-      if (!content) {
-        setPreviewHTML(buildPreviewHTML('<p style="color: #999;">Empty document</p>', css));
-        setLoading(false);
-        return;
-      }
-      try {
-        const html = await markdownToHTML(content);
-        setPreviewHTML(buildPreviewHTML(html, css));
-      } catch {
-        setPreviewHTML(buildPreviewHTML('<p>Render error</p>', css));
-      }
-      setLoading(false);
-    })();
-  }, [content, css]);
-
-  // Regenerate preview when switching to preview mode, restore cursor when switching to source
-  useEffect(() => {
-    if (state.editMode === 'preview' && content) {
-      (async () => {
-        const html = await markdownToHTML(content);
-        setPreviewHTML(buildPreviewHTML(html, css));
-        // Restore scroll position
-        setTimeout(() => {
-          webViewRef.current?.injectJavaScript(
-            `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
-          );
-        }, 100);
-      })();
-    } else if (state.editMode === 'source') {
-      // Restore cursor after TextInput remounts
-      setTimeout(() => {
-        const pos = cursorStateRef.current;
-        editorRef.current?.setSelection(pos.start, pos.end);
-      }, 80);
-    }
-  }, [state.editMode]);
-
-  const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
-    try {
-      const data = JSON.parse(event.nativeEvent.data);
-      if (typeof data.scrollY === 'number') {
-        webViewScrollYRef.current = data.scrollY;
-      }
-    } catch {}
-  }, []);
-
   const handleInsert = useCallback(
     (snippet: string) => {
       if (!state.currentFile) return;
@@ -105,7 +50,6 @@ export default function EditorScreen() {
       const newContent = text.slice(0, start) + snippet + text.slice(end);
       const newPos = start + snippet.length;
       selectionRef.current = { start: newPos, end: newPos };
-      cursorStateRef.current = { start: newPos, end: newPos };
       actions.updateContent(newContent);
       setTimeout(() => {
         editorRef.current?.setSelection(newPos, newPos);
@@ -144,29 +88,23 @@ export default function EditorScreen() {
       {/* Content */}
       {state.editMode === 'preview' ? (
         <View style={styles.previewContainer}>
-          {loading ? (
-            <View style={styles.loadingContainer}>
-              <Text style={{ color: theme.mutedColor }}>Loading preview...</Text>
-            </View>
-          ) : (
-            <WebView
-              ref={webViewRef}
-              source={{ html: previewHTML }}
-              style={styles.webview}
-              originWhitelist={['*']}
-              scrollEnabled
-              showsVerticalScrollIndicator
-              onMessage={handleWebViewMessage}
-              onShouldStartLoadWithRequest={(request) => {
-                if (request.url === 'about:blank') return true;
-                if (request.navigationType !== 'click') return true;
-                if (request.url.startsWith('http')) {
-                  Linking.openURL(request.url).catch(() => {});
+          {content ? (
+            <Markdown
+              style={defaultThemeStyles}
+              onLinkPress={(url: string) => {
+                if (url.startsWith('http')) {
+                  Linking.openURL(url).catch(() => {});
                   return false;
                 }
                 return true;
               }}
-            />
+            >
+              {content}
+            </Markdown>
+          ) : (
+            <View style={styles.loadingContainer}>
+              <Text style={{ color: theme.mutedColor }}>Empty document</Text>
+            </View>
           )}
         </View>
       ) : (
@@ -183,9 +121,7 @@ export default function EditorScreen() {
           value={content}
           onChangeText={actions.updateContent}
           onSelectionChange={(e) => {
-            const sel = e.nativeEvent.selection;
-            selectionRef.current = sel;
-            cursorStateRef.current = sel;
+            selectionRef.current = e.nativeEvent.selection;
           }}
           multiline
           textAlignVertical="top"
@@ -220,8 +156,7 @@ const styles = StyleSheet.create({
   fileName: { flex: 1, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   modeBtn: { paddingLeft: 12 },
   modeText: { fontSize: 22 },
-  previewContainer: { flex: 1 },
-  webview: { flex: 1, backgroundColor: 'transparent' },
+  previewContainer: { flex: 1, paddingHorizontal: 20, paddingVertical: 16 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   editor: {
     flex: 1,
