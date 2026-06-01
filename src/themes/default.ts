@@ -217,13 +217,13 @@ code {
     font-family: var(--font-mono);
 }
 
-/* Code inside pre — strip styling, inherit from pre */
+/* Code inside pre — strip all inline styling, inherit from pre */
 pre code {
-    border: 0;
-    background: transparent;
-    padding: 0;
-    border-radius: 0;
-    box-shadow: none;
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     font-family: inherit;
     font-size: inherit;
     color: inherit;
