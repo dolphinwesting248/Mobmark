@@ -7,6 +7,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { FileInfo } from '../types';
 import { formatFileSize } from '../services/file.service';
 
@@ -24,7 +25,7 @@ export function FileListItem({ file, onPress, onLongPress }: Props) {
       onLongPress={onLongPress}
       delayLongPress={500}
     >
-      <Text style={styles.icon}>📄</Text>
+      <Ionicons name="document-text-outline" size={24} color="#6b625a" style={styles.icon} />
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={1}>
           {file.name}
@@ -44,7 +45,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#e0e0e0',
   },
-  icon: { fontSize: 22, marginRight: 14 },
+  icon: { marginRight: 14 },
   info: { flex: 1 },
   name: { fontSize: 16, color: '#1c1815', marginBottom: 3 },
   meta: { fontSize: 12, color: '#999' },

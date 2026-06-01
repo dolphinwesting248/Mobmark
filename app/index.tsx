@@ -11,6 +11,7 @@ import {
   TextInput,
   Modal,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
@@ -152,9 +153,10 @@ export default function FileListScreen() {
   return (
     <View style={styles.container}>
       <View style={[styles.dirBar, { paddingTop: insets.top + 8 }]}>
-        <Text style={styles.dirText} numberOfLines={1}>
-          📁 Mobmark
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Ionicons name="folder-outline" size={18} color="#1c1815" style={{ marginRight: 6 }} />
+          <Text style={styles.dirText}>Mobmark</Text>
+        </View>
         <Text style={styles.dirPath}>{files.length} files</Text>
       </View>
 

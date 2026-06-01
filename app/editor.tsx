@@ -10,6 +10,7 @@ import {
   Linking,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
@@ -129,15 +130,17 @@ export default function EditorScreen() {
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: theme.borderColor, paddingTop: insets.top + 4 }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: theme.accentColor }]}>◀</Text>
+          <Ionicons name="chevron-back" size={24} color={theme.accentColor} />
         </TouchableOpacity>
         <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
           {state.currentFile.name}
         </Text>
         <TouchableOpacity onPress={actions.toggleEditMode} style={styles.modeBtn}>
-          <Text style={[styles.modeText, { color: theme.accentColor }]}>
-            {state.editMode === 'preview' ? '✏️' : '👁'}
-          </Text>
+          <Ionicons
+            name={state.editMode === 'preview' ? 'create-outline' : 'eye-outline'}
+            size={24}
+            color={theme.accentColor}
+          />
         </TouchableOpacity>
       </View>
 
