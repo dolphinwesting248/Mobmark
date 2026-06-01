@@ -104,14 +104,19 @@ export default function FileListScreen() {
     setFabOpen(false);
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: 'text/markdown',
+        type: ['text/markdown', 'text/plain', '*/*'],
         copyToCacheDirectory: true,
         multiple: true,
       });
       if (result.canceled || !result.assets?.length) return;
 
       for (const asset of result.assets) {
-        await importFile(asset.uri, currentDir, asset.name);
+        if (!asset.name.toLowerCase().endsWith('.md')) continue;
+        try {
+          await importFile(asset.uri, currentDir, asset.name);
+        } catch {
+          // skip individual failures
+        }
       }
       loadFiles();
     } catch {

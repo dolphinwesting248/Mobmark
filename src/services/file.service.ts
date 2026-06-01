@@ -111,7 +111,12 @@ export async function importFile(sourceUri: string, targetDir: string, baseName:
     counter++;
   }
 
-  await FileSystem.copyAsync({ from: sourceUri, to: uri });
+  const content = await FileSystem.readAsStringAsync(sourceUri, {
+    encoding: FileSystem.EncodingType.UTF8,
+  });
+  await FileSystem.writeAsStringAsync(uri, content, {
+    encoding: FileSystem.EncodingType.UTF8,
+  });
   const info = await FileSystem.getInfoAsync(uri) as any;
   return { uri, name: uri.split('/').pop() ?? name, size: info.size ?? 0, lastModified: info.modificationTime ?? Date.now() };
 }
