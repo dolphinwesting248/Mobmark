@@ -197,7 +197,8 @@ table tbody tr:hover td {
     background-color: var(--table-hover-color);
 }
 
-.md-fences {
+/* Fenced code blocks */
+pre {
     font-family: var(--font-mono);
     border: 1px solid var(--code-border-color);
     background-color: var(--code-bg-color);
@@ -209,9 +210,13 @@ table tbody tr:hover td {
     margin-bottom: 18px;
     margin-top: 14px;
     line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-wrap: break-word;
 }
 
-code, tt {
+/* Inline code */
+p > code, li > code, td > code, th > code, strong > code, em > code, a > code, h1 > code, h2 > code, h3 > code, h4 > code, h5 > code, h6 > code {
     font-family: var(--font-mono);
     border: 1px solid var(--inline-code-border-color);
     background-color: var(--inline-code-bg-color);
@@ -222,17 +227,28 @@ code, tt {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
-.md-fences code, .md-fences tt {
+/* Code inside pre — strip inline styling */
+pre code {
     border: 0 !important;
     background: transparent !important;
     padding: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
 }
 
-.md-task-list-item > input {
-    margin-left: -1.3em;
+/* Task list checkboxes */
+li.task-list-item > input[type="checkbox"] {
+    margin-right: 0.5em;
     accent-color: var(--accent-color);
+}
+
+/* Strikethrough */
+del {
+    text-decoration: line-through;
+    color: var(--control-text-color);
 }
 
 @media print {
