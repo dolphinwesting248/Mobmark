@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FileInfo } from '../types';
-import { formatFileSize } from '../services/file.service';
+import { formatFileSize, formatRelativeTime } from '../services/file.service';
 
 interface Props {
   file: FileInfo;
@@ -30,7 +30,9 @@ export function FileListItem({ file, onPress, onLongPress }: Props) {
         <Text style={styles.name} numberOfLines={1}>
           {file.name}
         </Text>
-        <Text style={styles.meta}>{formatFileSize(file.size)}</Text>
+        <Text style={styles.meta}>
+          {formatRelativeTime(file.lastModified)} · {formatFileSize(file.size)}
+        </Text>
       </View>
     </TouchableOpacity>
   );

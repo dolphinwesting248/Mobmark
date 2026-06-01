@@ -29,7 +29,7 @@ export async function scanDirectory(dirUri: string): Promise<FileInfo[]> {
         uri,
         name,
         size: info.size ?? 0,
-        lastModified: info.modificationTime ?? 0,
+        lastModified: (info.modificationTime ?? 0) * 1000, // seconds → ms
       });
     }
   }
@@ -94,6 +94,22 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
 
+/** Format timestamp as relative time for display */
+export function formatRelativeTime(ts: number): string {
+  const now = Date.now();
+  const diff = now - ts;
+  const sec = Math.floor(diff / 1000);
+  if (sec < 60) return 'just now';
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hrs = Math.floor(min / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  const d = new Date(ts);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
 /** Import a file from sourceUri into targetDir, handling name conflicts */
 export async function importFile(sourceUri: string, targetDir: string, baseName: string): Promise<FileInfo> {
   await ensureDir(targetDir);
@@ -118,7 +134,7 @@ export async function importFile(sourceUri: string, targetDir: string, baseName:
     encoding: FileSystem.EncodingType.UTF8,
   });
   const info = await FileSystem.getInfoAsync(uri) as any;
-  return { uri, name: uri.split('/').pop() ?? name, size: info.size ?? 0, lastModified: info.modificationTime ?? Date.now() };
+  return { uri, name: uri.split('/').pop() ?? name, size: info.size ?? 0, lastModified: (info.modificationTime ?? 0) * 1000 || Date.now() };
 }
 
 /** Copy file to cache dir and return a shareable URI */

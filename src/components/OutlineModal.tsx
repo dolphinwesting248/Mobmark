@@ -1,6 +1,6 @@
 // src/components/OutlineModal.tsx
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,12 +8,13 @@ import {
   Modal,
   StyleSheet,
   Pressable,
-  ScrollView,
+  FlatList,
   Animated,
 } from 'react-native';
 import { HeadingItem } from '../services/markdown.service';
 
 const PANEL_WIDTH = 280;
+const ITEM_HEIGHT = 44;
 
 interface Props {
   visible: boolean;
@@ -25,7 +26,7 @@ interface Props {
 export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
   const translateX = useRef(new Animated.Value(PANEL_WIDTH)).current;
   const overlayOpacity = useRef(new Animated.Value(0)).current;
-  const scrollRef = useRef<ScrollView>(null);
+  const listRef = useRef<FlatList>(null);
   const scrollYRef = useRef(0);
 
   useEffect(() => {
@@ -37,11 +38,24 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
     }
   }, [visible]);
 
-  const restoreScroll = () => {
+  const restoreScroll = useCallback(() => {
     if (scrollYRef.current > 0) {
-      scrollRef.current?.scrollTo({ y: scrollYRef.current, animated: false });
+      listRef.current?.scrollToOffset({ offset: scrollYRef.current, animated: false });
     }
-  };
+  }, []);
+
+  const handleScroll = useCallback((e: any) => {
+    scrollYRef.current = e.nativeEvent.contentOffset.y;
+  }, []);
+
+  const getItemLayout = useCallback(
+    (_: any, index: number) => ({
+      length: ITEM_HEIGHT,
+      offset: ITEM_HEIGHT * index,
+      index,
+    }),
+    [],
+  );
 
   const handleClose = () => {
     Animated.parallel([
@@ -49,6 +63,23 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
       Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
     ]).start(() => onClose());
   };
+
+  const renderItem = useCallback(
+    ({ item }: { item: HeadingItem }) => (
+      <TouchableOpacity
+        style={[styles.item, { paddingLeft: 16 + (item.level - 1) * 16 }]}
+        onPress={() => { onSelect(item.id, item.text); handleClose(); }}
+      >
+        <Text
+          style={[styles.itemText, item.level <= 2 && styles.itemBold]}
+          numberOfLines={1}
+        >
+          {item.text}
+        </Text>
+      </TouchableOpacity>
+    ),
+    [onSelect],
+  );
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={handleClose}>
@@ -62,25 +93,21 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
             <Text style={styles.close}>✕</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView
-          ref={scrollRef}
+        <FlatList
+          ref={listRef}
+          data={headings}
+          renderItem={renderItem}
+          keyExtractor={(_, i) => String(i)}
           style={styles.list}
-          onContentSizeChange={restoreScroll}
-          onScroll={(e) => { scrollYRef.current = e.nativeEvent.contentOffset.y; }}
+          onScroll={handleScroll}
           scrollEventThrottle={100}
-        >
-          {headings.map((h, i) => (
-            <TouchableOpacity
-              key={i}
-              style={[styles.item, { paddingLeft: 16 + (h.level - 1) * 16 }]}
-              onPress={() => { onSelect(h.id, h.text); handleClose(); }}
-            >
-              <Text style={[styles.itemText, h.level <= 2 && styles.itemBold]} numberOfLines={1}>
-                {h.text}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+          getItemLayout={getItemLayout}
+          onLayout={restoreScroll}
+          windowSize={7}
+          removeClippedSubviews
+          initialNumToRender={20}
+          maxToRenderPerBatch={15}
+        />
       </Animated.View>
     </Modal>
   );
@@ -124,7 +151,8 @@ const styles = StyleSheet.create({
   close: { fontSize: 20, color: '#999', padding: 4 },
   list: { flex: 1, paddingTop: 8 },
   item: {
-    paddingVertical: 12,
+    height: ITEM_HEIGHT,
+    justifyContent: 'center',
     paddingRight: 20,
   },
   itemText: { fontSize: 14, color: '#6b625a', lineHeight: 20 },
