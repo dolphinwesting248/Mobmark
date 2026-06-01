@@ -1,0 +1,51 @@
+// src/components/FileListItem.tsx
+
+import React from 'react';
+import {
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { FileInfo } from '../types';
+import { formatFileSize } from '../services/file.service';
+
+interface Props {
+  file: FileInfo;
+  onPress: () => void;
+  onLongPress: () => void;
+}
+
+export function FileListItem({ file, onPress, onLongPress }: Props) {
+  return (
+    <TouchableOpacity
+      style={styles.container}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={500}
+    >
+      <Text style={styles.icon}>📄</Text>
+      <View style={styles.info}>
+        <Text style={styles.name} numberOfLines={1}>
+          {file.name}
+        </Text>
+        <Text style={styles.meta}>{formatFileSize(file.size)}</Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#e0e0e0',
+  },
+  icon: { fontSize: 22, marginRight: 14 },
+  info: { flex: 1 },
+  name: { fontSize: 16, color: '#1c1815', marginBottom: 3 },
+  meta: { fontSize: 12, color: '#999' },
+});
