@@ -118,36 +118,38 @@ export default function EditorScreen() {
 
       {/* Content — both panels always mounted for scroll preservation */}
       <View style={styles.contentArea}>
-        <View
-          style={[
-            styles.panel,
-            isPreview ? styles.panelVisible : styles.panelHidden,
-          ]}
-        >
-          {loading ? (
-            <View style={styles.loadingContainer}>
-              <Text style={{ color: theme.mutedColor }}>Loading preview...</Text>
-            </View>
-          ) : (
-            <WebView
-              ref={webViewRef}
-              source={{ html: previewHTML }}
-              style={styles.webview}
-              originWhitelist={['*']}
-              scrollEnabled
-              showsVerticalScrollIndicator
-              onShouldStartLoadWithRequest={(request) => {
-                if (request.url === 'about:blank') return true;
-                if (request.navigationType !== 'click') return true;
-                if (request.url.startsWith('http')) {
-                  Linking.openURL(request.url).catch(() => {});
-                  return false;
-                }
-                return true;
-              }}
-            />
-          )}
-        </View>
+        {loading ? (
+          <View
+            style={[
+              styles.panel,
+              isPreview ? styles.panelVisible : styles.panelHidden,
+              styles.loadingContainer,
+            ]}
+          >
+            <Text style={{ color: theme.mutedColor }}>Loading preview...</Text>
+          </View>
+        ) : (
+          <WebView
+            ref={webViewRef}
+            source={{ html: previewHTML }}
+            style={[
+              styles.panel,
+              isPreview ? styles.panelVisible : styles.panelHidden,
+            ]}
+            originWhitelist={['*']}
+            scrollEnabled
+            showsVerticalScrollIndicator
+            onShouldStartLoadWithRequest={(request) => {
+              if (request.url === 'about:blank') return true;
+              if (request.navigationType !== 'click') return true;
+              if (request.url.startsWith('http')) {
+                Linking.openURL(request.url).catch(() => {});
+                return false;
+              }
+              return true;
+            }}
+          />
+        )}
 
         <TextInput
           ref={editorRef}
@@ -200,7 +202,7 @@ const styles = StyleSheet.create({
   fileName: { flex: 1, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   modeBtn: { paddingLeft: 12 },
   modeText: { fontSize: 22 },
-  contentArea: { flex: 1, position: 'relative' },
+  contentArea: { flex: 1, position: 'relative', overflow: 'hidden' },
   panel: {
     position: 'absolute',
     top: 0,
@@ -210,8 +212,7 @@ const styles = StyleSheet.create({
   },
   panelVisible: { opacity: 1 },
   panelHidden: { opacity: 0, pointerEvents: 'none' },
-  webview: { flex: 1, backgroundColor: 'transparent' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  loadingContainer: { justifyContent: 'center', alignItems: 'center' },
   editor: {
     paddingHorizontal: 20,
     paddingTop: 16,
