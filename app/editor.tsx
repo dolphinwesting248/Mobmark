@@ -26,6 +26,7 @@ export default function EditorScreen() {
   const insets = useSafeAreaInsets();
   const webViewRef = useRef<WebView>(null);
   const editorRef = useRef<TextInput>(null);
+  const selectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
 
   const [previewHTML, setPreviewHTML] = useState('');
   const [wordCount, setWordCount] = useState(0);
@@ -60,20 +61,34 @@ export default function EditorScreen() {
     })();
   }, [content, css]);
 
+  // Regenerate preview, and restore cursor when switching back to source
   useEffect(() => {
     if (state.editMode === 'preview' && content) {
       (async () => {
         const html = await markdownToHTML(content);
         setPreviewHTML(buildPreviewHTML(html, css));
       })();
+    } else if (state.editMode === 'source') {
+      // Restore cursor after TextInput re-mounts
+      setTimeout(() => {
+        const pos = selectionRef.current;
+        editorRef.current?.setSelection(pos.start, pos.end);
+      }, 50);
     }
   }, [state.editMode]);
 
   const handleInsert = useCallback(
     (snippet: string) => {
       if (!state.currentFile) return;
-      const newContent = state.currentFile.content + snippet;
+      const { start, end } = selectionRef.current;
+      const text = state.currentFile.content;
+      const newContent = text.slice(0, start) + snippet + text.slice(end);
+      const newPos = start + snippet.length;
+      selectionRef.current = { start: newPos, end: newPos };
       actions.updateContent(newContent);
+      setTimeout(() => {
+        editorRef.current?.setSelection(newPos, newPos);
+      }, 50);
     },
     [state.currentFile, actions],
   );
@@ -147,6 +162,9 @@ export default function EditorScreen() {
           ]}
           value={content}
           onChangeText={actions.updateContent}
+          onSelectionChange={(e) => {
+            selectionRef.current = e.nativeEvent.selection;
+          }}
           multiline
           textAlignVertical="top"
           autoCorrect={false}
