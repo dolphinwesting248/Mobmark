@@ -27,7 +27,8 @@ export function markdownToHTML(md: string): string {
 
 export interface HeadingItem {
   level: number;
-  text: string;
+  text: string;       // with markdown syntax, for edit mode matching
+  plainText: string;  // without syntax, for preview mode textContent matching
   id: string;
 }
 
@@ -56,10 +57,10 @@ export function extractHeadings(md: string): HeadingItem[] {
       const rawText = token.tokens
         ? getTokenText(token.tokens)
         : (token as any).text ?? '';
-      // Plain text for id generation (strip markdown syntax)
+      // Plain text for id generation and preview matching (strip markdown syntax)
       const plainText = rawText.replace(/[*_~`]/g, '').trim();
       const id = plainText.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
-      headings.push({ level: token.depth, text: rawText, id });
+      headings.push({ level: token.depth, text: rawText, plainText, id });
     }
   }
   return headings;

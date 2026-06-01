@@ -18,7 +18,7 @@ const PANEL_WIDTH = 280;
 interface Props {
   visible: boolean;
   headings: HeadingItem[];
-  onSelect: (id: string, text: string) => void;
+  onSelect: (id: string, text: string, plainText: string) => void;
   onClose: () => void;
 }
 
@@ -73,7 +73,7 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
             <TouchableOpacity
               key={i}
               style={[styles.item, { paddingLeft: 16 + (h.level - 1) * 16 }]}
-              onPress={() => { onSelect(h.id, h.text); handleClose(); }}
+              onPress={() => { onSelect(h.id, h.text, h.plainText); handleClose(); }}
             >
               <Text style={[styles.itemText, h.level <= 2 && styles.itemBold]} numberOfLines={1}>
                 {h.text}
