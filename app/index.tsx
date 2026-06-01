@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { FileListItem } from '../src/components/FileListItem';
@@ -77,6 +78,28 @@ export default function FileListScreen() {
       } else {
         Alert.alert('Error', 'Unsupported file encoding.');
       }
+    }
+  };
+
+  const handleOpenExternalFile = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['text/markdown', 'text/*', '*/*'],
+        copyToCacheDirectory: false,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+
+      const asset = result.assets[0];
+      const content = await readFile(asset.uri);
+      const currentFile: CurrentFile = {
+        uri: asset.uri,
+        name: asset.name,
+        content,
+      };
+      actions.openFile(currentFile);
+      router.push('/editor');
+    } catch {
+      Alert.alert('Error', 'Cannot open this file.');
     }
   };
 
@@ -153,6 +176,9 @@ export default function FileListScreen() {
           <Text style={styles.dirText}>Mobmark</Text>
         </View>
         <Text style={styles.dirPath}>{files.length} files</Text>
+        <TouchableOpacity onPress={handleOpenExternalFile} style={styles.openBtn}>
+          <Ionicons name="folder-open-outline" size={20} color="#6b625a" />
+        </TouchableOpacity>
       </View>
 
       <FlatList
@@ -245,6 +271,7 @@ const styles = StyleSheet.create({
   },
   dirText: { fontSize: 14, color: '#1c1815', fontWeight: '600' },
   dirPath: { fontSize: 12, color: '#72695e' },
+  openBtn: { marginLeft: 10, padding: 4 },
   fab: {
     position: 'absolute',
     bottom: 24,
