@@ -28,7 +28,6 @@ export default function EditorScreen() {
   const webViewRef = useRef<WebView>(null);
   const editorRef = useRef<TextInput>(null);
 
-  // Content via ref — no re-render on keystroke
   const contentRef = useRef(state.currentFile?.content ?? '');
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -38,13 +37,9 @@ export default function EditorScreen() {
 
   const isPreview = state.editMode === 'preview';
 
-  // Preview state
   const [previewHTML, setPreviewHTML] = useState('');
-  const [previewGenerating, setPreviewGenerating] = useState(false);
-  const webViewReadyRef = useRef(false);
   const webViewScrollYRef = useRef(0);
 
-  // Cursor persistence
   const selectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
   const cursorStateRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
 
@@ -52,34 +47,28 @@ export default function EditorScreen() {
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
     : '';
 
-  // -- Debounced sync to context (for auto-save) --
   const syncToContext = useCallback(
-    (text: string) => {
-      actions.updateContent(text);
-    },
+    (text: string) => actions.updateContent(text),
     [actions],
   );
 
   const handleChangeText = useCallback(
     (text: string) => {
       contentRef.current = text;
-      // Debounce context sync
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(() => {
-        syncToContext(text);
-      }, 500);
+      saveTimerRef.current = setTimeout(() => syncToContext(text), 500);
     },
     [syncToContext],
   );
 
-  // Auto-save: write file when context content updates
+  // Auto-save
   useEffect(() => {
     const text = state.currentFile?.content;
     if (!text || !state.currentFile) return;
     writeFile(state.currentFile.uri, text).catch(() => {});
   }, [state.currentFile?.content]);
 
-  // -- Stats (debounced, from ref) --
+  // Stats polling
   useEffect(() => {
     const timer = setInterval(() => {
       const text = contentRef.current;
@@ -89,37 +78,18 @@ export default function EditorScreen() {
     return () => clearInterval(timer);
   }, []);
 
-  // -- Preview HTML helpers --
-  const generateBodyHTML = useCallback(async (md: string): Promise<string> => {
-    if (!md) return '<p style="color: #999;">Empty document</p>';
-    try {
-      return await markdownToHTML(md);
-    } catch {
-      return '<p>Render error</p>';
-    }
-  }, []);
-
-  // Initial preview and on mode switch
+  // Generate preview on mode switch (WebView cold-loaded each time)
   useEffect(() => {
     if (!isPreview) return;
-    const text = contentRef.current;
     (async () => {
-      setPreviewGenerating(true);
-      const body = await generateBodyHTML(text);
-      if (webViewReadyRef.current) {
-        const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
-        webViewRef.current?.injectJavaScript(
-          `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
-        );
-        setTimeout(() => {
-          webViewRef.current?.injectJavaScript(
-            `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
-          );
-        }, 50);
+      const text = contentRef.current;
+      let body: string;
+      if (!text) {
+        body = '<p style="color: #999;">Empty document</p>';
       } else {
-        setPreviewHTML(buildPreviewHTML(body, css));
+        try { body = await markdownToHTML(text); } catch { body = '<p>Render error</p>'; }
       }
-      setPreviewGenerating(false);
+      setPreviewHTML(buildPreviewHTML(body, css));
     })();
   }, [isPreview]);
 
@@ -127,10 +97,7 @@ export default function EditorScreen() {
   useEffect(() => {
     if (!isPreview) {
       setTimeout(() => {
-        editorRef.current?.setSelection(
-          cursorStateRef.current.start,
-          cursorStateRef.current.end,
-        );
+        editorRef.current?.setSelection(cursorStateRef.current.start, cursorStateRef.current.end);
       }, 80);
     }
   }, [isPreview]);
@@ -138,14 +105,19 @@ export default function EditorScreen() {
   const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (typeof data.scrollY === 'number') {
-        webViewScrollYRef.current = data.scrollY;
-      }
+      if (typeof data.scrollY === 'number') webViewScrollYRef.current = data.scrollY;
     } catch {}
   }, []);
 
+  // Restore WebView scroll after load
   const handleWebViewLoadEnd = useCallback(() => {
-    webViewReadyRef.current = true;
+    if (webViewScrollYRef.current > 0) {
+      setTimeout(() => {
+        webViewRef.current?.injectJavaScript(
+          `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
+        );
+      }, 100);
+    }
   }, []);
 
   const handleInsert = useCallback(
@@ -158,25 +130,18 @@ export default function EditorScreen() {
       selectionRef.current = { start: newPos, end: newPos };
       cursorStateRef.current = { start: newPos, end: newPos };
       contentRef.current = newContent;
-      // Force TextInput update and persistent sync
       editorRef.current?.setNativeProps({ text: newContent });
-      setTimeout(() => {
-        editorRef.current?.setSelection(newPos, newPos);
-      }, 50);
+      setTimeout(() => editorRef.current?.setSelection(newPos, newPos), 50);
       syncToContext(newContent);
     },
     [state.currentFile, syncToContext],
   );
 
   useEffect(() => {
-    if (!state.currentFile) {
-      router.replace('/');
-    }
+    if (!state.currentFile) router.replace('/');
   }, [state.currentFile]);
 
-  if (!state.currentFile) {
-    return null;
-  }
+  if (!state.currentFile) return null;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.bgColor }]}>
@@ -199,42 +164,38 @@ export default function EditorScreen() {
       {!isPreview && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
-        {previewGenerating && (
-          <View style={styles.previewLoading}>
-            <Text style={{ color: theme.mutedColor, fontSize: 15 }}>Generating preview...</Text>
-          </View>
+        {/* WebView: mounted only in preview mode (saves memory in source mode) */}
+        {isPreview && (
+          <WebView
+            ref={webViewRef}
+            source={{ html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css), baseUrl: fileBaseUrl }}
+            style={styles.panel}
+            originWhitelist={['*']}
+            allowFileAccess
+            scrollEnabled
+            showsVerticalScrollIndicator
+            onMessage={handleWebViewMessage}
+            onLoadEnd={handleWebViewLoadEnd}
+            onShouldStartLoadWithRequest={(request) => {
+              if (request.url === 'about:blank') return true;
+              if (request.navigationType !== 'click') return true;
+              if (request.url.startsWith('http')) {
+                Linking.openURL(request.url).catch(() => {});
+                return false;
+              }
+              return true;
+            }}
+          />
         )}
-        <WebView
-          ref={webViewRef}
-          source={{ html: previewHTML || buildPreviewHTML('<p style="color: #999;">Empty document</p>', css), baseUrl: fileBaseUrl }}
-          style={[styles.panel, isPreview ? styles.panelShow : styles.panelHide]}
-          originWhitelist={['*']}
-          allowFileAccess
-          scrollEnabled
-          showsVerticalScrollIndicator
-          onMessage={handleWebViewMessage}
-          onLoadEnd={handleWebViewLoadEnd}
-          onShouldStartLoadWithRequest={(request) => {
-            if (request.url === 'about:blank') return true;
-            if (request.navigationType !== 'click') return true;
-            if (request.url.startsWith('http')) {
-              Linking.openURL(request.url).catch(() => {});
-              return false;
-            }
-            return true;
-          }}
-        />
+
+        {/* TextInput: always mounted (display toggle preserves cursor), cheap native view */}
         <TextInput
           ref={editorRef}
           style={[
             styles.panel,
             styles.editor,
-            isPreview ? styles.panelHide : styles.panelShow,
-            {
-              color: theme.textColor,
-              backgroundColor: theme.bgColor,
-              fontSize: state.preferences.fontSize,
-            },
+            isPreview ? { display: 'none' as const } : { display: 'flex' as const },
+            { color: theme.textColor, backgroundColor: theme.bgColor, fontSize: state.preferences.fontSize },
           ]}
           defaultValue={initialContent}
           onChangeText={handleChangeText}
@@ -280,15 +241,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-  },
-  panelShow: { display: 'flex' as const },
-  panelHide: { display: 'none' as const },
-  previewLoading: {
-    position: 'absolute',
-    top: 0, left: 0, right: 0, bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 1,
   },
   editor: {
     paddingHorizontal: 20,
