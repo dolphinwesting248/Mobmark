@@ -1,6 +1,6 @@
 // src/components/OutlineModal.tsx
 
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,28 +9,63 @@ import {
   StyleSheet,
   Pressable,
   ScrollView,
+  Animated,
 } from 'react-native';
 import { HeadingItem } from '../services/markdown.service';
+
+const PANEL_WIDTH = 280;
 
 interface Props {
   visible: boolean;
   headings: HeadingItem[];
-  onSelect: (id: string) => void;
+  onSelect: (id: string, text: string) => void;
   onClose: () => void;
 }
 
 export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
+  const translateX = useRef(new Animated.Value(PANEL_WIDTH)).current;
+  const overlayOpacity = useRef(new Animated.Value(0)).current;
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollYRef = useRef(0);
+
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.timing(translateX, { toValue: 0, duration: 250, useNativeDriver: true }),
+        Animated.timing(overlayOpacity, { toValue: 1, duration: 250, useNativeDriver: true }),
+      ]).start();
+      // Restore scroll position after animation
+      setTimeout(() => {
+        scrollRef.current?.scrollTo({ y: scrollYRef.current, animated: false });
+      }, 260);
+    }
+  }, [visible]);
+
+  const handleClose = () => {
+    Animated.parallel([
+      Animated.timing(translateX, { toValue: PANEL_WIDTH, duration: 200, useNativeDriver: true }),
+      Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
+    ]).start(() => onClose());
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose} />
-      <View style={styles.panel}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={handleClose}>
+      <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+      </Animated.View>
+      <Animated.View style={[styles.panel, { transform: [{ translateX }] }]}>
         <View style={styles.header}>
           <Text style={styles.title}>Outline</Text>
-          <TouchableOpacity onPress={onClose}>
+          <TouchableOpacity onPress={handleClose}>
             <Text style={styles.close}>✕</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView style={styles.list}>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.list}
+          onScroll={(e) => { scrollYRef.current = e.nativeEvent.contentOffset.y; }}
+          scrollEventThrottle={100}
+        >
           {headings.length === 0 && (
             <Text style={styles.empty}>No headings found</Text>
           )}
@@ -38,7 +73,7 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
             <TouchableOpacity
               key={i}
               style={[styles.item, { paddingLeft: 16 + (h.level - 1) * 16 }]}
-              onPress={() => { onSelect(h.id); onClose(); }}
+              onPress={() => { onSelect(h.id, h.text); handleClose(); }}
             >
               <Text style={[styles.itemText, h.level <= 2 && styles.itemBold]} numberOfLines={1}>
                 {h.text}
@@ -46,14 +81,18 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
             </TouchableOpacity>
           ))}
         </ScrollView>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    flex: 1,
+    position: 'absolute' as const,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: 'rgba(0,0,0,0.25)',
   },
   panel: {
@@ -61,7 +100,7 @@ const styles = StyleSheet.create({
     top: 0,
     right: 0,
     bottom: 0,
-    width: 280,
+    width: PANEL_WIDTH,
     backgroundColor: '#fcfaf7',
     borderLeftWidth: 1,
     borderLeftColor: '#ddd5ca',
