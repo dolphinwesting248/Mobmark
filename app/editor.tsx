@@ -216,6 +216,7 @@ export default function EditorScreen() {
           }}
           multiline
           textAlignVertical="top"
+          textBreakStrategy="simple"
           autoCorrect={false}
           autoCapitalize="none"
           spellCheck={false}
