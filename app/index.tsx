@@ -1,6 +1,6 @@
 // app/index.tsx
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   FlatList,
@@ -12,6 +12,7 @@ import {
   TextInput,
   Modal,
   ActivityIndicator,
+  Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -36,7 +37,16 @@ export default function FileListScreen() {
   const [renameTarget, setRenameTarget] = useState<FileInfo | null>(null);
   const [contextMenuTarget, setContextMenuTarget] = useState<FileInfo | null>(null);
   const [fabOpen, setFabOpen] = useState(false);
+  const fabAnimY = useRef(new Animated.Value(40)).current;
+  const fabAnimOpacity = useRef(new Animated.Value(0)).current;
   const [loadingFile, setLoadingFile] = useState(false);
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fabAnimY, { toValue: fabOpen ? 0 : 40, duration: 200, useNativeDriver: true }),
+      Animated.timing(fabAnimOpacity, { toValue: fabOpen ? 1 : 0, duration: 180, useNativeDriver: true }),
+    ]).start();
+  }, [fabOpen]);
   const [initializing, setInitializing] = useState(true);
 
   // On mount, ensure and use the default mobmark directory
@@ -215,22 +225,30 @@ export default function FileListScreen() {
       />
 
       {/* Speed Dial FAB */}
-      {fabOpen && (
-        <Pressable style={styles.fabOverlay} onPress={() => setFabOpen(false)} />
-      )}
-      {fabOpen && (
-        <View style={[styles.fabGroup, { bottom: insets.bottom + 88 }]}>
-          <TouchableOpacity
-            style={styles.fabMini}
-            onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}
-          >
-            <Ionicons name="document-text-outline" size={22} color="#6b625a" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.fabMini} onPress={handleImport}>
-            <Ionicons name="download-outline" size={22} color="#6b625a" />
-          </TouchableOpacity>
-        </View>
-      )}
+      <Animated.View
+        pointerEvents={fabOpen ? 'auto' : 'none'}
+        style={[styles.fabOverlay, { opacity: fabAnimOpacity }]}
+      >
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setFabOpen(false)} />
+      </Animated.View>
+      <Animated.View
+        pointerEvents={fabOpen ? 'auto' : 'none'}
+        style={[
+          styles.fabGroup,
+          { bottom: insets.bottom + 88 },
+          { opacity: fabAnimOpacity, transform: [{ translateY: fabAnimY }] },
+        ]}
+      >
+        <TouchableOpacity
+          style={styles.fabMini}
+          onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}
+        >
+          <Ionicons name="document-text-outline" size={22} color="#6b625a" />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.fabMini} onPress={handleImport}>
+          <Ionicons name="download-outline" size={22} color="#6b625a" />
+        </TouchableOpacity>
+      </Animated.View>
       <TouchableOpacity
         style={[styles.fab, { bottom: insets.bottom + 24 }]}
         onPress={() => setFabOpen(!fabOpen)}
