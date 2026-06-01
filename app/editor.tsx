@@ -37,10 +37,9 @@ export default function EditorScreen() {
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
   const [initialContent] = useState(state.currentFile?.content ?? '');
+  const [modeSwitching, setModeSwitching] = useState(false);
 
   const isPreview = state.editMode === 'preview';
-  const [switching, setSwitching] = useState(false);
-  const switchIdRef = useRef(0);
 
   // Preview state
   const [previewHTML, setPreviewHTML] = useState('');
@@ -104,40 +103,40 @@ export default function EditorScreen() {
 
   // Initial preview and on mode switch
   useEffect(() => {
-    switchIdRef.current += 1;
-    const myId = switchIdRef.current;
-    setSwitching(true);
-
-    if (isPreview) {
-      const text = contentRef.current;
-      (async () => {
-        const body = await generateBodyHTML(text);
-        if (switchIdRef.current !== myId) return; // superseded by newer switch
-        if (webViewReadyRef.current) {
-          const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
-          webViewRef.current?.injectJavaScript(
-            `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
-          );
-          setTimeout(() => {
-            webViewRef.current?.injectJavaScript(
-              `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
-            );
-          }, 50);
-        } else {
-          setPreviewHTML(buildPreviewHTML(body, css));
-        }
-        setSwitching(false);
-      })();
-    } else {
-      setTimeout(() => {
-        if (switchIdRef.current !== myId) return;
-        editorRef.current?.setSelection(
-          cursorStateRef.current.start,
-          cursorStateRef.current.end,
+    if (!isPreview) return;
+    const text = contentRef.current;
+    setModeSwitching(true);
+    (async () => {
+      const body = await generateBodyHTML(text);
+      if (webViewReadyRef.current) {
+        const escaped = body.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+        webViewRef.current?.injectJavaScript(
+          `document.getElementById('write').innerHTML = \`${escaped}\`; true;`
         );
-        setSwitching(false);
-      }, 80);
-    }
+        setTimeout(() => {
+          webViewRef.current?.injectJavaScript(
+            `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
+          );
+          setModeSwitching(false);
+        }, 80);
+      } else {
+        setPreviewHTML(buildPreviewHTML(body, css));
+        setTimeout(() => setModeSwitching(false), 150);
+      }
+    })();
+  }, [isPreview]);
+
+  // Restore cursor when switching to source
+  useEffect(() => {
+    if (isPreview) return;
+    setModeSwitching(true);
+    setTimeout(() => {
+      editorRef.current?.setSelection(
+        cursorStateRef.current.start,
+        cursorStateRef.current.end,
+      );
+      setModeSwitching(false);
+    }, 100);
   }, [isPreview]);
 
   const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
@@ -258,11 +257,11 @@ export default function EditorScreen() {
         </Text>
       </View>
 
-      <Modal visible={switching} transparent animationType="fade">
+      <Modal visible={modeSwitching} transparent animationType="fade">
         <View style={styles.switchOverlay}>
           <View style={styles.switchBox}>
             <ActivityIndicator size="large" color="#bc6a3a" />
-            <Text style={styles.switchText}>Rendering preview...</Text>
+            <Text style={styles.switchText}>Loading...</Text>
           </View>
         </View>
       </Modal>
@@ -271,6 +270,27 @@ export default function EditorScreen() {
 }
 
 const styles = StyleSheet.create({
+  switchOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.2)',
+  },
+  switchBox: {
+    backgroundColor: '#fcfaf7',
+    borderRadius: 14,
+    paddingVertical: 28,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd5ca',
+    shadowColor: '#493122',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  switchText: { marginTop: 14, fontSize: 15, color: '#6b625a' },
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -305,25 +325,4 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   stats: { fontSize: 11, paddingVertical: 6, textAlign: 'right' },
-  switchOverlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.25)',
-  },
-  switchBox: {
-    backgroundColor: '#fcfaf7',
-    borderRadius: 14,
-    paddingVertical: 28,
-    paddingHorizontal: 40,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ddd5ca',
-    shadowColor: '#493122',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  switchText: { marginTop: 14, fontSize: 15, color: '#6b625a' },
 });
