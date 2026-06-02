@@ -63,36 +63,64 @@ const EMOJI: Record<string, string> = {
   plus1: '👍', minus1: '👎', '100': '💯',
 };
 
+// Footnote storage for marked extension
+const footnoteDefs: Record<string, string> = {};
+
+const footnoteDefExt: any = {
+  name: 'footnoteDef',
+  level: 'block',
+  start(src: string) { return src.match(/^\[\^/)?.index; },
+  tokenizer(src: string) {
+    const m = /^\[\^([^\]]+)\]:\s*(.+)$/m.exec(src);
+    if (m) {
+      const label = m[1].trim();
+      footnoteDefs[label] = m[2].trim();
+      return { type: 'footnoteDef', raw: m[0], label, text: m[2].trim() };
+    }
+  },
+  renderer(t: any) { return ''; }, // definitions not rendered in body
+};
+
+const footnoteRefExt: any = {
+  name: 'footnoteRef',
+  level: 'inline',
+  start(src: string) { return src.indexOf('[^'); },
+  tokenizer(src: string) {
+    const m = /^\[\^([^\]]+)\]/.exec(src);
+    if (m) {
+      const label = m[1].trim();
+      const def = footnoteDefs[label];
+      if (def) {
+        return { type: 'footnoteRef', raw: m[0], label, def };
+      }
+    }
+  },
+  renderer(t: any) {
+    return `<sup id="fnref-${t.label}"><a href="#fn-${t.label}">[${t.label}]</a></sup>`;
+  },
+};
+
+marked.use({ extensions: [footnoteDefExt, footnoteRefExt] });
+
 /** Convert markdown string to HTML body (no wrapper) */
 export function markdownToHTML(md: string): string {
+  // Clear footnote defs from previous parse
+  for (const k of Object.keys(footnoteDefs)) delete footnoteDefs[k];
+
   // Emoji pre-processing
   let text = md.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
 
-  // Footnote: extract [^label]: definition lines, then process
-  const footnotes: Record<string, string> = {};
-  text = text.replace(/^\[\^([^\]]+)\]:\s*(.+)$/gm, (_, label, def) => {
-    footnotes[label] = def.trim();
-    return ''; // remove definition from source
-  });
-
   const html = marked.parse(text) as string;
 
-  // Replace [^label] references with superscript links
-  if (Object.keys(footnotes).length > 0) {
-    let body = html.replace(/\[\^([^\]]+)\]/g, (_, label) => {
-      const id = `fn-${label}`;
-      const def = footnotes[label];
-      if (!def) return _;
-      return `<sup id="fnref-${label}"><a href="#${id}">[${label}]</a></sup>`;
-    });
-
-    // Append footnotes section
-    body += '<div class="footnotes"><hr>';
-    for (const [label, def] of Object.entries(footnotes)) {
-      body += `<p id="fn-${label}"><sup>[${label}]</sup> ${def} <a href="#fnref-${label}">↩</a></p>`;
+  // Append footnotes at end
+  const keys = Object.keys(footnoteDefs);
+  if (keys.length > 0) {
+    let footnotes = '<div class="footnotes"><hr>';
+    for (const label of keys) {
+      footnotes += `<p id="fn-${label}"><sup>[${label}]</sup> ${footnoteDefs[label]} <a href="#fnref-${label}">↩</a></p>`;
     }
-    body += '</div>';
-    return body;
+    footnotes += '</div>';
+    return html + footnotes;
   }
 
   return html;
