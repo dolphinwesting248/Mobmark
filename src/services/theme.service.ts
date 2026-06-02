@@ -2,7 +2,6 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
-import { DEFAULT_CSS } from '../themes/default';
 
 const THEMES_KEY = 'mobmark_themes';
 const ACTIVE_THEME_KEY = 'mobmark_active_theme';
@@ -82,29 +81,20 @@ export function filterImportedCSS(css: string): string {
   return filtered.join('}') + FORCED_CSS;
 }
 
-/** Lazy-parsed default theme variables for fallback */
-let _defaultVars: Record<string, string> | null = null;
-function getDefaultVars(): Record<string, string> {
-  if (!_defaultVars) _defaultVars = parseCSSVariables(DEFAULT_CSS);
-  return _defaultVars!;
-}
-
-/** Convert parsed CSS variables to RN-compatible ThemeVariables, fallback to default theme */
+/** Convert parsed CSS variables to RN-compatible ThemeVariables */
 export function cssToThemeVariables(cssVars: Record<string, string>): ThemeVariables {
-  const d = getDefaultVars();
-  const v = (key: string, defaultKey?: string) => cssVars[key] || d[defaultKey || key] || '';
   return {
-    bgColor: v('--bg-color'),
-    textColor: v('--text-color'),
-    headingColor: v('--heading-color'),
-    accentColor: v('--accent-color'),
-    borderColor: v('--border-color'),
-    codeBgColor: v('--code-bg-color'),
-    quoteBgColor: v('--quote-bg-color'),
-    mutedColor: v('--control-text-color'),
-    fontBody: v('--font-body'),
-    fontMono: v('--font-mono'),
-    fontSize: cssVars['--font-size'] || d['--font-size'] || '16px',
+    bgColor: cssVars['--bg-color'] || '#ffffff',
+    textColor: cssVars['--text-color'] || '#333333',
+    headingColor: cssVars['--heading-color'] || '#000000',
+    accentColor: cssVars['--accent-color'] || '#0066cc',
+    borderColor: cssVars['--border-color'] || '#cccccc',
+    codeBgColor: cssVars['--code-bg-color'] || '#f5f5f5',
+    quoteBgColor: cssVars['--quote-bg-color'] || '#f0f0f0',
+    mutedColor: cssVars['--control-text-color'] || '#999999',
+    fontBody: cssVars['--font-body'] || 'Georgia, serif',
+    fontMono: cssVars['--font-mono'] || 'Menlo, monospace',
+    fontSize: cssVars['--font-size'] || '16px',
   };
 }
 
@@ -230,6 +220,17 @@ document.addEventListener('selectionchange', function() {
 </script>
 </body>
 </html>`;
+}
+
+/** Extract base font size (px) from CSS — used for editor to match preview */
+export function getBaseFontSize(css: string): number {
+  // Check html{font-size:XXpx} first
+  const htmlMatch = css.match(/html\s*\{[^}]*font-size\s*:\s*(\d+)px/i);
+  if (htmlMatch) return parseInt(htmlMatch[1], 10) || 12;
+  // Check --font-size-base variable
+  const varMatch = css.match(/--font-size-base\s*:\s*(\d+)px/i);
+  if (varMatch) return parseInt(varMatch[1], 10) || 12;
+  return 12;
 }
 
 /** Generate a unique ID for themes */

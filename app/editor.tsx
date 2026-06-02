@@ -21,7 +21,7 @@ import { EditorToolbar } from '../src/components/EditorToolbar';
 import { OutlineModal } from '../src/components/OutlineModal';
 import { PromptModal } from '../src/components/PromptModal';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
-import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
+import { buildPreviewHTML, buildEditorHTML, getBaseFontSize } from '../src/services/theme.service';
 import { writeFile, readFile } from '../src/services/file.service';
 import * as DocumentPicker from 'expo-document-picker';
 
@@ -41,6 +41,7 @@ export default function EditorScreen() {
   const [lineCount, setLineCount] = useState(0);
 
   const isPreview = state.editMode === 'preview';
+  const editorFontSize = getBaseFontSize(css);
   const [switchingMode, setSwitchingMode] = useState(false);
 
   const [previewHTML, setPreviewHTML] = useState('');
@@ -77,11 +78,11 @@ export default function EditorScreen() {
   useEffect(() => {
     if (contentRef.current.length > 50000) {
       const timer = setTimeout(() => {
-        setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+        setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, editorFontSize));
       }, 100);
       return () => clearTimeout(timer);
     }
-    setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+    setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, editorFontSize));
   }, []);
 
   // Save only if content changed
@@ -115,7 +116,7 @@ export default function EditorScreen() {
       setSwitchingMode(false);
     } else {
       // Rebuild editor HTML with latest content before WebView mounts
-      setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+      setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, editorFontSize));
       setHeadings(extractHeadings(contentRef.current));
       // Restore scroll after mount — rAF waits for layout
       if (editorScrollYRef.current > 0) {
@@ -261,13 +262,13 @@ export default function EditorScreen() {
         const body = markdownToHTML(prev.content);
         setPreviewHTML(buildPreviewHTML(body, css));
       } else {
-        setEditorHTML(buildEditorHTML(prev.content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+        setEditorHTML(buildEditorHTML(prev.content, theme.bgColor, theme.textColor, theme.accentColor, editorFontSize));
       }
     } else {
       persist();
       router.back();
     }
-  }, [persist, isPreview, css, theme, state.preferences.fontSize, actions]);
+  }, [persist, isPreview, css, theme, editorFontSize, actions]);
 
   // Hardware back button → close overlays first, then history/back
   useEffect(() => {
@@ -407,7 +408,7 @@ export default function EditorScreen() {
           <WebView
             ref={previewRef}
             source={{ html: previewHTML || buildPreviewHTML('', css), baseUrl: fileBaseUrl }}
-            style={styles.panel}
+            style={[styles.panel, { backgroundColor: theme.bgColor }]}
             originWhitelist={['*']}
             allowFileAccess
             scrollEnabled
@@ -440,7 +441,7 @@ export default function EditorScreen() {
                     const body = markdownToHTML(content);
                     setPreviewHTML(buildPreviewHTML(body, css));
                   } else {
-                    setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+                    setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, editorFontSize));
                   }
                 }).catch(() => {});
                 return false;
@@ -456,7 +457,7 @@ export default function EditorScreen() {
           <WebView
             ref={editorRef}
             source={{ html: editorHTML }}
-            style={styles.panel}
+            style={[styles.panel, { backgroundColor: theme.bgColor }]}
             originWhitelist={['*']}
             scrollEnabled
             showsVerticalScrollIndicator

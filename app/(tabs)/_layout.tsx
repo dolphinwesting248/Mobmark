@@ -19,6 +19,7 @@ export default function TabLayout() {
           borderTopColor: theme.borderColor,
         },
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        sceneStyle: { backgroundColor: theme.bgColor },
       }}
     >
       <Tabs.Screen

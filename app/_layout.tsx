@@ -4,10 +4,12 @@ import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider, useApp } from '../src/context/AppContext';
+import { useTheme } from '../src/hooks/useTheme';
 import { View, ActivityIndicator } from 'react-native';
 
 function RootNavigator() {
   const { state } = useApp();
+  const { theme } = useTheme();
 
   if (state.themes.length === 0) {
     return (
@@ -18,13 +20,19 @@ function RootNavigator() {
   }
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: theme.bgColor }}>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.bgColor },
+          animation: 'none',
+        }}
+      >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="editor" />
       </Stack>
-    </>
+    </View>
   );
 }
 
