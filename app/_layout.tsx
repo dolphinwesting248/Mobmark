@@ -1,11 +1,10 @@
 // app/_layout.tsx
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator } from 'react-native';
 import { AppProvider, useApp } from '../src/context/AppContext';
-import i18n, { getStoredLanguage } from '../src/i18n';
+import { View, ActivityIndicator } from 'react-native';
 
 function RootNavigator() {
   const { state } = useApp();
@@ -30,23 +29,6 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    getStoredLanguage().then(lang => {
-      i18n.changeLanguage(lang);
-      setReady(true);
-    });
-  }, []);
-
-  if (!ready) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
-
   return (
     <AppProvider>
       <RootNavigator />

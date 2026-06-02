@@ -14,18 +14,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../src/context/AppContext';
 import { ThemeList } from '../../src/components/ThemeList';
 import { PromptModal } from '../../src/components/PromptModal';
-import { LanguageSwitcher } from '../../src/components/LanguageSwitcher';
 import { validateCSS, generateThemeId } from '../../src/services/theme.service';
 import { Theme } from '../../src/types';
-import { LangCode } from '../../src/i18n';
-import i18n from '../../src/i18n';
 
 export default function SettingsScreen() {
   const { state, actions } = useApp();
   const insets = useSafeAreaInsets();
   const [importing, setImporting] = useState(false);
   const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
-  const [lang, setLang] = useState<LangCode>(i18n.language as LangCode);
 
   const handleImportCSS = async () => {
     setImporting(true);
@@ -72,7 +68,6 @@ export default function SettingsScreen() {
     <>
       <PromptModal visible={!!prompt} level={prompt?.level ?? 'info'} title={prompt?.title ?? ''} message={prompt?.message ?? ''} onClose={() => setPrompt(null)} />
       <ScrollView style={styles.container} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}>
-        <LanguageSwitcher currentLang={lang} onLanguageChange={setLang} />
         <ThemeList />
         <TouchableOpacity
           style={styles.importButton}
