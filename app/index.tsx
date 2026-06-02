@@ -332,7 +332,6 @@ export default function FileListScreen() {
         visible={!!moveTarget}
         sourceUri={moveTarget?.uri ?? ''}
         sourceName={moveTarget?.name ?? ''}
-        currentDir={currentDir}
         onMove={handleMoveFile}
         onClose={() => setMoveTarget(null)}
       />

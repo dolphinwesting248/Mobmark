@@ -16,12 +16,11 @@ interface Props {
   visible: boolean;
   sourceUri: string;
   sourceName: string;
-  currentDir: string;
   onMove: (targetDir: string) => void;
   onClose: () => void;
 }
 
-export function MoveFileModal({ visible, sourceUri, sourceName, currentDir, onMove, onClose }: Props) {
+export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose }: Props) {
   const [folders, setFolders] = useState<FolderEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -59,10 +58,6 @@ export function MoveFileModal({ visible, sourceUri, sourceName, currentDir, onMo
     );
   }, [onMove]);
 
-  // "Move here" option for current directory (keep in same folder)
-  const isSameDir = sourceUri.replace(/\/[^/]+$/, '') === currentDir ||
-    (sourceUri.endsWith('/') && currentDir === sourceUri);
-
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <View style={styles.overlay}>
@@ -73,13 +68,6 @@ export function MoveFileModal({ visible, sourceUri, sourceName, currentDir, onMo
               <Text style={styles.close}>✕</Text>
             </TouchableOpacity>
           </View>
-
-          {!isSameDir && (
-            <TouchableOpacity style={styles.moveHere} onPress={() => onMove(currentDir)}>
-              <Ionicons name="arrow-down-circle-outline" size={22} color="#bc6a3a" style={{ marginRight: 12 }} />
-              <Text style={styles.moveHereText}>Move to current folder</Text>
-            </TouchableOpacity>
-          )}
 
           <Text style={styles.sectionTitle}>Folders</Text>
           {loading ? (
@@ -126,16 +114,6 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 17, fontWeight: '600', color: '#1c1815' },
   close: { fontSize: 20, color: '#999', padding: 4 },
-  moveHere: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#ddd5ca',
-    backgroundColor: 'rgba(188,106,58,0.06)',
-  },
-  moveHereText: { fontSize: 16, color: '#bc6a3a', fontWeight: '600' },
   sectionTitle: {
     fontSize: 13, fontWeight: '700', color: '#999', textTransform: 'uppercase',
     letterSpacing: 0.5, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6,
