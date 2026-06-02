@@ -17,6 +17,7 @@ import { useApp } from '../src/context/AppContext';
 import { useTheme } from '../src/hooks/useTheme';
 import { EditorToolbar } from '../src/components/EditorToolbar';
 import { OutlineModal } from '../src/components/OutlineModal';
+import { PromptModal } from '../src/components/PromptModal';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
 import { writeFile } from '../src/services/file.service';
@@ -44,6 +45,7 @@ export default function EditorScreen() {
   const editorScrollYRef = useRef(0);
   const [outlineVisible, setOutlineVisible] = useState(false);
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
+  const [largeFilePrompt, setLargeFilePrompt] = useState(false);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -53,7 +55,7 @@ export default function EditorScreen() {
   useEffect(() => {
     const len = contentRef.current.length;
     if (len > 128000) {
-      Alert.alert('Large file', `This file is ${(len / 1024).toFixed(0)}KB. Editing may be slow.`);
+      setLargeFilePrompt(true);
     }
   }, []);
 
@@ -245,6 +247,14 @@ export default function EditorScreen() {
         headings={headings}
         onSelect={scrollToHeading}
         onClose={() => setOutlineVisible(false)}
+      />
+
+      <PromptModal
+        visible={largeFilePrompt}
+        level="warning"
+        title="Large file"
+        message={`This file is ${(contentRef.current.length / 1024).toFixed(0)}KB. Editing may be slow.`}
+        onClose={() => setLargeFilePrompt(false)}
       />
 
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
