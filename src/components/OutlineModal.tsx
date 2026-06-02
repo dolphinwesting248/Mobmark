@@ -10,6 +10,7 @@ import {
   Pressable,
   FlatList,
   Animated,
+  Easing,
 } from 'react-native';
 import { HeadingItem } from '../services/markdown.service';
 
@@ -30,7 +31,12 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
 
   useEffect(() => {
     if (visible) {
-      Animated.timing(translateX, { toValue: 0, duration: 180, useNativeDriver: true }).start();
+      Animated.timing(translateX, {
+        toValue: 0,
+        duration: 200,
+        easing: Easing.out(Easing.back(1.2)),
+        useNativeDriver: true,
+      }).start();
     }
   }, [visible]);
 
@@ -50,7 +56,12 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
   );
 
   const handleClose = () => {
-    Animated.timing(translateX, { toValue: PANEL_WIDTH, duration: 150, useNativeDriver: true }).start(() => onClose());
+    Animated.timing(translateX, {
+      toValue: PANEL_WIDTH,
+      duration: 160,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start(() => onClose());
   };
 
   const renderItem = useCallback(
