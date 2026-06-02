@@ -3,6 +3,38 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
 
+/** Typora-specific class/ID patterns to strip from imported CSS */
+const TYPORA_PATTERNS = [
+  /\.md-fences\b/g, /\.CodeMirror\b/g, /\.cm-s-inner\b/g, /\.cm-\w+/g,
+  /#typora-\w+/g, /\.typora-\w+/g, /\.ty-\w+/g,
+  /\.sidebar-\w+/g, /\.file-list-\w+/g, /\.file-tree-\w+/g, /\.file-node-\w+/g, /\.outline-\w+/g,
+  /\.context-menu\b/g, /\.megamenu-\w+/g,
+  /\.on-focus-mode\b/g, /\.md-focus\b/g,
+  /#md-notification\b/g, /\.dropdown-menu\b/g, /\.menu-item-container\b/g,
+  /\.md-image\s*>\s*\.md-meta/g, /\.md-tag\b/g, /\.md-toc\b/g,
+  /\.md-inline-math\b/g, /\.mathjax-\w+/g, /\.md-mathjax-\w+/g,
+  /\.code-tooltip\b/g, /#typora-quick-open\b/g, /\.md-lang\b/g,
+  /\.os-windows\b/g, /\.mac-os\b/g, /\.mac-seamless-mode\b/g,
+  /@include-when-export[^;]*;/g,
+];
+
+/** Remove Typora-specific CSS rules from imported CSS */
+export function filterImportedCSS(css: string): string {
+  // Remove @include-when-export statements
+  let result = css.replace(/@include-when-export[^;]*;/gi, '');
+  // Remove @font-face blocks (local fonts won't work)
+  result = result.replace(/@font-face\s*\{[^}]*\}/gi, '');
+  // Remove lines containing Typora-specific patterns
+  const lines = result.split('\n');
+  const filtered = lines.filter(line => {
+    for (const pattern of TYPORA_PATTERNS) {
+      if (pattern.test(line)) return false;
+    }
+    return true;
+  });
+  return filtered.join('\n');
+}
+
 const THEMES_KEY = 'mobmark_themes';
 const ACTIVE_THEME_KEY = 'mobmark_active_theme';
 

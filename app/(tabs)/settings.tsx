@@ -9,7 +9,7 @@ import { useApp } from '../../src/context/AppContext';
 import { useTheme } from '../../src/hooks/useTheme';
 import { ThemeList } from '../../src/components/ThemeList';
 import { PromptModal } from '../../src/components/PromptModal';
-import { generateThemeId } from '../../src/services/theme.service';
+import { generateThemeId, filterImportedCSS } from '../../src/services/theme.service';
 import { Theme } from '../../src/types';
 
 export default function SettingsScreen() {
@@ -27,7 +27,8 @@ export default function SettingsScreen() {
       if (result.canceled || !result.assets?.[0]) { setImporting(false); return; }
       const asset = result.assets[0];
       const response = await fetch(asset.uri);
-      const cssContent = await response.text();
+      const rawCSS = await response.text();
+      const cssContent = filterImportedCSS(rawCSS);
       const t: Theme = { id: generateThemeId(), name: asset.name.replace(/\.css$/i, ''), cssContent, isPreset: false };
       await actions.addTheme(t);
       setPrompt({ title: 'Theme imported', message: `"${t.name}" added successfully.`, level: 'info' });
@@ -55,10 +56,6 @@ export default function SettingsScreen() {
           <Ionicons name="chevron-forward" size={20} color={theme.mutedColor} />
         </TouchableOpacity>
 
-        {/* Import button */}
-        <TouchableOpacity style={[styles.importButton, { backgroundColor: theme.accentColor }]} onPress={handleImportCSS} disabled={importing}>
-          <Text style={styles.importButtonText}>{importing ? 'Importing...' : 'Import CSS theme'}</Text>
-        </TouchableOpacity>
       </ScrollView>
 
       {/* Theme picker modal */}
@@ -72,6 +69,11 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
             <ThemeList />
+            <View style={{ paddingHorizontal: 20, paddingBottom: 16 }}>
+              <TouchableOpacity style={[styles.importButton, { backgroundColor: theme.accentColor }]} onPress={handleImportCSS} disabled={importing}>
+                <Text style={styles.importButtonText}>{importing ? 'Importing...' : 'Import CSS theme'}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
