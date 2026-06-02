@@ -9,7 +9,7 @@ import { useApp } from '../../src/context/AppContext';
 import { useTheme } from '../../src/hooks/useTheme';
 import { ThemeList } from '../../src/components/ThemeList';
 import { PromptModal } from '../../src/components/PromptModal';
-import { generateThemeId, filterImportedCSS } from '../../src/services/theme.service';
+import { generateThemeId } from '../../src/services/theme.service';
 import { Theme } from '../../src/types';
 
 export default function SettingsScreen() {
@@ -27,8 +27,7 @@ export default function SettingsScreen() {
       if (result.canceled || !result.assets?.[0]) { setImporting(false); return; }
       const asset = result.assets[0];
       const response = await fetch(asset.uri);
-      const rawCSS = await response.text();
-      const cssContent = filterImportedCSS(rawCSS);
+      const cssContent = await response.text();
       const t: Theme = { id: generateThemeId(), name: asset.name.replace(/\.css$/i, ''), cssContent, isPreset: false };
       await actions.addTheme(t);
       setPrompt({ title: 'Theme imported', message: `"${t.name}" added successfully.`, level: 'info' });
@@ -56,6 +55,21 @@ export default function SettingsScreen() {
           <Ionicons name="chevron-forward" size={20} color={theme.mutedColor} />
         </TouchableOpacity>
 
+        {/* Style adjustments */}
+        <Text style={[styles.sectionLabel, { color: theme.mutedColor }]}>Style</Text>
+        <View style={[styles.adjRow, { borderColor: theme.borderColor }]}>
+          <Text style={[styles.adjLabel, { color: theme.headingColor }]}>Font size</Text>
+          <View style={styles.adjControl}>
+            <TouchableOpacity style={[styles.adjBtn, { borderColor: theme.borderColor, backgroundColor: theme.bgColor }]} onPress={() => actions.updatePreferences({ fontSize: Math.max(10, state.preferences.fontSize - 1) })}>
+              <Text style={[styles.adjBtnText, { color: theme.textColor }]}>−</Text>
+            </TouchableOpacity>
+            <Text style={[styles.adjValue, { color: theme.headingColor }]}>{state.preferences.fontSize}px</Text>
+            <TouchableOpacity style={[styles.adjBtn, { borderColor: theme.borderColor, backgroundColor: theme.bgColor }]} onPress={() => actions.updatePreferences({ fontSize: Math.min(24, state.preferences.fontSize + 1) })}>
+              <Text style={[styles.adjBtnText, { color: theme.textColor }]}>+</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
       </ScrollView>
 
       {/* Theme picker modal */}
@@ -69,11 +83,9 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
             <ThemeList />
-            <View style={{ paddingHorizontal: 20, paddingBottom: 16 }}>
-              <TouchableOpacity style={[styles.importButton, { backgroundColor: theme.accentColor }]} onPress={handleImportCSS} disabled={importing}>
-                <Text style={styles.importButtonText}>{importing ? 'Importing...' : 'Import CSS theme'}</Text>
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity style={[styles.importButton, { backgroundColor: theme.accentColor }]} onPress={handleImportCSS} disabled={importing}>
+              <Text style={styles.importButtonText}>{importing ? 'Importing...' : 'Import CSS theme'}</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -96,11 +108,18 @@ const styles = StyleSheet.create({
   themeDot: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, marginRight: 14 },
   themeLabel: { fontSize: 11, fontWeight: '600', textTransform: 'uppercase', marginBottom: 2 },
   themeName: { fontSize: 16, fontWeight: '600' },
-  importButton: { marginTop: 20, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 8, alignItems: 'center' },
+  importButton: { margin: 12, marginTop: 8, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 8, alignItems: 'center' },
   importButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', alignItems: 'center' },
   modalCard: { width: 320, maxHeight: '70%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   modalTitle: { fontSize: 17, fontWeight: '600' },
   modalClose: { fontSize: 20, padding: 4 },
+  sectionLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginTop: 24, marginBottom: 8 },
+  adjRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1, borderRadius: 10 },
+  adjLabel: { fontSize: 15 },
+  adjControl: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  adjBtn: { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center', borderWidth: 1 },
+  adjBtnText: { fontSize: 18, lineHeight: 20 },
+  adjValue: { fontSize: 15, fontWeight: '600', minWidth: 36, textAlign: 'center' },
 });
