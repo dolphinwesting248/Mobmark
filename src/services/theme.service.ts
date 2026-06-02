@@ -91,7 +91,11 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <style>${css}
-pre,code{white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:break-word!important;}
+/* Force code block container — covers themes that only target .md-fences */
+pre{display:block!important;overflow-x:auto!important;white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:break-word!important;}
+/* Strip inline pill styling from code inside pre */
+pre code,pre tt{border:0!important;background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important;font-family:inherit!important;font-size:inherit!important;color:inherit!important;}
+/* Force images to fit */
 img{max-width:100%!important;height:auto!important;}
 </style>
 </head>
