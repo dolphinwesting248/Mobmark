@@ -21,6 +21,7 @@ import { useApp } from '../src/context/AppContext';
 import { FileListItem } from '../src/components/FileListItem';
 import { FileContextMenu } from '../src/components/FileContextMenu';
 import { EmptyState } from '../src/components/EmptyState';
+import { PromptModal } from '../src/components/PromptModal';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir } from '../src/services/file.service';
@@ -43,6 +44,7 @@ export default function FileListScreen() {
   const [contextMenuTarget, setContextMenuTarget] = useState<FileInfo | null>(null);
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<FileInfo | null>(null);
   const [moveTarget, setMoveTarget] = useState<FileInfo | null>(null);
+  const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
   const [fabOpen, setFabOpen] = useState(false);
   const fabAnimY = useRef(new Animated.Value(40)).current;
   const fabAnimOpacity = useRef(new Animated.Value(0)).current;
@@ -167,7 +169,7 @@ export default function FileListScreen() {
       await moveFile(file.uri, targetDir);
       loadFiles();
     } catch (err: any) {
-      if (err?.message === 'FILE_EXISTS') Alert.alert('Error', 'A file with this name already exists in the target folder.');
+      if (err?.message === 'FILE_EXISTS') setPrompt({ title: 'Error', message: 'A file with this name already exists in the target folder.', level: 'error' });
       else Alert.alert('Error', 'Failed to move.');
     }
   };
@@ -209,7 +211,7 @@ export default function FileListScreen() {
       setShowNewFileInput(false);
       loadFiles();
     } catch (err: any) {
-      if (err?.message === 'FILE_EXISTS') Alert.alert('Error', 'A file with this name already exists.');
+      if (err?.message === 'FILE_EXISTS') setPrompt({ title: 'Error', message: 'A file with this name already exists.', level: 'error' });
     }
   };
 
@@ -222,7 +224,7 @@ export default function FileListScreen() {
       setShowNewFolderInput(false);
       loadFiles();
     } catch (err: any) {
-      if (err?.message === 'FILE_EXISTS') Alert.alert('Error', 'A folder with this name already exists.');
+      if (err?.message === 'FILE_EXISTS') setPrompt({ title: 'Error', message: 'A folder with this name already exists.', level: 'error' });
     }
   };
 
@@ -239,7 +241,7 @@ export default function FileListScreen() {
       setRenameTarget(null);
       loadFiles();
     } catch (err: any) {
-      if (err?.message === 'FILE_EXISTS') Alert.alert('Error', 'A file with this name already exists.');
+      if (err?.message === 'FILE_EXISTS') setPrompt({ title: 'Error', message: 'A file with this name already exists.', level: 'error' });
     }
   };
 
@@ -327,6 +329,14 @@ export default function FileListScreen() {
           </View>
         </View>
       </Modal>
+
+      <PromptModal
+        visible={!!prompt}
+        level={prompt?.level ?? 'info'}
+        title={prompt?.title ?? ''}
+        message={prompt?.message ?? ''}
+        onClose={() => setPrompt(null)}
+      />
 
       <MoveFileModal
         visible={!!moveTarget}
