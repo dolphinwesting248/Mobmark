@@ -111,7 +111,7 @@ export default function EditorScreen() {
       let body: string;
       if (!text) body = '';
       else { try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; } }
-      setPreviewHTML(buildPreviewHTML(body, css, state.preferences.fontSize));
+      setPreviewHTML(buildPreviewHTML(body, css));
       setSwitchingMode(false);
     } else {
       // Rebuild editor HTML with latest content before WebView mounts
@@ -259,7 +259,7 @@ export default function EditorScreen() {
       setHeadings(extractHeadings(prev.content));
       if (isPreview) {
         const body = markdownToHTML(prev.content);
-        setPreviewHTML(buildPreviewHTML(body, css, state.preferences.fontSize));
+        setPreviewHTML(buildPreviewHTML(body, css));
       } else {
         setEditorHTML(buildEditorHTML(prev.content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       }
@@ -406,7 +406,7 @@ export default function EditorScreen() {
         {isPreview && (
           <WebView
             ref={previewRef}
-            source={{ html: previewHTML || buildPreviewHTML('', css, state.preferences.fontSize), baseUrl: fileBaseUrl }}
+            source={{ html: previewHTML || buildPreviewHTML('', css), baseUrl: fileBaseUrl }}
             style={styles.panel}
             originWhitelist={['*']}
             allowFileAccess
@@ -438,7 +438,7 @@ export default function EditorScreen() {
                   setHeadings(extractHeadings(content));
                   if (isPreview) {
                     const body = markdownToHTML(content);
-                    setPreviewHTML(buildPreviewHTML(body, css, state.preferences.fontSize));
+                    setPreviewHTML(buildPreviewHTML(body, css));
                   } else {
                     setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
                   }

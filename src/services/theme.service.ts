@@ -30,6 +30,34 @@ export function validateCSS(css: string): { valid: boolean; missingVars: string[
   return { valid: missingVars.length === 0, missingVars };
 }
 
+/** Strip Typora-specific and desktop-only CSS rules */
+export function filterImportedCSS(css: string): string {
+  const typoraSelectors = [
+    /@include-when-export[^;]*;/g,       // Typora export directive
+    /\.md-fences/g, /\.CodeMirror/g, /\.cm-s-/g, /\.cm-/g, // Typora code editor
+    /\bos-windows\b/g, /\bos-mac\b/g, /\bmac-os\b/g, /\bmac-seamless-mode\b/g,
+    /\bmegamenu\b/g, /\bcontext-menu\b/g, /\bsidebar\b/g, /\bfile-node\b/g, /\bfile-list\b/g, /\boutline\b/g,
+    /\btypora\b/gi, /\bty-side\b/gi, /\bty-icon\b/gi, /\bty-footer\b/gi,
+    /\.dropdown-menu/g, /\.ty-preferences/g, /#md-notification/g, /#typora-quick-open/g,
+    /\.on-focus-mode/g, /\.md-inline-math/g, /\.mathjax/g, /\.md-mathjax/g, /\.MathJax/g, /mjx-container/g,
+    /\.md-focus/g, /\.md-tag/g, /\.md-toc/g, /\.md-image/g, /\.md-meta/g, /\.md-lang/g,
+    /#typora-sidebar/g, /#file-library/g, /#outline-content/g,
+  ];
+
+  // Split into individual rules and filter
+  const rules = css.split('}');
+  const filtered = rules.filter(rule => {
+    const low = rule.toLowerCase();
+    for (const sel of typoraSelectors) {
+      sel.lastIndex = 0; // reset regex state
+      if (sel.test(low)) return false;
+    }
+    return true;
+  });
+
+  return filtered.join('}');
+}
+
 /** Convert parsed CSS variables to RN-compatible ThemeVariables */
 export function cssToThemeVariables(cssVars: Record<string, string>): ThemeVariables {
   return {
@@ -84,15 +112,13 @@ export async function setActiveThemeId(id: string): Promise<void> {
 }
 
 /** Build a complete HTML document with injected CSS for WebView rendering */
-export function buildPreviewHTML(bodyHTML: string, css: string, baseFontSize?: number): string {
-  const fsOverride = baseFontSize ? `html{font-size:${baseFontSize}px!important;}` : '';
+export function buildPreviewHTML(bodyHTML: string, css: string): string {
   return `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<style>${css}
-${fsOverride}
+<style>html{font-size:12px}${css}
 /* Force code block container — covers themes that only target .md-fences */
 pre{display:block;overflow-x:auto;white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:break-word!important;background-color:var(--code-bg-color,#f5f5f5);color:var(--code-text-color,#333);border:1px solid var(--code-border-color,#ddd);border-radius:6px;padding:12px 16px;}
 /* Strip inline pill styling from code inside pre */
