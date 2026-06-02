@@ -376,15 +376,15 @@ export default function FileListScreen() {
       {/* New file / rename modal */}
       <Modal visible={showNewFileInput || !!renameTarget} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{renameTarget ? 'Rename' : 'New file'}</Text>
-            <TextInput style={styles.modalInput} placeholder={renameTarget ? undefined : 'filename.md'} value={newFileName} onChangeText={setNewFileName} autoFocus  onSubmitEditing={renameTarget ? handleRename : handleCreateFile} />
+          <View style={[styles.modalContent, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.heading }]}>{renameTarget ? 'Rename' : 'New file'}</Text>
+            <TextInput style={[styles.modalInput, { backgroundColor: '#fff', borderColor: colors.border, color: colors.heading }]} placeholder={renameTarget ? undefined : 'filename.md'} value={newFileName} onChangeText={setNewFileName} autoFocus onSubmitEditing={renameTarget ? handleRename : handleCreateFile} />
             <View style={styles.modalButtons}>
               <TouchableOpacity onPress={() => { setShowNewFileInput(false); setRenameTarget(null); setNewFileName(''); }}>
-                <Text style={styles.modalCancel}>Cancel</Text>
+                <Text style={[styles.modalCancel, { color: colors.muted }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={renameTarget ? handleRename : handleCreateFile}>
-                <Text style={styles.modalOk}>{renameTarget ? 'Rename' : 'Create'}</Text>
+                <Text style={[styles.modalOk, { color: colors.accent }]}>{renameTarget ? 'Rename' : 'Create'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -394,15 +394,15 @@ export default function FileListScreen() {
       {/* New folder modal */}
       <Modal visible={showNewFolderInput} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>New folder</Text>
-            <TextInput style={styles.modalInput} placeholder="folder name" value={newFolderName} onChangeText={setNewFolderName} autoFocus onSubmitEditing={handleCreateFolder} />
+          <View style={[styles.modalContent, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.heading }]}>New folder</Text>
+            <TextInput style={[styles.modalInput, { backgroundColor: '#fff', borderColor: colors.border, color: colors.heading }]} placeholder="folder name" value={newFolderName} onChangeText={setNewFolderName} autoFocus onSubmitEditing={handleCreateFolder} />
             <View style={styles.modalButtons}>
               <TouchableOpacity onPress={() => { setShowNewFolderInput(false); setNewFolderName(''); }}>
-                <Text style={styles.modalCancel}>Cancel</Text>
+                <Text style={[styles.modalCancel, { color: colors.muted }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={handleCreateFolder}>
-                <Text style={styles.modalOk}>Create</Text>
+                <Text style={[styles.modalOk, { color: colors.accent }]}>Create</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -412,19 +412,15 @@ export default function FileListScreen() {
       {/* Delete confirmation modal */}
       <Modal visible={!!deleteConfirmTarget} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
-              Delete
-            </Text>
-            <Text style={styles.deleteConfirmText}>
-              "{deleteConfirmTarget?.name}" will be permanently deleted.
-            </Text>
+          <View style={[styles.modalContent, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.heading }]}>Delete</Text>
+            <Text style={[styles.deleteConfirmText, { color: colors.text }]}>"{deleteConfirmTarget?.name}" will be permanently deleted.</Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity onPress={() => setDeleteConfirmTarget(null)}>
-                <Text style={styles.modalCancel}>Cancel</Text>
+                <Text style={[styles.modalCancel, { color: colors.muted }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={handleConfirmDelete}>
-                <Text style={styles.modalDelete}>Delete</Text>
+                <Text style={[styles.modalDelete, { color: '#c0392b' }]}>Delete</Text>
               </TouchableOpacity>
             </View>
           </View>

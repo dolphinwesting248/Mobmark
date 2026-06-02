@@ -3,17 +3,20 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../src/hooks/useTheme';
 
 export default function TabLayout() {
+  const { theme } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#bc6a3a',
-        tabBarInactiveTintColor: '#999',
+        tabBarActiveTintColor: theme.accentColor,
+        tabBarInactiveTintColor: theme.mutedColor,
         tabBarStyle: {
-          backgroundColor: '#fcfaf7',
-          borderTopColor: '#ddd5ca',
+          backgroundColor: theme.bgColor,
+          borderTopColor: theme.borderColor,
         },
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
       }}

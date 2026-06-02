@@ -1,30 +1,17 @@
 // src/components/OutlineModal.tsx
 
 import React, { useRef, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  StyleSheet,
-  Pressable,
-  FlatList,
-  Animated,
-  Easing,
-} from 'react-native';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, Pressable, FlatList, Animated, Easing } from 'react-native';
 import { HeadingItem } from '../services/markdown.service';
+import { useTheme } from '../hooks/useTheme';
 
 const PANEL_WIDTH = 280;
 const ITEM_HEIGHT = 44;
 
-interface Props {
-  visible: boolean;
-  headings: HeadingItem[];
-  onSelect: (id: string, text: string) => void;
-  onClose: () => void;
-}
+interface Props { visible: boolean; headings: HeadingItem[]; onSelect: (id: string, text: string) => void; onClose: () => void; }
 
 export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
+  const { theme } = useTheme();
   const translateX = useRef(new Animated.Value(PANEL_WIDTH)).current;
   const listRef = useRef<FlatList>(null);
   const scrollYRef = useRef(0);
@@ -70,7 +57,7 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
         style={[styles.item, { paddingLeft: 16 + (item.level - 1) * 16 }]}
         onPress={() => { onSelect(item.id, item.text); handleClose(); }}
       >
-        <Text style={[styles.itemText, item.level <= 2 && styles.itemBold]} numberOfLines={1}>
+        <Text style={[styles.itemText, { color: item.level <= 2 ? theme.headingColor : theme.textColor }]} numberOfLines={1}>
           {item.text}
         </Text>
       </TouchableOpacity>
@@ -80,12 +67,12 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={handleClose}>
-      <Pressable style={styles.overlay} onPress={handleClose} />
-      <Animated.View style={[styles.panel, { transform: [{ translateX }] }]}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Outline</Text>
+      <Pressable style={[styles.overlay, { backgroundColor: 'rgba(0,0,0,0.25)' }]} onPress={handleClose} />
+      <Animated.View style={[styles.panel, { backgroundColor: theme.bgColor, borderLeftColor: theme.borderColor, transform: [{ translateX }] }]}>
+        <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
+          <Text style={[styles.title, { color: theme.headingColor }]}>Outline</Text>
           <TouchableOpacity onPress={handleClose}>
-            <Text style={styles.close}>✕</Text>
+            <Text style={[styles.close, { color: theme.mutedColor }]}>✕</Text>
           </TouchableOpacity>
         </View>
         <FlatList
