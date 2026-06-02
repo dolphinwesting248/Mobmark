@@ -44,7 +44,6 @@ export default function EditorScreen() {
   const editorScrollYRef = useRef(0);
   const [outlineVisible, setOutlineVisible] = useState(false);
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
-  const [scrollToHeadingText, setScrollToHeadingText] = useState<string | null>(null);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -100,7 +99,7 @@ export default function EditorScreen() {
       setTimeout(() => {
         if (editorScrollYRef.current > 0) {
           editorRef.current?.injectJavaScript(
-            `document.getElementById('editor').scrollTop=${editorScrollYRef.current};true;`
+            `window.scrollTo(0,${editorScrollYRef.current});true;`
           );
         }
       }, 150);
@@ -135,36 +134,28 @@ export default function EditorScreen() {
     }
   }, []);
 
-  // Scroll to heading — preview injects directly, edit uses state-driven effect
-  const scrollToHeading = useCallback((_id: string, text: string) => {
+  // Scroll to heading — same approach for both modes via scrollIntoView
+  const scrollToHeading = useCallback((id: string, text: string) => {
     if (isPreview) {
       const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       previewRef.current?.injectJavaScript(
         `var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){hs[i].scrollIntoView({behavior:'smooth',block:'start'});break;}}true;`
       );
     } else {
-      setScrollToHeadingText(text);
+      // Edit mode: heading lines have span#id from buildEditorHTML
+      editorRef.current?.injectJavaScript(
+        `var el=document.getElementById('${id}');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});true;`
+      );
     }
   }, [isPreview]);
-
-  // Edit mode heading scroll — driven by state to guarantee ref is fresh
-  useEffect(() => {
-    if (scrollToHeadingText === null || isPreview) return;
-    const text = scrollToHeadingText;
-    const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").toLowerCase();
-    setTimeout(() => {
-      editorRef.current?.injectJavaScript(
-        `var ta=document.getElementById('editor');if(!ta)return;var style=getComputedStyle(ta);var lh=parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.5;var lines=ta.value.split('\\n');var target='${escaped}';var found=-1;for(var i=0;i<lines.length;i++){var raw=lines[i].replace(/^#+\\s*/,'').trim();var stripped=raw.replace(/[*_~\`]/g,'').replace(/\\[|\\]|\\(.*?\\)/g,'').replace(/\\s+/g,' ').trim().toLowerCase();if(stripped===target){found=i;break;}}if(found>=0){ta.scrollTop=Math.max(0,found*lh-60);}true;`
-      );
-    }, 50);
-    setScrollToHeadingText(null);
-  }, [scrollToHeadingText]);
 
   // Insert snippet into editor WebView
   const handleInsert = useCallback(
     (snippet: string, cursorOffset: number) => {
+      // For contentEditable pre: insert text at cursor via Selection API
+      const safe = snippet.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
       editorRef.current?.injectJavaScript(
-        `var ta=document.getElementById('editor');var p=ta.selectionStart;var t=ta.value;ta.value=t.slice(0,p)+'${snippet.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n')}'+t.slice(ta.selectionEnd);var np=p+${cursorOffset};ta.selectionStart=ta.selectionEnd=np;ta.focus();ta.dispatchEvent(new Event('input'));true;`
+        `var el=document.getElementById('editor');el.focus();var sel=window.getSelection();if(sel.rangeCount){var r=sel.getRangeAt(0);r.deleteContents();var t=document.createTextNode('${safe}');r.insertNode(t);var np=r.startOffset+${cursorOffset};r.setStart(t,np);r.collapse(true);sel.removeAllRanges();sel.addRange(r);}el.dispatchEvent(new Event('input',{bubbles:true}));true;`
       );
     },
     [],

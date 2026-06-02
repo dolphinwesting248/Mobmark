@@ -107,12 +107,20 @@ window.addEventListener('scroll', function() {
 </html>`;
 }
 
-/** Build a complete HTML document with a textarea for source editing */
+/** Build a complete HTML document with contentEditable for source editing */
 export function buildEditorHTML(content: string, bgColor: string, textColor: string, accentColor: string, fontSize: number): string {
-  const escaped = content
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  // Wrap heading lines in span.id so scrollIntoView works (same as preview mode)
+  const lines = content.split('\n');
+  const wrapped = lines.map(line => {
+    const match = line.match(/^(#{1,6})\s+(.*)/);
+    if (match) {
+      const text = match[2];
+      const id = text.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
+      return `<span id="${id}">${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`;
+    }
+    return line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }).join('\n');
+
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -120,31 +128,33 @@ export function buildEditorHTML(content: string, bgColor: string, textColor: str
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { height: 100%; overflow: hidden; background: ${bgColor}; }
-textarea {
-  width: 100%; height: 100%; border: none; resize: none; outline: none;
+html, body { height: 100%; background: ${bgColor}; }
+#editor {
+  white-space: pre-wrap; word-break: break-word; outline: none;
   font-family: Menlo, Monaco, monospace; font-size: ${fontSize}px; line-height: 1.5;
   color: ${textColor}; background: ${bgColor}; padding: 16px 20px;
-  caret-color: ${accentColor}; -webkit-text-size-adjust: none;
+  min-height: 100%; caret-color: ${accentColor};
+  -webkit-text-size-adjust: none; -webkit-user-select: text;
 }
+#editor span { display: inline; }
 </style>
 </head>
 <body>
-<textarea id="editor">${escaped}</textarea>
+<pre id="editor" contenteditable="true">${wrapped}</pre>
 <script>
-var ta = document.getElementById('editor');
+var el = document.getElementById('editor');
 var debounce;
-ta.addEventListener('input', function() {
+el.addEventListener('input', function() {
   clearTimeout(debounce);
   debounce = setTimeout(function() {
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'content', text: ta.value}));
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'content', text: el.innerText}));
   }, 250);
 });
 var scrollDebounce;
-ta.addEventListener('scroll', function() {
+window.addEventListener('scroll', function() {
   clearTimeout(scrollDebounce);
   scrollDebounce = setTimeout(function() {
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: ta.scrollTop}));
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: window.scrollY || 0}));
   }, 150);
 }, {passive: true});
 </script>
