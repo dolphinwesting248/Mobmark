@@ -111,7 +111,7 @@ export default function EditorScreen() {
       let body: string;
       if (!text) body = '';
       else { try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; } }
-      setPreviewHTML(buildPreviewHTML(body, css));
+      setPreviewHTML(buildPreviewHTML(body, css, webViewScrollYRef.current));
       setSwitchingMode(false);
     } else {
       // Rebuild editor HTML with latest content before WebView mounts
@@ -159,11 +159,7 @@ export default function EditorScreen() {
 
   // Restore preview scroll
   const handlePreviewLoadEnd = useCallback(() => {
-    if (webViewScrollYRef.current > 0) {
-      previewRef.current?.injectJavaScript(
-        `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${webViewScrollYRef.current});});});true;`
-      );
-    }
+    // Scroll now embedded in buildPreviewHTML — no flash
   }, []);
 
   // Scroll to heading — same approach for both modes via scrollIntoView
@@ -259,7 +255,7 @@ export default function EditorScreen() {
       setHeadings(extractHeadings(prev.content));
       if (isPreview) {
         const body = markdownToHTML(prev.content);
-        setPreviewHTML(buildPreviewHTML(body, css));
+        setPreviewHTML(buildPreviewHTML(body, css, webViewScrollYRef.current));
       } else {
         setEditorHTML(buildEditorHTML(prev.content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       }
@@ -426,7 +422,7 @@ export default function EditorScreen() {
                   setHeadings(extractHeadings(content));
                   if (isPreview) {
                     const body = markdownToHTML(content);
-                    setPreviewHTML(buildPreviewHTML(body, css));
+                    setPreviewHTML(buildPreviewHTML(body, css, webViewScrollYRef.current));
                   } else {
                     setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
                   }

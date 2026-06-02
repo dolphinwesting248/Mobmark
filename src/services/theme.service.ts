@@ -84,7 +84,10 @@ export async function setActiveThemeId(id: string): Promise<void> {
 }
 
 /** Build a complete HTML document with injected CSS for WebView rendering */
-export function buildPreviewHTML(bodyHTML: string, css: string): string {
+export function buildPreviewHTML(bodyHTML: string, css: string, initialScrollY?: number): string {
+  const scrollJS = initialScrollY && initialScrollY > 0
+    ? `<script>window.scrollTo(0,${initialScrollY});</script>`
+    : '';
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -103,6 +106,7 @@ window.addEventListener('scroll', function() {
   }, 150);
 }, {passive: true});
 </script>
+${scrollJS}
 </body>
 </html>`;
 }
