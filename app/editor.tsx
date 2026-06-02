@@ -20,7 +20,7 @@ import { OutlineModal } from '../src/components/OutlineModal';
 import { PromptModal } from '../src/components/PromptModal';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
-import { writeFile } from '../src/services/file.service';
+import { writeFile, readFile } from '../src/services/file.service';
 
 export default function EditorScreen() {
   const { state, actions } = useApp();
@@ -288,8 +288,19 @@ export default function EditorScreen() {
             injectedJavaScriptBeforeContentLoaded={`document.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.href&&/^https?:\\/\\//.test(a.href)){e.preventDefault();window.ReactNativeWebView.postMessage(JSON.stringify({type:'link',url:a.href}));}});true;`}
             onShouldStartLoadWithRequest={(request) => {
               if (request.url.startsWith('about:blank')) return true;
-              if (request.url.startsWith('file://')) return true;
               if (request.url.startsWith('data:')) return true;
+              if (request.url.endsWith('.md') || request.url.includes('.md#')) {
+                const uri = request.url.split('#')[0];
+                readFile(uri).then(content => {
+                  const name = uri.split('/').pop() || 'file.md';
+                  contentRef.current = content;
+                  lastSavedRef.current = content;
+                  actions.updateContent(content);
+                  actions.openFile({ uri, name, content });
+                }).catch(() => {});
+                return false;
+              }
+              if (request.url.startsWith('file://')) return true;
               return request.url.startsWith('http') ? false : true;
             }}
           />

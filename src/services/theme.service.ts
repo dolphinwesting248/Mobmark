@@ -102,29 +102,6 @@ window.addEventListener('scroll', function() {
     window.ReactNativeWebView.postMessage(JSON.stringify({scrollY: window.scrollY || 0}));
   }, 150);
 }, {passive: true});
-var selTimer = null;
-document.addEventListener('selectionchange', function() {
-  if (selTimer) clearTimeout(selTimer);
-  selTimer = setTimeout(function() {
-    var sel = window.getSelection();
-    var text = sel ? sel.toString().trim() : '';
-    if (!text) { window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text:''})); return; }
-    var bodyText = document.body.innerText;
-    var idx = bodyText.indexOf(text);
-    var beforeText = bodyText.substring(0, idx);
-    var lineNum = beforeText.split('\\n').length - 1;
-    var totalLines = bodyText.split('\\n').length;
-    // Capture surrounding context for disambiguation
-    var ctx = 30;
-    var before = idx > ctx ? bodyText.substring(idx - ctx, idx) : bodyText.substring(0, idx);
-    var after = bodyText.substring(idx + text.length, idx + text.length + ctx);
-    window.ReactNativeWebView.postMessage(JSON.stringify({
-      type: 'selection', text: text,
-      lineNum: lineNum, totalLines: totalLines,
-      before: before, after: after
-    }));
-  }, 200);
-});
 </script>
 </body>
 </html>`;
