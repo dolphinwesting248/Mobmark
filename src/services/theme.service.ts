@@ -108,7 +108,21 @@ document.addEventListener('selectionchange', function() {
   selTimer = setTimeout(function() {
     var sel = window.getSelection();
     var text = sel ? sel.toString().trim() : '';
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text: text}));
+    if (!text) { window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text:''})); return; }
+    var r = sel.getRangeAt(0);
+    var before = '', after = '';
+    if (r) {
+      var nr = r.cloneRange();
+      nr.setStart(r.startContainer, Math.max(0, r.startOffset - 30));
+      nr.setEnd(r.startContainer, r.startOffset);
+      before = nr.toString().replace(/\\s+/g,' ').trim();
+      nr.setStart(r.endContainer, r.endOffset);
+      nr.setEnd(r.endContainer, Math.min(r.endContainer.textContent.length, r.endOffset + 30));
+      after = nr.toString().replace(/\\s+/g,' ').trim();
+    }
+    var sh = document.documentElement.scrollHeight || document.body.scrollHeight || 0;
+    var sy = window.scrollY || 0;
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text:text, before:before, after:after, ratio:sh?sy/sh:0}));
   }, 200);
 });
 </script>

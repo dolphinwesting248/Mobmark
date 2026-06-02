@@ -51,6 +51,7 @@ export default function EditorScreen() {
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
   const [previewSelection, setPreviewSelection] = useState('');
+  const pendingJumpRef = useRef<{ text: string; before: string; after: string; ratio: number } | null>(null);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -99,12 +100,22 @@ export default function EditorScreen() {
       setPreviewHTML(buildPreviewHTML(body, css));
       setSwitchingMode(false);
     } else {
-      // Rebuild editor HTML with latest content before WebView mounts
       setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       setHeadings(extractHeadings(contentRef.current));
-      // Restore scroll after mount
+      // Restore scroll, and handle jump-to-selection if pending
       setTimeout(() => {
-        if (editorScrollYRef.current > 0) {
+        const jump = pendingJumpRef.current;
+        if (jump) {
+          pendingJumpRef.current = null;
+          // Pre-position scroll by ratio from preview
+          const escText = jump.text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const escBefore = (jump.before || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const escAfter = (jump.after || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const ratio = jump.ratio || 0;
+          editorRef.current?.injectJavaScript(
+            `(function(){var sh=document.documentElement.scrollHeight||document.body.scrollHeight||1;window.scrollTo(0,${ratio}*sh-100);var q='${escText}';var b='${escBefore}';var a='${escAfter}';var ctx=b+' '+q+' '+a;window.getSelection().removeAllRanges();if(ctx.trim().length>q.length){window.find(ctx);}else{window.find(q);}var s=window.getSelection();if(s.rangeCount){var r=s.getRangeAt(0);r.collapse(true);}setTimeout(function(){document.getElementById('editor').blur();},80);true;})();`
+          );
+        } else if (editorScrollYRef.current > 0) {
           editorRef.current?.injectJavaScript(
             `window.scrollTo(0,${editorScrollYRef.current});true;`
           );
@@ -121,6 +132,9 @@ export default function EditorScreen() {
         setFindStats({ current: data.current || 0, total: data.total || 0 });
       } else if (data.type === 'selection') {
         setPreviewSelection(data.text || '');
+        if (data.text) {
+          pendingJumpRef.current = { text: data.text, before: data.before || '', after: data.after || '', ratio: data.ratio || 0 };
+        }
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
       }
@@ -203,17 +217,9 @@ export default function EditorScreen() {
 
   const handleJumpToSelection = useCallback(() => {
     if (!previewSelection) return;
-    const raw = contentRef.current;
-    const idx = raw.indexOf(previewSelection);
-    if (idx >= 0) {
-      actions.toggleEditMode();
-      setTimeout(() => {
-        editorRef.current?.injectJavaScript(
-          `var el=document.getElementById('editor');var t=el.innerText;var p=t.indexOf('${previewSelection.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}');if(p>=0){var r=document.createRange();var tn=el.childNodes[0];if(tn){r.setStart(tn,p);r.collapse(true);var s=window.getSelection();s.removeAllRanges();s.addRange(r);el.focus();}setTimeout(function(){el.blur();},50);}true;`
-        );
-      }, 300);
-    }
+    // pendingJumpRef already set by handleWebViewMessage
     setPreviewSelection('');
+    actions.toggleEditMode();
   }, [previewSelection, actions]);
 
   const handleBack = useCallback(() => {
