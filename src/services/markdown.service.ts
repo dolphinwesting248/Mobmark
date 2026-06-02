@@ -21,42 +21,33 @@ marked.setOptions({
   breaks: false,
 });
 
-/** Pre-process math before markdown parsing — Hermes-compatible (no lookbehind) */
-function renderMath(md: string): string {
-  const PLACEHOLDER_D = ''; // display math placeholder
-  const PLACEHOLDER_I = ''; // inline math placeholder
-
-  // Step 1: Display math $$...$$ — wrap in div for block HTML recognition
-  const displayBlocks: string[] = [];
-  let result = md.replace(/\$\$([\s\S]*?)\$\$/g, (_, formula) => {
-    try {
-      displayBlocks.push('<div class="katex-block">' + katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false }) + '</div>');
-    } catch { displayBlocks.push(_); }
-    return PLACEHOLDER_D + (displayBlocks.length - 1) + PLACEHOLDER_D;
-  });
-
-  // Step 2: Inline math $...$ — safe since all $$ are now placeholders
-  const inlineBlocks: string[] = [];
-  result = result.replace(/\$([^$\n]+?)\$/g, (_, formula) => {
-    try {
-      inlineBlocks.push(katex.renderToString(formula.trim(), { displayMode: false, throwOnError: false }));
-    } catch { inlineBlocks.push(_); }
-    return PLACEHOLDER_I + (inlineBlocks.length - 1) + PLACEHOLDER_I;
-  });
-
-  // Step 3: Restore placeholders — use regex on the placeholder characters
-  const dRe = new RegExp(PLACEHOLDER_D + '(\\d+)' + PLACEHOLDER_D, 'g');
-  const iRe = new RegExp(PLACEHOLDER_I + '(\\d+)' + PLACEHOLDER_I, 'g');
-  result = result.replace(dRe, (_, i) => displayBlocks[+i]);
-  result = result.replace(iRe, (_, i) => inlineBlocks[+i]);
-
-  return result;
+/** Post-process HTML: replace $...$ and $$...$$ with KaTeX, skipping code blocks */
+function renderMathInHTML(html: string): string {
+  // Split by pre/code blocks to avoid processing math inside code
+  const blocks: string[] = [];
+  const parts = html.split(/(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>)/g);
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 1) { blocks.push(parts[i]); continue; } // code block, leave as-is
+    let text = parts[i];
+    // Display math $$...$$
+    text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, f) => {
+      try { return '<div class="katex-block">' + katex.renderToString(f.trim(), { displayMode: true, throwOnError: false }) + '</div>'; }
+      catch { return _; }
+    });
+    // Inline math $...$
+    text = text.replace(/\$([^$\n]+?)\$/g, (_, f) => {
+      try { return katex.renderToString(f.trim(), { displayMode: false, throwOnError: false }); }
+      catch { return _; }
+    });
+    blocks.push(text);
+  }
+  return blocks.join('');
 }
 
 /** Convert markdown string to HTML body (no wrapper) */
 export function markdownToHTML(md: string): string {
-  const withMath = renderMath(md);
-  return marked.parse(withMath) as string;
+  const html = marked.parse(md) as string;
+  return renderMathInHTML(html);
 }
 
 export interface HeadingItem {
