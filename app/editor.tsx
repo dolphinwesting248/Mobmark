@@ -50,8 +50,6 @@ export default function EditorScreen() {
   const [findQuery, setFindQuery] = useState('');
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
-  const [previewSelection, setPreviewSelection] = useState('');
-  const pendingJumpRef = useRef<{ text: string; lineRatio: number; before: string; after: string } | null>(null);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -100,24 +98,12 @@ export default function EditorScreen() {
       setPreviewHTML(buildPreviewHTML(body, css));
       setSwitchingMode(false);
     } else {
+      // Rebuild editor HTML with latest content before WebView mounts
       setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       setHeadings(extractHeadings(contentRef.current));
-      // Restore scroll, and handle jump-to-selection if pending
+      // Restore scroll after mount
       setTimeout(() => {
-        if (pendingJumpRef.current) {
-          const j = pendingJumpRef.current;
-          pendingJumpRef.current = null;
-          const esc = j.text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          // Line-based positioning: find target line in raw text, scroll there
-          const rawLines = contentRef.current.split('\n');
-          const targetLine = Math.floor(j.lineRatio * rawLines.length);
-          const fontSize = state.preferences.fontSize;
-          const lineH = fontSize * 1.5;
-          const scrollY = Math.max(0, targetLine * lineH - 80);
-          editorRef.current?.injectJavaScript(
-            `window.scrollTo(0,${scrollY});window.getSelection().removeAllRanges();window.find('${esc}');var s=window.getSelection();if(s.rangeCount)s.getRangeAt(0).collapse(true);setTimeout(function(){document.getElementById('editor').blur();},80);true;`
-          );
-        } else if (editorScrollYRef.current > 0) {
+        if (editorScrollYRef.current > 0) {
           editorRef.current?.injectJavaScript(
             `window.scrollTo(0,${editorScrollYRef.current});true;`
           );
@@ -132,16 +118,8 @@ export default function EditorScreen() {
       const data = JSON.parse(event.nativeEvent.data);
       if (data.type === 'find') {
         setFindStats({ current: data.current || 0, total: data.total || 0 });
-      } else if (data.type === 'selection') {
-        setPreviewSelection(data.text || '');
-        if (data.text && data.lineNum !== undefined && data.totalLines) {
-          pendingJumpRef.current = {
-            text: data.text,
-            lineRatio: data.lineNum / data.totalLines,
-            before: data.before || '',
-            after: data.after || '',
-          };
-        }
+      } else if (data.type === 'link' && data.url) {
+        Linking.openURL(data.url).catch(() => {});
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
       }
@@ -222,12 +200,6 @@ export default function EditorScreen() {
     if (findQuery.trim()) doFind(findQuery.trim(), true);
   }, [findQuery, doFind]);
 
-  const handleJumpToSelection = useCallback(() => {
-    if (!pendingJumpRef.current) return;
-    setPreviewSelection('');
-    actions.toggleEditMode();
-  }, [actions]);
-
   const handleBack = useCallback(() => {
     persist();
     router.back();
@@ -301,13 +273,6 @@ export default function EditorScreen() {
       {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
-        {isPreview && previewSelection !== '' && (
-          <TouchableOpacity style={styles.jumpBtn} onPress={handleJumpToSelection}>
-            <Ionicons name="create-outline" size={16} color="#fff" />
-            <Text style={styles.jumpBtnText}>Edit here</Text>
-          </TouchableOpacity>
-        )}
-
         {/* Preview WebView — mounted only in preview mode */}
         {isPreview && (
           <WebView
@@ -320,11 +285,12 @@ export default function EditorScreen() {
             showsVerticalScrollIndicator
             onMessage={handleWebViewMessage}
             onLoadEnd={handlePreviewLoadEnd}
+            injectedJavaScriptBeforeContentLoaded={`document.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.href&&/^https?:\\/\\//.test(a.href)){e.preventDefault();window.ReactNativeWebView.postMessage(JSON.stringify({type:'link',url:a.href}));}});true;`}
             onShouldStartLoadWithRequest={(request) => {
-              if (request.url === 'about:blank') return true;
-              if (request.navigationType !== 'click') return true;
-              if (request.url.startsWith('http')) { Linking.openURL(request.url).catch(() => {}); return false; }
-              return true;
+              if (request.url.startsWith('about:blank')) return true;
+              if (request.url.startsWith('file://')) return true;
+              if (request.url.startsWith('data:')) return true;
+              return request.url.startsWith('http') ? false : true;
             }}
           />
         )}
@@ -425,22 +391,4 @@ const styles = StyleSheet.create({
   },
   findBtn: { padding: 6, marginLeft: 4 },
   findStats: { fontSize: 12, marginRight: 4 },
-  jumpBtn: {
-    position: 'absolute',
-    bottom: 16,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#bc6a3a',
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 20,
-    zIndex: 10,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-  },
-  jumpBtnText: { color: '#fff', fontSize: 14, fontWeight: '600', marginLeft: 8 },
 });
