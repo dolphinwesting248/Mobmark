@@ -4,10 +4,10 @@ import React, { useRef, useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   StyleSheet,
   Linking,
-  Alert,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -46,6 +46,8 @@ export default function EditorScreen() {
   const [outlineVisible, setOutlineVisible] = useState(false);
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
   const [largeFilePrompt, setLargeFilePrompt] = useState(false);
+  const [findVisible, setFindVisible] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -163,6 +165,22 @@ export default function EditorScreen() {
     [],
   );
 
+  // In-document find
+  const doFind = useCallback((query: string) => {
+    const ref = isPreview ? previewRef : editorRef;
+    ref.current?.injectJavaScript(
+      `window.find('${query.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}');true;`
+    );
+  }, [isPreview]);
+
+  const handleFindSubmit = useCallback(() => {
+    if (findQuery.trim()) doFind(findQuery.trim());
+  }, [findQuery, doFind]);
+
+  const handleFindNext = useCallback(() => {
+    if (findQuery.trim()) doFind(findQuery.trim());
+  }, [findQuery, doFind]);
+
   const handleBack = useCallback(() => {
     persist();
     router.back();
@@ -183,6 +201,9 @@ export default function EditorScreen() {
         <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
           {state.currentFile.name}
         </Text>
+        <TouchableOpacity onPress={() => setFindVisible(!findVisible)} style={styles.modeBtn}>
+          <Ionicons name="search-outline" size={22} color={theme.accentColor} />
+        </TouchableOpacity>
         <TouchableOpacity onPress={() => setOutlineVisible(true)} style={styles.modeBtn}>
           <Ionicons name="list-outline" size={24} color={theme.accentColor} />
         </TouchableOpacity>
@@ -195,7 +216,28 @@ export default function EditorScreen() {
         </TouchableOpacity>
       </View>
 
-      {!isPreview && <EditorToolbar onInsert={handleInsert} />}
+      {findVisible && (
+        <View style={[styles.findBar, { borderBottomColor: theme.borderColor }]}>
+          <TextInput
+            style={[styles.findInput, { color: theme.textColor }]}
+            placeholder="Find in document..."
+            placeholderTextColor="#999"
+            value={findQuery}
+            onChangeText={setFindQuery}
+            autoFocus
+            returnKeyType="search"
+            onSubmitEditing={handleFindSubmit}
+          />
+          <TouchableOpacity onPress={handleFindNext} style={styles.findBtn}>
+            <Ionicons name="chevron-down" size={20} color={theme.accentColor} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); }} style={styles.findBtn}>
+            <Ionicons name="close" size={20} color="#999" />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
         {/* Preview WebView — mounted only in preview mode */}
@@ -299,4 +341,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 4,
   },
   stats: { fontSize: 11, paddingVertical: 6, textAlign: 'right' },
+  findBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    backgroundColor: '#f0ede8',
+  },
+  findInput: {
+    flex: 1,
+    fontSize: 15,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  findBtn: { padding: 6, marginLeft: 4 },
 });
