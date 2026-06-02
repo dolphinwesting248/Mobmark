@@ -5,51 +5,66 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Modal,
   StyleSheet,
+  Pressable,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { AnimatedModal } from './AnimatedModal';
 
 interface Props {
   visible: boolean;
   fileName: string;
   isDirectory?: boolean;
   onRename: () => void;
+  onMove: () => void;
   onShare: () => void;
   onDelete: () => void;
   onClose: () => void;
 }
 
-export function FileContextMenu({ visible, fileName, isDirectory, onRename, onShare, onDelete, onClose }: Props) {
+export function FileContextMenu({ visible, fileName, isDirectory, onRename, onMove, onShare, onDelete, onClose }: Props) {
   return (
-    <AnimatedModal visible={visible} onClose={onClose}>
-      <View style={styles.menu}>
-        <Text style={styles.fileName} numberOfLines={1}>
-          {fileName}
-        </Text>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.overlay} onPress={onClose}>
+        <View style={styles.menu}>
+          <Text style={styles.fileName} numberOfLines={1}>
+            {fileName}
+          </Text>
 
-        <TouchableOpacity style={styles.row} onPress={onRename}>
-          <Ionicons name="pencil-outline" size={20} color="#6b625a" style={styles.icon} />
-          <Text style={styles.rowText}>Rename</Text>
-        </TouchableOpacity>
-
-        {!isDirectory && (
-          <TouchableOpacity style={styles.row} onPress={onShare}>
-            <Ionicons name="share-outline" size={20} color="#6b625a" style={styles.icon} />
-            <Text style={styles.rowText}>Share</Text>
+          <TouchableOpacity style={styles.row} onPress={onRename}>
+            <Ionicons name="pencil-outline" size={20} color="#6b625a" style={styles.icon} />
+            <Text style={styles.rowText}>Rename</Text>
           </TouchableOpacity>
-        )}
 
-        <TouchableOpacity style={styles.row} onPress={onDelete}>
-          <Ionicons name="trash-outline" size={20} color="#c0392b" style={styles.icon} />
-          <Text style={[styles.rowText, styles.deleteText]}>Delete</Text>
-        </TouchableOpacity>
-      </View>
-    </AnimatedModal>
+          <TouchableOpacity style={styles.row} onPress={onMove}>
+            <Ionicons name="move-outline" size={20} color="#6b625a" style={styles.icon} />
+            <Text style={styles.rowText}>Move</Text>
+          </TouchableOpacity>
+
+          {!isDirectory && (
+            <TouchableOpacity style={styles.row} onPress={onShare}>
+              <Ionicons name="share-outline" size={20} color="#6b625a" style={styles.icon} />
+              <Text style={styles.rowText}>Share</Text>
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity style={styles.row} onPress={onDelete}>
+            <Ionicons name="trash-outline" size={20} color="#c0392b" style={styles.icon} />
+            <Text style={[styles.rowText, styles.deleteText]}>Delete</Text>
+          </TouchableOpacity>
+        </View>
+      </Pressable>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
   menu: {
     width: 280,
     backgroundColor: '#fcfaf7',
@@ -83,4 +98,10 @@ const styles = StyleSheet.create({
   icon: { marginRight: 14 },
   rowText: { fontSize: 16, color: '#6b625a' },
   deleteText: { color: '#c0392b' },
+  divider: {
+    height: 1,
+    backgroundColor: '#e8e0d5',
+    marginVertical: 2,
+    marginHorizontal: 16,
+  },
 });

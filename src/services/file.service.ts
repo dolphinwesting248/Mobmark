@@ -89,6 +89,41 @@ export async function deleteFile(uri: string): Promise<void> {
   await FileSystem.deleteAsync(uri, { idempotent: true });
 }
 
+/** Move a file or folder to a target directory */
+export async function moveFile(sourceUri: string, targetDir: string): Promise<void> {
+  const name = sourceUri.endsWith('/') ? sourceUri.replace(/\/$/, '').split('/').pop()! : sourceUri.split('/').pop()!;
+  const destUri = `${targetDir}${name}`;
+  const existing = await FileSystem.getInfoAsync(destUri);
+  if (existing.exists) throw new Error('FILE_EXISTS');
+  await FileSystem.moveAsync({ from: sourceUri, to: destUri });
+}
+
+export interface FolderEntry {
+  uri: string;
+  name: string;
+  path: string; // relative path from mobmark root
+}
+
+/** Recursively scan all folders under a directory */
+export async function scanFoldersRecursive(rootDir: string, baseDir: string): Promise<FolderEntry[]> {
+  const results: FolderEntry[] = [];
+  await collectFolders(rootDir, baseDir, results);
+  return results;
+}
+
+async function collectFolders(dirUri: string, baseDir: string, results: FolderEntry[]) {
+  const entries = await FileSystem.readDirectoryAsync(dirUri);
+  for (const name of entries) {
+    const uri = `${dirUri}${name}`;
+    const info = await FileSystem.getInfoAsync(uri);
+    if (info.exists && info.isDirectory) {
+      const relativePath = uri.replace(baseDir, '').replace(/\/$/, '');
+      results.push({ uri, name: relativePath || name, path: relativePath });
+      await collectFolders(`${uri}/`, baseDir, results);
+    }
+  }
+}
+
 /** Rename a file or folder, returns new FileInfo */
 export async function renameFile(uri: string, newName: string, isDirectory?: boolean): Promise<FileInfo> {
   const safeName = isDirectory ? newName : (newName.endsWith('.md') ? newName : `${newName}.md`);
