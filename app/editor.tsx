@@ -56,6 +56,7 @@ export default function EditorScreen() {
   const [tableDimsVisible, setTableDimsVisible] = useState(false);
   const [tableRows, setTableRows] = useState('3');
   const [tableCols, setTableCols] = useState('3');
+  const [tableError, setTableError] = useState<string | null>(null);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -169,13 +170,14 @@ export default function EditorScreen() {
     }
   }, [isPreview]);
 
-  // Insert snippet into editor WebView
+  // Insert formatting with selection wrapping
   const handleInsert = useCallback(
-    (snippet: string, cursorOffset: number) => {
-      // For contentEditable pre: insert text at cursor via Selection API
-      const safe = snippet.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
+    (prefix: string, suffix: string) => {
+      const p = prefix.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
+      const s = suffix.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
+      const cursorPos = prefix.length;
       editorRef.current?.injectJavaScript(
-        `var el=document.getElementById('editor');el.focus();var sel=window.getSelection();if(sel.rangeCount){var r=sel.getRangeAt(0);r.deleteContents();var t=document.createTextNode('${safe}');r.insertNode(t);var np=r.startOffset+${cursorOffset};r.setStart(t,np);r.collapse(true);sel.removeAllRanges();sel.addRange(r);}el.dispatchEvent(new Event('input',{bubbles:true}));true;`
+        `(function(){var el=document.getElementById('editor');el.focus();var sel=window.getSelection();if(!sel.rangeCount)return;var r=sel.getRangeAt(0);var t='${p}';var u='${s}';var nt;if(!r.collapsed){var txt=r.toString();r.deleteContents();nt=document.createTextNode(t+txt+u);r.insertNode(nt);r.setStart(nt,0);r.setEnd(nt,nt.length);sel.removeAllRanges();sel.addRange(r);}else if(u){nt=document.createTextNode(t+u);r.insertNode(nt);var np=${cursorPos};r.setStart(nt,np);r.collapse(true);sel.removeAllRanges();sel.addRange(r);}else{nt=document.createTextNode(t);r.insertNode(nt);r.setStartAfter(nt);r.collapse(true);sel.removeAllRanges();sel.addRange(r);}el.dispatchEvent(new Event('input',{bubbles:true}));})();true;`
       );
     },
     [],
@@ -207,15 +209,19 @@ export default function EditorScreen() {
   }, [findQuery, doFind]);
 
   const handleTableDims = useCallback(() => {
-    const rows = Math.max(1, Math.min(10, parseInt(tableRows, 10) || 3));
-    const cols = Math.max(1, Math.min(8, parseInt(tableCols, 10) || 3));
-    const header = '| ' + '  | '.repeat(cols) + '|\n';
-    const sep = '| --- '.repeat(cols) + '|\n';
-    const row = '| ' + '  | '.repeat(cols) + '|\n';
-    const snippet = '\n' + header + sep + row.repeat(rows - 1);
-    handleInsert(snippet, 3); // cursor in first cell
+    const r = parseInt(tableRows, 10);
+    const c = parseInt(tableCols, 10);
+    if (!r || r < 1 || r > 10) { setTableError('Rows must be 1–10.'); return; }
+    if (!c || c < 1 || c > 8) { setTableError('Columns must be 1–8.'); return; }
+    const header = '|' + '  |'.repeat(c) + '\\n';
+    const sep = '|' + ' --- |'.repeat(c) + '\\n';
+    const row = '|' + '  |'.repeat(c) + '\\n';
+    const snippet = '\\n' + header + sep + row.repeat(Math.max(0, r - 1));
+    editorRef.current?.injectJavaScript(
+      `var el=document.getElementById('editor');el.focus();var sel=window.getSelection();if(sel.rangeCount){var r=sel.getRangeAt(0);r.deleteContents();var t=document.createTextNode('${snippet}');r.insertNode(t);r.setStart(t,3);r.collapse(true);sel.removeAllRanges();sel.addRange(r);el.dispatchEvent(new Event('input',{bubbles:true}));}true;`
+    );
     setTableDimsVisible(false);
-  }, [tableRows, tableCols, handleInsert]);
+  }, [tableRows, tableCols, editorRef]);
 
   const handleBack = useCallback(() => {
     const prev = historyRef.current.pop();
@@ -444,6 +450,14 @@ export default function EditorScreen() {
         title="Large file"
         message={`This file is ${(contentRef.current.length / 1024).toFixed(0)}KB. Editing may be slow.`}
         onClose={() => setLargeFilePrompt(false)}
+      />
+
+      <PromptModal
+        visible={!!tableError}
+        level="error"
+        title="Invalid table size"
+        message={tableError ?? ''}
+        onClose={() => setTableError(null)}
       />
 
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>

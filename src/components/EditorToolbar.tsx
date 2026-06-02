@@ -7,29 +7,30 @@ import { Ionicons } from '@expo/vector-icons';
 interface ToolbarButton {
   icon?: keyof typeof Ionicons.glyphMap;
   textOnly?: string;
-  snippet: string;
-  cursorOffset: number;
+  prefix: string;
+  suffix: string;
 }
 
-const TOOLS: (ToolbarButton & { textOnly?: string })[] = [
-  { textOnly: 'H2', snippet: '## ', cursorOffset: 3 },
-  { textOnly: 'H3', snippet: '### ', cursorOffset: 4 },
-  { textOnly: 'B', snippet: '****', cursorOffset: 2 },
-  { textOnly: 'I', snippet: '__', cursorOffset: 1 },
-  { textOnly: 'S', snippet: '~~~~', cursorOffset: 2 },
-  { icon: 'code-slash-outline', snippet: '``', cursorOffset: 1 },
-  { icon: 'link-outline', snippet: '[]()', cursorOffset: 1 },
-  { icon: 'image-outline', snippet: '![]()', cursorOffset: 1 },
-  { icon: 'chatbubble-ellipses-outline', snippet: '> ', cursorOffset: 2 },
-  { icon: 'list-outline', snippet: '- ', cursorOffset: 2 },
-  { icon: 'list-circle-outline', snippet: '1. ', cursorOffset: 3 },
-  { icon: 'checkbox-outline', snippet: '- [ ] ', cursorOffset: 6 },
-  { icon: 'remove-outline', snippet: '\n---\n', cursorOffset: 5 },
-  { icon: 'grid-outline', snippet: '\n|  |  |\n| --- | --- |\n|  |  |\n', cursorOffset: 4 },
+const TOOLS: ToolbarButton[] = [
+  { textOnly: 'H2', prefix: '## ', suffix: '' },
+  { textOnly: 'H3', prefix: '### ', suffix: '' },
+  { textOnly: 'B', prefix: '**', suffix: '**' },
+  { textOnly: 'I', prefix: '_', suffix: '_' },
+  { textOnly: 'S', prefix: '~~', suffix: '~~' },
+  { icon: 'code-slash-outline', prefix: '`', suffix: '`' },
+  { icon: 'code-working-outline', prefix: '\n```\n', suffix: '\n```\n' }, // code block
+  { icon: 'link-outline', prefix: '[', suffix: ']()' },
+  { icon: 'image-outline', prefix: '![', suffix: ']()' },
+  { icon: 'chatbubble-ellipses-outline', prefix: '> ', suffix: '' },
+  { icon: 'list-outline', prefix: '- ', suffix: '' },
+  { icon: 'list-circle-outline', prefix: '1. ', suffix: '' },
+  { icon: 'checkbox-outline', prefix: '- [ ] ', suffix: '' },
+  { icon: 'remove-outline', prefix: '\n---\n', suffix: '' },
+  { icon: 'grid-outline', prefix: '', suffix: '' }, // table handled separately
 ];
 
 interface Props {
-  onInsert: (snippet: string, cursorOffset: number) => void;
+  onInsert: (prefix: string, suffix: string) => void;
   onTableInsert: () => void;
 }
 
@@ -43,7 +44,7 @@ export function EditorToolbar({ onInsert, onTableInsert }: Props) {
             <TouchableOpacity
               key={i}
               style={styles.button}
-              onPress={() => isTable ? onTableInsert() : onInsert(tool.snippet, tool.cursorOffset)}
+              onPress={() => isTable ? onTableInsert() : onInsert(tool.prefix, tool.suffix)}
             >
               {tool.textOnly ? (
                 <Text style={styles.buttonText}>{tool.textOnly}</Text>
