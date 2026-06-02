@@ -58,6 +58,7 @@ export default function FileListScreen() {
   const [moveTarget, setMoveTarget] = useState<FileInfo | null>(null);
   const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
   const [searchVisible, setSearchVisible] = useState(false);
+  const [recentVisible, setRecentVisible] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
   const fabAnimY = useRef(new Animated.Value(40)).current;
   const fabAnimOpacity = useRef(new Animated.Value(0)).current;
@@ -292,6 +293,9 @@ export default function FileListScreen() {
             </Text>
           </View>
         </ScrollView>
+        <TouchableOpacity onPress={() => setRecentVisible(true)} style={{ marginRight: 14 }}>
+          <Ionicons name="time-outline" size={20} color={colors.muted} />
+        </TouchableOpacity>
         <TouchableOpacity onPress={() => setSearchVisible(true)}>
           <Ionicons name="search-outline" size={20} color={colors.muted} />
         </TouchableOpacity>
@@ -308,28 +312,6 @@ export default function FileListScreen() {
           />
         )}
         ListEmptyComponent={<EmptyState />}
-        ListHeaderComponent={recentFiles.length > 0 ? (
-          <View style={{ paddingTop: 8 }}>
-            <Text style={[styles.sectionHeader, { color: colors.muted }]}>Recent</Text>
-            {recentFiles.slice(0, 5).map((r, i) => (
-              <TouchableOpacity
-                key={r.uri}
-                style={[styles.recentRow, { borderBottomColor: colors.border }]}
-                onPress={() => {
-                  readFile(r.uri).then(content => {
-                    addRecentFile(r.uri, r.name);
-                    actions.openFile({ uri: r.uri, name: r.name, content });
-                    router.push('/editor');
-                  }).catch(() => {});
-                }}
-                onLongPress={() => {/* no context menu for recents */}}
-              >
-                <Ionicons name="time-outline" size={18} color={colors.muted} style={{ marginRight: 12 }} />
-                <Text style={[styles.recentName, { color: colors.heading }]} numberOfLines={1}>{r.name}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        ) : undefined}
         refreshing={refreshing}
         onRefresh={onRefresh}
         contentContainerStyle={files.length === 0 ? { flex: 1 } : undefined}
@@ -364,6 +346,45 @@ export default function FileListScreen() {
             <Text style={[styles.loaderText, { color: colors.text }]}>Loading...</Text>
           </View>
         </View>
+      </Modal>
+
+      {/* Recent files modal */}
+      <Modal visible={recentVisible} transparent animationType="fade" onRequestClose={() => setRecentVisible(false)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setRecentVisible(false)}>
+          <View style={[styles.modalCard, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.modalTitleText, { color: colors.heading }]}>Recent files</Text>
+              <TouchableOpacity onPress={() => setRecentVisible(false)}>
+                <Ionicons name="close" size={22} color={colors.muted} />
+              </TouchableOpacity>
+            </View>
+            {recentFiles.length === 0 ? (
+              <Text style={{ textAlign: 'center', color: colors.muted, paddingVertical: 32, fontSize: 14 }}>No recent files</Text>
+            ) : (
+              <FlatList
+                data={recentFiles.slice(0, 15)}
+                keyExtractor={item => item.uri}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={[styles.recentRow, { borderBottomColor: colors.border }]}
+                    onPress={() => {
+                      setRecentVisible(false);
+                      readFile(item.uri).then(content => {
+                        addRecentFile(item.uri, item.name);
+                        actions.openFile({ uri: item.uri, name: item.name, content });
+                        router.push('/editor');
+                      }).catch(() => {});
+                    }}
+                  >
+                    <Ionicons name="document-text-outline" size={20} color={colors.muted} style={{ marginRight: 12 }} />
+                    <Text style={[styles.recentName, { color: colors.heading }]} numberOfLines={1}>{item.name}</Text>
+                  </TouchableOpacity>
+                )}
+                style={{ maxHeight: 360 }}
+              />
+            )}
+          </View>
+        </TouchableOpacity>
       </Modal>
 
       <SearchModal
@@ -482,4 +503,7 @@ const styles = StyleSheet.create({
   sectionHeader: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, paddingHorizontal: 20, paddingVertical: 8 },
   recentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
   recentName: { fontSize: 15 },
+  modalCard: { width: 320, maxHeight: '65%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  modalTitleText: { fontSize: 17, fontWeight: '600' },
 });
