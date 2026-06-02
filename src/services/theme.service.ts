@@ -32,6 +32,8 @@ export function validateCSS(css: string): { valid: boolean; missingVars: string[
 
 /** Base styles appended to every imported theme for mobile compatibility */
 const FORCED_CSS = `
+/* Base font size — theme can override */
+html{font-size:12px}
 /* Mobile base — code blocks */
 pre{display:block;overflow-x:auto;white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:break-word!important;background-color:var(--code-bg-color,#f5f5f5);color:var(--code-text-color,#333);border:1px solid var(--code-border-color,#ddd);border-radius:6px;padding:12px 16px;}
 pre code,pre tt{border:0!important;background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important;font-family:inherit!important;font-size:inherit!important;color:inherit!important;}
@@ -139,7 +141,7 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<style>html{font-size:12px}${css}</style>
+<style>${css}</style>
 </head>
 <body>
 <div id="write">${bodyHTML}</div>
