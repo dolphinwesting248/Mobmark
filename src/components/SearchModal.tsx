@@ -19,7 +19,7 @@ interface Props {
   onClose: () => void;
 }
 
-const ITEM_HEIGHT = 50;
+const ITEM_HEIGHT = 48;
 
 export function SearchModal({ visible, onNavigate, onClose }: Props) {
   const [query, setQuery] = useState('');
@@ -38,8 +38,7 @@ export function SearchModal({ visible, onNavigate, onClose }: Props) {
       setSearching(true);
       try {
         const root = await ensureMobmarkDir();
-        const items = await searchItems(root, root, query.trim());
-        setResults(items);
+        setResults(await searchItems(root, root, query.trim()));
       } catch {} finally {
         setSearching(false);
       }
@@ -72,15 +71,34 @@ export function SearchModal({ visible, onNavigate, onClose }: Props) {
     </TouchableOpacity>
   ), [handleSelect]);
 
+  const listContent = query.trim() ? (
+    searching ? (
+      <Text style={styles.status}>Searching...</Text>
+    ) : results.length === 0 ? (
+      <Text style={styles.status}>No results</Text>
+    ) : (
+      <FlatList
+        data={results}
+        keyExtractor={item => item.uri}
+        renderItem={renderItem}
+        getItemLayout={getItemLayout}
+        keyboardShouldPersistTaps="handled"
+        removeClippedSubviews
+        windowSize={7}
+        style={styles.list}
+      />
+    )
+  ) : null;
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.panel}>
+      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
+        <View style={styles.card}>
           <View style={styles.header}>
             <Ionicons name="search-outline" size={20} color="#999" style={{ marginRight: 10 }} />
             <TextInput
               style={styles.input}
-              placeholder="Search files and folders..."
+              placeholder="Search..."
               placeholderTextColor="#999"
               value={query}
               onChangeText={setQuery}
@@ -91,24 +109,9 @@ export function SearchModal({ visible, onNavigate, onClose }: Props) {
               <Text style={styles.cancel}>Cancel</Text>
             </TouchableOpacity>
           </View>
-
-          {searching && (
-            <Text style={styles.status}>Searching...</Text>
-          )}
-          {!searching && query.trim() && results.length === 0 && (
-            <Text style={styles.status}>No results</Text>
-          )}
-          {results.length > 0 && (
-            <FlatList
-              data={results}
-              keyExtractor={item => item.uri}
-              renderItem={renderItem}
-              getItemLayout={getItemLayout}
-              keyboardShouldPersistTaps="handled"
-            />
-          )}
+          {listContent}
         </View>
-      </View>
+      </TouchableOpacity>
     </Modal>
   );
 }
@@ -116,17 +119,23 @@ export function SearchModal({ visible, onNavigate, onClose }: Props) {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.25)',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  panel: {
-    flex: 1,
-    marginTop: 60,
+  card: {
+    width: 320,
+    maxHeight: '65%',
     backgroundColor: '#fcfaf7',
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 14,
+    borderRadius: 14,
     borderWidth: 1,
-    borderBottomWidth: 0,
     borderColor: '#ddd5ca',
+    shadowColor: '#493122',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 10,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
@@ -140,15 +149,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     color: '#1c1815',
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   cancel: { fontSize: 16, color: '#bc6a3a', fontWeight: '600' },
-  status: {
-    textAlign: 'center',
-    color: '#999',
-    marginTop: 40,
-    fontSize: 14,
-  },
+  status: { textAlign: 'center', color: '#999', paddingVertical: 32, fontSize: 14 },
+  list: { maxHeight: 320 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

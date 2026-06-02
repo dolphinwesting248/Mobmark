@@ -261,9 +261,6 @@ export default function FileListScreen() {
     );
   }
 
-  const itemCount = files.filter(f => !f.isDirectory).length;
-  const folderCount = files.filter(f => f.isDirectory).length;
-
   return (
     <View style={styles.container}>
       <View style={[styles.dirBar, { paddingTop: insets.top + 8 }]}>
@@ -280,14 +277,9 @@ export default function FileListScreen() {
             </Text>
           </View>
         </ScrollView>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <TouchableOpacity onPress={() => setSearchVisible(true)} style={{ marginRight: 10 }}>
-            <Ionicons name="search-outline" size={20} color="#72695e" />
-          </TouchableOpacity>
-          <Text style={styles.dirPath}>
-            {folderCount > 0 && `${folderCount} folders · `}{itemCount} files
-          </Text>
-        </View>
+        <TouchableOpacity onPress={() => setSearchVisible(true)}>
+          <Ionicons name="search-outline" size={20} color="#72695e" />
+        </TouchableOpacity>
       </View>
 
       <FlatList
