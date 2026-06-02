@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../src/context/AppContext';
+import { useTheme } from '../../src/hooks/useTheme';
 import { FileListItem } from '../../src/components/FileListItem';
 import { FileContextMenu } from '../../src/components/FileContextMenu';
 import { EmptyState } from '../../src/components/EmptyState';
@@ -30,8 +31,19 @@ import { FileInfo, CurrentFile } from '../../src/types';
 
 export default function FileListScreen() {
   const { state, actions } = useApp();
+  const { theme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  const colors = {
+    bg: theme.bgColor,
+    text: theme.textColor,
+    heading: theme.headingColor,
+    accent: theme.accentColor,
+    border: theme.borderColor,
+    muted: theme.mutedColor,
+    surface: theme.bgColor, // lighter surface
+  };
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [currentDir, setCurrentDir] = useState('');
   const mobmarkRootRef = useRef('');
@@ -261,8 +273,8 @@ export default function FileListScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.dirBar, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.container, { backgroundColor: colors.bg }]}>
+      <View style={[styles.dirBar, { paddingTop: insets.top + 8, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         {!isRoot && (
           <TouchableOpacity onPress={goToParent} style={{ marginRight: 8 }}>
             <Ionicons name="chevron-back" size={20} color="#bc6a3a" />
@@ -315,7 +327,7 @@ export default function FileListScreen() {
           <Ionicons name="download-outline" size={22} color="#6b625a" />
         </TouchableOpacity>
       </Animated.View>
-      <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 24 }]} onPress={() => setFabOpen(!fabOpen)}>
+      <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 24, backgroundColor: colors.accent }]} onPress={() => setFabOpen(!fabOpen)}>
         <Ionicons name={fabOpen ? 'close' : 'add'} size={28} color="#fff" />
       </TouchableOpacity>
 

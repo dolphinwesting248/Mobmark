@@ -92,6 +92,7 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <style>${css}
 pre,code{white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:break-word!important;}
+img{max-width:100%!important;height:auto!important;}
 </style>
 </head>
 <body>
