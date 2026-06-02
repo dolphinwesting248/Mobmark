@@ -1,6 +1,6 @@
 // src/themes/default.ts
 // Bump this version whenever DEFAULT_CSS changes to auto-update stored preset
-export const PRESET_VERSION = 0;
+export const PRESET_VERSION = 1;
 
 export const DEFAULT_CSS = `:root {
     --side-bar-bg-color: #f5f2ec;
@@ -33,7 +33,7 @@ export const DEFAULT_CSS = `:root {
 }
 
 html {
-    font-size: 13px;
+    font-size: 12px;
     -webkit-font-smoothing: antialiased;
     background-color: var(--bg-color);
 }

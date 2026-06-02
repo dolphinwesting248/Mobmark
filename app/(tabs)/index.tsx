@@ -277,19 +277,19 @@ export default function FileListScreen() {
       <View style={[styles.dirBar, { paddingTop: insets.top + 8, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         {!isRoot && (
           <TouchableOpacity onPress={goToParent} style={{ marginRight: 8 }}>
-            <Ionicons name="chevron-back" size={20} color="#bc6a3a" />
+            <Ionicons name="chevron-back" size={20} color={colors.accent} />
           </TouchableOpacity>
         )}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Ionicons name="folder-outline" size={18} color="#1c1815" style={{ marginRight: 6 }} />
-            <Text style={styles.dirText}>
+            <Ionicons name="folder-outline" size={18} color={colors.heading} style={{ marginRight: 6 }} />
+            <Text style={[styles.dirText, { color: colors.heading }]}>
               Mobmark{breadcrumb ? ` / ${breadcrumb.replace(/\//g, ' / ')}` : ''}
             </Text>
           </View>
         </ScrollView>
         <TouchableOpacity onPress={() => setSearchVisible(true)}>
-          <Ionicons name="search-outline" size={20} color="#72695e" />
+          <Ionicons name="search-outline" size={20} color={colors.muted} />
         </TouchableOpacity>
       </View>
 
@@ -333,9 +333,9 @@ export default function FileListScreen() {
 
       <Modal visible={loadingFile} transparent animationType="fade">
         <View style={styles.loaderOverlay}>
-          <View style={styles.loaderBox}>
-            <ActivityIndicator size="large" color="#bc6a3a" />
-            <Text style={styles.loaderText}>Loading...</Text>
+          <View style={[styles.loaderBox, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+            <ActivityIndicator size="large" color={colors.accent} />
+            <Text style={[styles.loaderText, { color: colors.text }]}>Loading...</Text>
           </View>
         </View>
       </Modal>

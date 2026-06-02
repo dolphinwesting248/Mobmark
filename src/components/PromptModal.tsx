@@ -6,11 +6,11 @@ import { useTheme } from '../hooks/useTheme';
 
 type Level = 'info' | 'warning' | 'error';
 
-interface Props { visible: boolean; level: Level; title: string; message: string; onClose: () => void; }
+interface Props { visible: boolean; level: Level; title: string; message: string; onClose: () => void; confirmLabel?: string; onConfirm?: () => void; }
 
 const levelColors: Record<Level, string> = { info: '#2c5ec6', warning: '#e36209', error: '#c0392b' };
 
-export function PromptModal({ visible, level, title, message, onClose }: Props) {
+export function PromptModal({ visible, level, title, message, onClose, confirmLabel, onConfirm }: Props) {
   const { theme } = useTheme();
   const scale = useRef(new Animated.Value(0.9)).current;
   const opacity = useRef(new Animated.Value(0)).current;
@@ -23,6 +23,13 @@ export function PromptModal({ visible, level, title, message, onClose }: Props) 
       ]).start();
     }
   }, [visible]);
+
+  const handleConfirm = () => {
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 0, duration: 150, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(scale, { toValue: 0.95, duration: 150, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+    ]).start(() => onConfirm?.());
+  };
 
   const handleClose = () => {
     Animated.parallel([
@@ -41,6 +48,11 @@ export function PromptModal({ visible, level, title, message, onClose }: Props) 
             <TouchableOpacity onPress={handleClose}>
               <Text style={[styles.cancelText, { color: theme.mutedColor }]}>Cancel</Text>
             </TouchableOpacity>
+            {confirmLabel && onConfirm && (
+              <TouchableOpacity onPress={handleConfirm} style={{ marginLeft: 20 }}>
+                <Text style={[styles.confirmText, { color: levelColors[level] }]}>{confirmLabel}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </Animated.View>
       </TouchableOpacity>
@@ -86,4 +98,5 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   cancelText: { fontSize: 16, color: '#999' },
+  confirmText: { fontSize: 16, fontWeight: '700' },
 });
