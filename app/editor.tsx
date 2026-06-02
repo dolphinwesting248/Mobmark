@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Linking,
+  BackHandler,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -221,6 +222,15 @@ export default function EditorScreen() {
       router.back();
     }
   }, [persist, isPreview, css, theme, state.preferences.fontSize, actions]);
+
+  // Hardware back button → same as UI back
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [handleBack]);
 
   useEffect(() => {
     if (!state.currentFile) router.replace('/');
