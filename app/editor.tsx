@@ -50,7 +50,6 @@ export default function EditorScreen() {
   const [findQuery, setFindQuery] = useState('');
   const [findIdx, setFindIdx] = useState(0);
   const [findTotal, setFindTotal] = useState(0);
-  const findIdxRef = useRef(0);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -120,12 +119,7 @@ export default function EditorScreen() {
       if (typeof data.scrollY === 'number') webViewScrollYRef.current = data.scrollY;
       if (data.type === 'findCount') {
         setFindTotal(data.total || 0);
-        // Wrap index around total
-        const idx = findIdxRef.current;
-        if (data.total > 0 && idx >= data.total) {
-          findIdxRef.current = 0;
-          setFindIdx(0);
-        }
+        setFindIdx(data.idx || 0);
       }
     } catch {}
   }, []);
@@ -139,11 +133,7 @@ export default function EditorScreen() {
         editorScrollYRef.current = data.scrollY;
       } else if (data.type === 'findCount') {
         setFindTotal(data.total || 0);
-        const idx = findIdxRef.current;
-        if (data.total > 0 && idx >= data.total) {
-          findIdxRef.current = 0;
-          setFindIdx(0);
-        }
+        setFindIdx(data.idx || 0);
       }
     } catch {}
   }, []);
@@ -184,40 +174,37 @@ export default function EditorScreen() {
     [],
   );
 
-  // In-document find
-  const findJS = useCallback((query: string, backwards?: boolean) => {
+  // In-document find — tracks current match index inside WebView JS
+  const initFind = useCallback((query: string) => {
     const ref = isPreview ? previewRef : editorRef;
     const safe = query.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     ref.current?.injectJavaScript(
-      `(function(){var q='${safe}';var found=window.find(q,false,${backwards ? 'true' : 'false'},true);var el=document.getElementById('write')||document.getElementById('editor')||document.body;var text=el.innerText||el.textContent;var regex=new RegExp(q.replace(/[.*+?^$\{\}()|[\\]\\\\]/g,'\\\\$&'),'gi');var matches=text.match(regex);var total=matches?matches.length:0;window.ReactNativeWebView.postMessage(JSON.stringify({type:'findCount',total:total,found:found}));})();true;`
+      `(function(){window._findIdx=0;window._findQ='${safe}';var el=document.getElementById('write')||document.getElementById('editor')||document.body;var text=el.innerText||el.textContent;var escaped=window._findQ.replace(/[.*+?^$\{\}()|[\\]\\\\]/g,'\\\\$&');var regex=new RegExp(escaped,'gi');var matches=text.match(regex);window._findTotal=matches?matches.length:0;window._findIdx=window._findTotal>0?1:0;if(window._findTotal>0)window.find(window._findQ,false,false,true);window.ReactNativeWebView.postMessage(JSON.stringify({type:'findCount',total:window._findTotal,idx:window._findIdx}));})();true;`
+    );
+  }, [isPreview]);
+
+  const stepFind = useCallback((backwards?: boolean) => {
+    const ref = isPreview ? previewRef : editorRef;
+    ref.current?.injectJavaScript(
+      `(function(){if(!window._findQ||!window._findTotal)return;var found=window.find(window._findQ,false,${backwards ? 'true' : 'false'},true);if(${backwards ? 'true' : 'false'}){window._findIdx=window._findIdx<=1?window._findTotal:window._findIdx-1;}else{window._findIdx=window._findIdx>=window._findTotal?1:window._findIdx+1;}window.ReactNativeWebView.postMessage(JSON.stringify({type:'findCount',total:window._findTotal,idx:window._findIdx}));})();true;`
     );
   }, [isPreview]);
 
   const handleFindSubmit = useCallback(() => {
     const q = findQuery.trim();
     if (!q) return;
-    findIdxRef.current = 0;
-    setFindIdx(0);
-    findJS(q);
-  }, [findQuery, findJS]);
+    initFind(q);
+  }, [findQuery, initFind]);
 
   const handleFindNext = useCallback(() => {
-    const q = findQuery.trim();
-    if (!q) return;
-    const next = findIdxRef.current + 1;
-    findIdxRef.current = next;
-    setFindIdx(next);
-    findJS(q);
-  }, [findQuery, findJS]);
+    if (!findQuery.trim()) return;
+    stepFind(false);
+  }, [findQuery, stepFind]);
 
   const handleFindPrev = useCallback(() => {
-    const q = findQuery.trim();
-    if (!q) return;
-    const prev = Math.max(0, findIdxRef.current - 1);
-    findIdxRef.current = prev;
-    setFindIdx(prev);
-    findJS(q, true);
-  }, [findQuery, findJS]);
+    if (!findQuery.trim()) return;
+    stepFind(true);
+  }, [findQuery, stepFind]);
 
   const handleBack = useCallback(() => {
     persist();
@@ -267,7 +254,7 @@ export default function EditorScreen() {
             onSubmitEditing={handleFindSubmit}
           />
           {findTotal > 0 && (
-            <Text style={styles.findCount}>{findTotal > 0 ? Math.min(findIdxRef.current + 1, findTotal) : 0}/{findTotal}</Text>
+            <Text style={styles.findCount}>{findIdx}/{findTotal}</Text>
           )}
           <TouchableOpacity onPress={handleFindPrev} style={styles.findBtn}>
             <Ionicons name="chevron-up" size={20} color={theme.accentColor} />
@@ -275,7 +262,7 @@ export default function EditorScreen() {
           <TouchableOpacity onPress={handleFindNext} style={styles.findBtn}>
             <Ionicons name="chevron-down" size={20} color={theme.accentColor} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); setFindTotal(0); findIdxRef.current = 0; }} style={styles.findBtn}>
+          <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); setFindTotal(0); setFindIdx(0); }} style={styles.findBtn}>
             <Ionicons name="close" size={20} color="#999" />
           </TouchableOpacity>
         </View>
