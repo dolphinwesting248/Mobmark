@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../src/context/AppContext';
 import { ThemeList } from '../../src/components/ThemeList';
 import { PromptModal } from '../../src/components/PromptModal';
-import { validateCSS, generateThemeId } from '../../src/services/theme.service';
+import { generateThemeId } from '../../src/services/theme.service';
 import { Theme } from '../../src/types';
 
 export default function SettingsScreen() {
@@ -41,18 +41,10 @@ export default function SettingsScreen() {
         encoding: FileSystem.EncodingType.UTF8,
       });
 
-      const { valid, missingVars } = validateCSS(cssContent);
-      if (!valid) {
-        setPrompt({ title: 'Invalid theme CSS', message: `Missing required CSS variables:\n${missingVars.join('\n')}`, level: 'error' });
-        setImporting(false);
-        return;
-      }
-
       const theme: Theme = {
         id: generateThemeId(),
         name: asset.name.replace(/\.css$/i, ''),
         cssContent,
-        fileName: asset.name,
         isPreset: false,
       };
 
