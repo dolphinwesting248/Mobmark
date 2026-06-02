@@ -39,7 +39,9 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
           if (f.uri.startsWith(src + '/')) return false;
           return true;
         });
-        setFolders(filtered);
+        // Prepend root directory so user can move to top level
+        const rootEntry: FolderEntry = { uri: root, name: 'Mobmark', path: '' };
+        setFolders([rootEntry, ...filtered]);
       } catch {} finally {
         setLoading(false);
       }
@@ -65,7 +67,7 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
   }, [onMove]);
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
         <View style={styles.menu}>
           <View style={styles.header}>
