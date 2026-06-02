@@ -30,7 +30,28 @@ export function validateCSS(css: string): { valid: boolean; missingVars: string[
   return { valid: missingVars.length === 0, missingVars };
 }
 
-/** Strip Typora-specific and desktop-only CSS rules */
+/** Base styles appended to every imported theme for mobile compatibility */
+const FORCED_CSS = `
+/* Mobile base — code blocks */
+pre{display:block;overflow-x:auto;white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:break-word!important;background-color:var(--code-bg-color,#f5f5f5);color:var(--code-text-color,#333);border:1px solid var(--code-border-color,#ddd);border-radius:6px;padding:12px 16px;}
+pre code,pre tt{border:0!important;background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important;font-family:inherit!important;font-size:inherit!important;color:inherit!important;}
+/* Syntax highlighting */
+.hljs-keyword,.hljs-selector-tag,.hljs-literal,.cm-keyword,.cm-def,.cm-variable-2,.cm-atom,.cm-builtin{color:var(--code-keyword-color,#d73a49)!important}
+.hljs-string,.hljs-regexp,.hljs-addition,.cm-string,.cm-string-2{color:var(--code-string-color,#032f62)!important}
+.hljs-comment,.hljs-quote,.hljs-deletion,.cm-comment,.cm-meta{color:var(--code-muted-color,#6a737d)!important}
+.hljs-number,.hljs-variable,.hljs-template-variable,.cm-number{color:var(--code-number-color,#005cc5)!important}
+.hljs-built_in,.hljs-title.class_,.cm-tag,.cm-attribute,.cm-property,.cm-qualifier,.cm-link{color:var(--code-symbol-color,#6f42c1)!important}
+.hljs-function .hljs-title,.hljs-title.function_{color:#6f42c1!important}
+.hljs-tag{color:#22863a!important}.hljs-emphasis{font-style:italic!important}.hljs-strong{font-weight:bold!important}
+.hljs-symbol,.hljs-bullet,.hljs-link,.hljs-subst,.hljs-params{color:#e36209!important}
+/* Tables */
+table{display:block!important;overflow-x:auto!important;max-width:100%!important;}
+th,td{word-break:break-word!important;white-space:normal!important;}
+/* Images */
+img{max-width:100%!important;height:auto!important;}
+`;
+
+/** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
 export function filterImportedCSS(css: string): string {
   const typoraSelectors = [
     /@include-when-export[^;]*;/g,       // Typora export directive
@@ -55,7 +76,7 @@ export function filterImportedCSS(css: string): string {
     return true;
   });
 
-  return filtered.join('}');
+  return filtered.join('}') + FORCED_CSS;
 }
 
 /** Convert parsed CSS variables to RN-compatible ThemeVariables */
@@ -118,28 +139,7 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<style>html{font-size:12px}${css}
-/* Force code block container — covers themes that only target .md-fences */
-pre{display:block;overflow-x:auto;white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:break-word!important;background-color:var(--code-bg-color,#f5f5f5);color:var(--code-text-color,#333);border:1px solid var(--code-border-color,#ddd);border-radius:6px;padding:12px 16px;}
-/* Strip inline pill styling from code inside pre */
-pre code,pre tt{border:0!important;background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important;font-family:inherit!important;font-size:inherit!important;color:inherit!important;}
-/* Syntax highlighting — works with hljs/Codemirror classes regardless of theme */
-.hljs-keyword,.hljs-selector-tag,.hljs-literal,.cm-keyword,.cm-def,.cm-variable-2,.cm-atom,.cm-builtin{color:var(--code-keyword-color,#d73a49)!important}
-.hljs-string,.hljs-regexp,.hljs-addition,.cm-string,.cm-string-2{color:var(--code-string-color,#032f62)!important}
-.hljs-comment,.hljs-quote,.hljs-deletion,.cm-comment,.cm-meta{color:var(--code-muted-color,#6a737d)!important}
-.hljs-number,.hljs-variable,.hljs-template-variable,.cm-number{color:var(--code-number-color,#005cc5)!important}
-.hljs-built_in,.hljs-title.class_,.cm-tag,.cm-attribute,.cm-property,.cm-qualifier,.cm-link{color:var(--code-symbol-color,#6f42c1)!important}
-.hljs-function .hljs-title,.hljs-title.function_{color:#6f42c1!important}
-.hljs-tag{color:#22863a!important}
-.hljs-emphasis{font-style:italic!important}
-.hljs-strong{font-weight:bold!important}
-.hljs-symbol,.hljs-bullet,.hljs-link,.hljs-subst,.hljs-params{color:#e36209!important}
-/* Force tables to wrap — prevent stretch */
-table{display:block!important;overflow-x:auto!important;max-width:100%!important;}
-th,td{word-break:break-word!important;white-space:normal!important;}
-/* Force images to fit */
-img{max-width:100%!important;height:auto!important;}
-</style>
+<style>html{font-size:12px}${css}</style>
 </head>
 <body>
 <div id="write">${bodyHTML}</div>
