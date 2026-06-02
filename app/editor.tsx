@@ -48,6 +48,9 @@ export default function EditorScreen() {
   const [largeFilePrompt, setLargeFilePrompt] = useState(false);
   const [findVisible, setFindVisible] = useState(false);
   const [findQuery, setFindQuery] = useState('');
+  const [findIdx, setFindIdx] = useState(0);
+  const [findTotal, setFindTotal] = useState(0);
+  const findIdxRef = useRef(0);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -115,6 +118,15 @@ export default function EditorScreen() {
     try {
       const data = JSON.parse(event.nativeEvent.data);
       if (typeof data.scrollY === 'number') webViewScrollYRef.current = data.scrollY;
+      if (data.type === 'findCount') {
+        setFindTotal(data.total || 0);
+        // Wrap index around total
+        const idx = findIdxRef.current;
+        if (data.total > 0 && idx >= data.total) {
+          findIdxRef.current = 0;
+          setFindIdx(0);
+        }
+      }
     } catch {}
   }, []);
 
@@ -125,6 +137,13 @@ export default function EditorScreen() {
         contentRef.current = data.text;
       } else if (data.type === 'editscroll' && typeof data.scrollY === 'number') {
         editorScrollYRef.current = data.scrollY;
+      } else if (data.type === 'findCount') {
+        setFindTotal(data.total || 0);
+        const idx = findIdxRef.current;
+        if (data.total > 0 && idx >= data.total) {
+          findIdxRef.current = 0;
+          setFindIdx(0);
+        }
       }
     } catch {}
   }, []);
@@ -166,20 +185,39 @@ export default function EditorScreen() {
   );
 
   // In-document find
-  const doFind = useCallback((query: string) => {
+  const findJS = useCallback((query: string, backwards?: boolean) => {
     const ref = isPreview ? previewRef : editorRef;
+    const safe = query.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     ref.current?.injectJavaScript(
-      `window.find('${query.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}');true;`
+      `(function(){var q='${safe}';var found=window.find(q,false,${backwards ? 'true' : 'false'},true);var el=document.getElementById('write')||document.getElementById('editor')||document.body;var text=el.innerText||el.textContent;var regex=new RegExp(q.replace(/[.*+?^$\{\}()|[\\]\\\\]/g,'\\\\$&'),'gi');var matches=text.match(regex);var total=matches?matches.length:0;window.ReactNativeWebView.postMessage(JSON.stringify({type:'findCount',total:total,found:found}));})();true;`
     );
   }, [isPreview]);
 
   const handleFindSubmit = useCallback(() => {
-    if (findQuery.trim()) doFind(findQuery.trim());
-  }, [findQuery, doFind]);
+    const q = findQuery.trim();
+    if (!q) return;
+    findIdxRef.current = 0;
+    setFindIdx(0);
+    findJS(q);
+  }, [findQuery, findJS]);
 
   const handleFindNext = useCallback(() => {
-    if (findQuery.trim()) doFind(findQuery.trim());
-  }, [findQuery, doFind]);
+    const q = findQuery.trim();
+    if (!q) return;
+    const next = findIdxRef.current + 1;
+    findIdxRef.current = next;
+    setFindIdx(next);
+    findJS(q);
+  }, [findQuery, findJS]);
+
+  const handleFindPrev = useCallback(() => {
+    const q = findQuery.trim();
+    if (!q) return;
+    const prev = Math.max(0, findIdxRef.current - 1);
+    findIdxRef.current = prev;
+    setFindIdx(prev);
+    findJS(q, true);
+  }, [findQuery, findJS]);
 
   const handleBack = useCallback(() => {
     persist();
@@ -228,10 +266,16 @@ export default function EditorScreen() {
             returnKeyType="search"
             onSubmitEditing={handleFindSubmit}
           />
+          {findTotal > 0 && (
+            <Text style={styles.findCount}>{findTotal > 0 ? Math.min(findIdxRef.current + 1, findTotal) : 0}/{findTotal}</Text>
+          )}
+          <TouchableOpacity onPress={handleFindPrev} style={styles.findBtn}>
+            <Ionicons name="chevron-up" size={20} color={theme.accentColor} />
+          </TouchableOpacity>
           <TouchableOpacity onPress={handleFindNext} style={styles.findBtn}>
             <Ionicons name="chevron-down" size={20} color={theme.accentColor} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); }} style={styles.findBtn}>
+          <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); setFindTotal(0); findIdxRef.current = 0; }} style={styles.findBtn}>
             <Ionicons name="close" size={20} color="#999" />
           </TouchableOpacity>
         </View>
@@ -356,4 +400,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   findBtn: { padding: 6, marginLeft: 4 },
+  findCount: { fontSize: 12, color: '#999', marginHorizontal: 4, fontVariant: ['tabular-nums'] },
 });
