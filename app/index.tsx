@@ -21,6 +21,7 @@ import { useApp } from '../src/context/AppContext';
 import { FileListItem } from '../src/components/FileListItem';
 import { FileContextMenu } from '../src/components/FileContextMenu';
 import { EmptyState } from '../src/components/EmptyState';
+import { AnimatedModal } from '../src/components/AnimatedModal';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, getShareableUri, ensureMobmarkDir } from '../src/services/file.service';
@@ -317,62 +318,52 @@ export default function FileListScreen() {
       />
 
       {/* New file / rename modal */}
-      <Modal visible={showNewFileInput || !!renameTarget} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{renameTarget ? 'Rename' : 'New file'}</Text>
-            <TextInput style={styles.modalInput} placeholder={renameTarget ? undefined : 'filename.md'} value={newFileName} onChangeText={setNewFileName} autoFocus  onSubmitEditing={renameTarget ? handleRename : handleCreateFile} />
-            <View style={styles.modalButtons}>
-              <TouchableOpacity onPress={() => { setShowNewFileInput(false); setRenameTarget(null); setNewFileName(''); }}>
-                <Text style={styles.modalCancel}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={renameTarget ? handleRename : handleCreateFile}>
-                <Text style={styles.modalOk}>{renameTarget ? 'Rename' : 'Create'}</Text>
-              </TouchableOpacity>
-            </View>
+      <AnimatedModal visible={showNewFileInput || !!renameTarget} onClose={() => { setShowNewFileInput(false); setRenameTarget(null); setNewFileName(''); }}>
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>{renameTarget ? 'Rename' : 'New file'}</Text>
+          <TextInput style={styles.modalInput} placeholder={renameTarget ? undefined : 'filename.md'} value={newFileName} onChangeText={setNewFileName} autoFocus onSubmitEditing={renameTarget ? handleRename : handleCreateFile} />
+          <View style={styles.modalButtons}>
+            <TouchableOpacity onPress={() => { setShowNewFileInput(false); setRenameTarget(null); setNewFileName(''); }}>
+              <Text style={styles.modalCancel}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={renameTarget ? handleRename : handleCreateFile}>
+              <Text style={styles.modalOk}>{renameTarget ? 'Rename' : 'Create'}</Text>
+            </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AnimatedModal>
 
       {/* New folder modal */}
-      <Modal visible={showNewFolderInput} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>New folder</Text>
-            <TextInput style={styles.modalInput} placeholder="folder name" value={newFolderName} onChangeText={setNewFolderName} autoFocus onSubmitEditing={handleCreateFolder} />
-            <View style={styles.modalButtons}>
-              <TouchableOpacity onPress={() => { setShowNewFolderInput(false); setNewFolderName(''); }}>
-                <Text style={styles.modalCancel}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleCreateFolder}>
-                <Text style={styles.modalOk}>Create</Text>
-              </TouchableOpacity>
-            </View>
+      <AnimatedModal visible={showNewFolderInput} onClose={() => { setShowNewFolderInput(false); setNewFolderName(''); }}>
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>New folder</Text>
+          <TextInput style={styles.modalInput} placeholder="folder name" value={newFolderName} onChangeText={setNewFolderName} autoFocus onSubmitEditing={handleCreateFolder} />
+          <View style={styles.modalButtons}>
+            <TouchableOpacity onPress={() => { setShowNewFolderInput(false); setNewFolderName(''); }}>
+              <Text style={styles.modalCancel}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleCreateFolder}>
+              <Text style={styles.modalOk}>Create</Text>
+            </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AnimatedModal>
 
       {/* Delete confirmation modal */}
-      <Modal visible={!!deleteConfirmTarget} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
-              Delete
-            </Text>
-            <Text style={styles.deleteConfirmText}>
-              "{deleteConfirmTarget?.name}" will be permanently deleted.
-            </Text>
-            <View style={styles.modalButtons}>
-              <TouchableOpacity onPress={() => setDeleteConfirmTarget(null)}>
-                <Text style={styles.modalCancel}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleConfirmDelete}>
-                <Text style={styles.modalDelete}>Delete</Text>
-              </TouchableOpacity>
-            </View>
+      <AnimatedModal visible={!!deleteConfirmTarget} onClose={() => setDeleteConfirmTarget(null)}>
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>Delete</Text>
+          <Text style={styles.deleteConfirmText}>"{deleteConfirmTarget?.name}" will be permanently deleted.</Text>
+          <View style={styles.modalButtons}>
+            <TouchableOpacity onPress={() => setDeleteConfirmTarget(null)}>
+              <Text style={styles.modalCancel}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleConfirmDelete}>
+              <Text style={styles.modalDelete}>Delete</Text>
+            </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AnimatedModal>
     </View>
   );
 }

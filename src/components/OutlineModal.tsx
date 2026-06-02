@@ -33,8 +33,8 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
     if (visible) {
       Animated.timing(translateX, {
         toValue: 0,
-        duration: 200,
-        easing: Easing.out(Easing.back(1.2)),
+        duration: 250,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
     }
@@ -58,8 +58,8 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
   const handleClose = () => {
     Animated.timing(translateX, {
       toValue: PANEL_WIDTH,
-      duration: 160,
-      easing: Easing.in(Easing.cubic),
+      duration: 200,
+      easing: Easing.inOut(Easing.cubic),
       useNativeDriver: true,
     }).start(() => onClose());
   };
