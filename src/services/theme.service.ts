@@ -51,6 +51,8 @@ table{display:block!important;overflow-x:auto!important;max-width:100%!important
 th,td{word-break:break-word!important;white-space:normal!important;}
 /* Images */
 img{max-width:100%!important;height:auto!important;}
+/* KaTeX */
+.katex{font-size:1.1em!important}.katex-display{overflow-x:auto;overflow-y:hidden}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
@@ -81,20 +83,26 @@ export function filterImportedCSS(css: string): string {
   return filtered.join('}') + FORCED_CSS;
 }
 
+/** Try multiple CSS variable names, returning first match or fallback */
+function getVar(vars: Record<string, string>, names: string[], fallback: string): string {
+  for (const n of names) if (vars[n]) return vars[n];
+  return fallback;
+}
+
 /** Convert parsed CSS variables to RN-compatible ThemeVariables */
 export function cssToThemeVariables(cssVars: Record<string, string>): ThemeVariables {
   return {
-    bgColor: cssVars['--bg-color'] || '#ffffff',
-    textColor: cssVars['--text-color'] || '#333333',
-    headingColor: cssVars['--heading-color'] || '#000000',
-    accentColor: cssVars['--accent-color'] || '#0066cc',
-    borderColor: cssVars['--border-color'] || '#cccccc',
-    codeBgColor: cssVars['--code-bg-color'] || '#f5f5f5',
-    quoteBgColor: cssVars['--quote-bg-color'] || '#f0f0f0',
-    mutedColor: cssVars['--control-text-color'] || '#999999',
-    fontBody: cssVars['--font-body'] || 'Georgia, serif',
-    fontMono: cssVars['--font-mono'] || 'Menlo, monospace',
-    fontSize: cssVars['--font-size'] || '16px',
+    bgColor: getVar(cssVars, ['--bg-color', '--background-color', '--background'], '#ffffff'),
+    textColor: getVar(cssVars, ['--text-color', '--color', '--fg-color'], '#333333'),
+    headingColor: getVar(cssVars, ['--heading-color', '--h1-color', '--headings-color', '--text-color'], '#000000'),
+    accentColor: getVar(cssVars, ['--accent-color', '--link-color', '--primary-color', '--accent'], '#0066cc'),
+    borderColor: getVar(cssVars, ['--border-color', '--table-border-color', '--border'], '#cccccc'),
+    codeBgColor: getVar(cssVars, ['--code-bg-color', '--code-background'], '#f5f5f5'),
+    quoteBgColor: getVar(cssVars, ['--quote-bg-color', '--blockquote-bg-color', '--blockquote-background'], '#f0f0f0'),
+    mutedColor: getVar(cssVars, ['--control-text-color', '--md-char-color', '--meta-color', '--text-color'], '#999999'),
+    fontBody: getVar(cssVars, ['--font-body', '--font-main', '--font-sans', '--font'], 'Georgia, serif'),
+    fontMono: getVar(cssVars, ['--font-mono', '--code-font', '--font-code'], 'Menlo, monospace'),
+    fontSize: getVar(cssVars, ['--font-size', '--font-size-base', '--base-font-size'], '16px'),
   };
 }
 
@@ -220,17 +228,6 @@ document.addEventListener('selectionchange', function() {
 </script>
 </body>
 </html>`;
-}
-
-/** Extract base font size (px) from CSS — used for editor to match preview */
-export function getBaseFontSize(css: string): number {
-  // Check html{font-size:XXpx} first
-  const htmlMatch = css.match(/html\s*\{[^}]*font-size\s*:\s*(\d+)px/i);
-  if (htmlMatch) return parseInt(htmlMatch[1], 10) || 12;
-  // Check --font-size-base variable
-  const varMatch = css.match(/--font-size-base\s*:\s*(\d+)px/i);
-  if (varMatch) return parseInt(varMatch[1], 10) || 12;
-  return 12;
 }
 
 /** Generate a unique ID for themes */

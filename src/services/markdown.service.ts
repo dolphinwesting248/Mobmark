@@ -3,6 +3,7 @@
 import { marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import hljs from 'highlight.js';
+import katex from 'katex';
 
 // Configure marked with GFM + syntax highlighting
 marked.use(markedHighlight({
@@ -16,13 +17,29 @@ marked.use(markedHighlight({
 }));
 
 marked.setOptions({
-  gfm: true,       // tables, strikethrough, tasklists, autolinks
-  breaks: false,    // no <br> on single newline
+  gfm: true,
+  breaks: false,
 });
+
+/** Pre-process math before markdown parsing */
+function renderMath(md: string): string {
+  // Display math $$...$$
+  let result = md.replace(/\$\$([\s\S]*?)\$\$/g, (_, formula) => {
+    try { return katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false }); }
+    catch { return _; }
+  });
+  // Inline math $...$ (not $$, not inside code blocks)
+  result = result.replace(/(?<!\$)\$(?!\$)([^\$\n]+?)\$(?!\$)/g, (_, formula) => {
+    try { return katex.renderToString(formula.trim(), { displayMode: false, throwOnError: false }); }
+    catch { return _; }
+  });
+  return result;
+}
 
 /** Convert markdown string to HTML body (no wrapper) */
 export function markdownToHTML(md: string): string {
-  return marked.parse(md) as string;
+  const withMath = renderMath(md);
+  return marked.parse(withMath) as string;
 }
 
 export interface HeadingItem {

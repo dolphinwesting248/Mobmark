@@ -238,6 +238,35 @@ export async function getShareableUri(sourceUri: string): Promise<string> {
   return destUri;
 }
 
+interface RecentEntry { uri: string; name: string; time: number; }
+
+let recentCache: RecentEntry[] | null = null;
+
+const RECENT_KEY = 'mobmark_recent';
+
+/** Load recent files from storage */
+export async function loadRecentFiles(): Promise<RecentEntry[]> {
+  if (recentCache) return recentCache;
+  try {
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    const raw = await AsyncStorage.getItem(RECENT_KEY);
+    recentCache = raw ? JSON.parse(raw) : [];
+    return recentCache!;
+  } catch { return []; }
+}
+
+/** Add a file to recent list */
+export async function addRecentFile(uri: string, name: string) {
+  try {
+    const list = await loadRecentFiles();
+    const filtered = list.filter(e => e.uri !== uri);
+    filtered.unshift({ uri, name, time: Date.now() });
+    recentCache = filtered.slice(0, 15);
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(recentCache));
+  } catch {}
+}
+
 async function ensureDir(dirUri: string): Promise<void> {
   const info = await FileSystem.getInfoAsync(dirUri);
   if (!info.exists) {

@@ -25,7 +25,7 @@ import { PromptModal } from '../../src/components/PromptModal';
 import { SearchModal } from '../../src/components/SearchModal';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
-import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir } from '../../src/services/file.service';
+import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir, addRecentFile, loadRecentFiles } from '../../src/services/file.service';
 import { MoveFileModal } from '../../src/components/MoveFileModal';
 import { FileInfo, CurrentFile } from '../../src/types';
 
@@ -63,6 +63,7 @@ export default function FileListScreen() {
   const fabAnimOpacity = useRef(new Animated.Value(0)).current;
   const [loadingFile, setLoadingFile] = useState(false);
   const [initializing, setInitializing] = useState(true);
+  const [recentFiles, setRecentFiles] = useState<Array<{uri:string;name:string;time:number}>>([]);
 
   useEffect(() => {
     Animated.parallel([
@@ -84,6 +85,8 @@ export default function FileListScreen() {
         setCurrentDir(dir);
         const entries = await scanDirectory(dir);
         setFiles(entries);
+        const recents = await loadRecentFiles();
+        setRecentFiles(recents);
       } catch {
         setPrompt({ title: 'Error', message: 'Cannot access file storage.', level: 'error' });
       } finally {
@@ -125,6 +128,7 @@ export default function FileListScreen() {
     setLoadingFile(true);
     try {
       const content = await readFile(file.uri);
+      addRecentFile(file.uri, file.name);
       actions.openFile({ uri: file.uri, name: file.name, content });
       router.push('/editor');
     } catch (err: any) {
@@ -304,6 +308,28 @@ export default function FileListScreen() {
           />
         )}
         ListEmptyComponent={<EmptyState />}
+        ListHeaderComponent={recentFiles.length > 0 ? (
+          <View style={{ paddingTop: 8 }}>
+            <Text style={[styles.sectionHeader, { color: colors.muted }]}>Recent</Text>
+            {recentFiles.slice(0, 5).map((r, i) => (
+              <TouchableOpacity
+                key={r.uri}
+                style={[styles.recentRow, { borderBottomColor: colors.border }]}
+                onPress={() => {
+                  readFile(r.uri).then(content => {
+                    addRecentFile(r.uri, r.name);
+                    actions.openFile({ uri: r.uri, name: r.name, content });
+                    router.push('/editor');
+                  }).catch(() => {});
+                }}
+                onLongPress={() => {/* no context menu for recents */}}
+              >
+                <Ionicons name="time-outline" size={18} color={colors.muted} style={{ marginRight: 12 }} />
+                <Text style={[styles.recentName, { color: colors.heading }]} numberOfLines={1}>{r.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : undefined}
         refreshing={refreshing}
         onRefresh={onRefresh}
         contentContainerStyle={files.length === 0 ? { flex: 1 } : undefined}
@@ -453,4 +479,7 @@ const styles = StyleSheet.create({
   modalOk: { fontSize: 16, color: '#bc6a3a', fontWeight: '600' },
   deleteConfirmText: { fontSize: 15, color: '#6b625a', marginBottom: 20, lineHeight: 22 },
   modalDelete: { fontSize: 16, color: '#c0392b', fontWeight: '600' },
+  sectionHeader: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, paddingHorizontal: 20, paddingVertical: 8 },
+  recentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
+  recentName: { fontSize: 15 },
 });
