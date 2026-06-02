@@ -6,7 +6,6 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ScrollView,
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -14,6 +13,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { ThemeList } from '../src/components/ThemeList';
+import { PromptModal } from '../src/components/PromptModal';
 import { validateCSS, generateThemeId } from '../src/services/theme.service';
 import { Theme } from '../src/types';
 
@@ -21,6 +21,7 @@ export default function SettingsScreen() {
   const { state, actions } = useApp();
   const insets = useSafeAreaInsets();
   const [importing, setImporting] = useState(false);
+  const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
 
   const handleImportCSS = async () => {
     setImporting(true);
@@ -42,10 +43,7 @@ export default function SettingsScreen() {
 
       const { valid, missingVars } = validateCSS(cssContent);
       if (!valid) {
-        Alert.alert(
-          'Invalid theme CSS',
-          `Missing required CSS variables:\n${missingVars.join('\n')}`,
-        );
+        setPrompt({ title: 'Invalid theme CSS', message: `Missing required CSS variables:\n${missingVars.join('\n')}`, level: 'error' });
         setImporting(false);
         return;
       }
@@ -58,15 +56,17 @@ export default function SettingsScreen() {
       };
 
       await actions.addTheme(theme);
-      Alert.alert('Theme imported', `"${theme.name}" added successfully.`);
+      setPrompt({ title: 'Theme imported', message: `"${theme.name}" added successfully.`, level: 'info' });
     } catch {
-      Alert.alert('Error', 'Failed to import CSS file.');
+      setPrompt({ title: 'Error', message: 'Failed to import CSS file.', level: 'error' });
     } finally {
       setImporting(false);
     }
   };
 
   return (
+    <>
+    <PromptModal visible={!!prompt} level={prompt?.level ?? 'info'} title={prompt?.title ?? ''} message={prompt?.message ?? ''} onClose={() => setPrompt(null)} />
     <ScrollView style={styles.container} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}>
       {/* Theme Section */}
       <View style={styles.section}>
@@ -118,6 +118,7 @@ export default function SettingsScreen() {
         <Text style={styles.aboutText}>Mobmark MVP — Typora-style Markdown editor for Android</Text>
       </View>
     </ScrollView>
+    </>
   );
 }
 

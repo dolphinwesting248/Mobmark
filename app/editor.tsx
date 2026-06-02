@@ -10,7 +10,6 @@ import {
   Linking,
   BackHandler,
   Modal,
-  Alert,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,7 +22,7 @@ import { OutlineModal } from '../src/components/OutlineModal';
 import { PromptModal } from '../src/components/PromptModal';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
-import { writeFile, readFile, importFile, ensureMobmarkDir } from '../src/services/file.service';
+import { writeFile, readFile } from '../src/services/file.service';
 import * as DocumentPicker from 'expo-document-picker';
 
 export default function EditorScreen() {
@@ -59,6 +58,7 @@ export default function EditorScreen() {
   const [tableRows, setTableRows] = useState('3');
   const [tableCols, setTableCols] = useState('3');
   const [tableError, setTableError] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
 
   const fileBaseUrl = state.currentFile
@@ -220,14 +220,10 @@ export default function EditorScreen() {
         copyToCacheDirectory: true,
       });
       if (result.canceled || !result.assets?.[0]) return;
-      const asset = result.assets[0];
-      const root = await ensureMobmarkDir();
-      const imagesDir = root + 'images/';
-      const imported = await importFile(asset.uri, imagesDir, asset.name);
-      const relPath = imported.uri.replace(root, '');
-      handleInsert('![', `](${relPath})`);
+      const uri = result.assets[0].uri;
+      handleInsert('![', `](${uri})`);
     } catch {
-      Alert.alert('Error', 'Failed to import image.');
+      setImageError('Failed to select image.');
     }
   }, [handleInsert]);
 
@@ -481,6 +477,14 @@ export default function EditorScreen() {
         title="Invalid table size"
         message={tableError ?? ''}
         onClose={() => setTableError(null)}
+      />
+
+      <PromptModal
+        visible={!!imageError}
+        level="error"
+        title="Error"
+        message={imageError ?? ''}
+        onClose={() => setImageError(null)}
       />
 
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>

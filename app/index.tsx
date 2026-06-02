@@ -8,7 +8,6 @@ import {
   Pressable,
   Text,
   StyleSheet,
-  Alert,
   TextInput,
   Modal,
   ActivityIndicator,
@@ -74,7 +73,7 @@ export default function FileListScreen() {
         const entries = await scanDirectory(dir);
         setFiles(entries);
       } catch {
-        Alert.alert('Error', 'Cannot access file storage.');
+        setPrompt({ title: 'Error', message: 'Cannot access file storage.', level: 'error' });
       } finally {
         setInitializing(false);
       }
@@ -87,7 +86,7 @@ export default function FileListScreen() {
       const entries = await scanDirectory(currentDir);
       setFiles(entries);
     } catch {
-      Alert.alert('Error', 'Cannot read directory.');
+      setPrompt({ title: 'Error', message: 'Cannot read directory.', level: 'error' });
     }
   }, [currentDir]);
 
@@ -118,10 +117,10 @@ export default function FileListScreen() {
       router.push('/editor');
     } catch (err: any) {
       if (err?.message === 'FILE_NOT_FOUND') {
-        Alert.alert('File not found', 'This file has been deleted.');
+        setPrompt({ title: 'File not found', message: 'This file has been deleted.', level: 'warning' });
         loadFiles();
       } else {
-        Alert.alert('Error', 'Unsupported file encoding.');
+        setPrompt({ title: 'Error', message: 'Unsupported file encoding.', level: 'error' });
       }
     } finally {
       setLoadingFile(false);
@@ -172,7 +171,7 @@ export default function FileListScreen() {
       loadFiles();
     } catch (err: any) {
       if (err?.message === 'FILE_EXISTS') setPrompt({ title: 'Error', message: 'A file with this name already exists in the target folder.', level: 'error' });
-      else Alert.alert('Error', 'Failed to move.');
+      else setPrompt({ title: 'Error', message: 'Failed to move.', level: 'error' });
     }
   };
 
@@ -184,7 +183,7 @@ export default function FileListScreen() {
       const shareUri = await getShareableUri(file.uri);
       await Sharing.shareAsync(shareUri, { mimeType: 'text/markdown', dialogTitle: file.name });
     } catch {
-      Alert.alert('Error', 'Failed to share file.');
+      setPrompt({ title: 'Error', message: 'Failed to share file.', level: 'error' });
     }
   };
 
@@ -200,7 +199,7 @@ export default function FileListScreen() {
       }
       if (imported > 0) await loadFiles();
     } catch (e: any) {
-      Alert.alert('Error', `Import failed: ${e?.message || String(e)}`);
+      setPrompt({ title: 'Error', message: `Import failed: ${e?.message || String(e)}`, level: 'error' });
     }
   };
 
