@@ -142,22 +142,12 @@ export default function EditorScreen() {
         `var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){hs[i].scrollIntoView({behavior:'smooth',block:'start'});break;}}true;`
       );
     } else {
-      // Edit mode: find heading in raw text, strip inline markup for matching
-      const lines = contentRef.current.split('\n');
-      let pos = 0;
-      const outlineText = text.replace(/\s+/g, ' ').trim().toLowerCase();
-      for (let i = 0; i < lines.length; i++) {
-        const raw = lines[i].replace(/^#+\s*/, '').trim();
-        // Strip inline markdown to match outline's cleaned text
-        const stripped = raw.replace(/[*_~`]/g, '').replace(/\[|\]|\(.*?\)/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
-        if (stripped === outlineText) {
-          editorRef.current?.injectJavaScript(
-            `var ta=document.getElementById('editor');ta.setSelectionRange(${pos},${pos});ta.blur();true;`
-          );
-          return;
-        }
-        pos += lines[i].length + 1;
-      }
+      // Edit mode: search heading in textarea directly (avoids contentRef debounce lag)
+      const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").toLowerCase();
+      editorRef.current?.injectJavaScript(
+        `var ta=document.getElementById('editor');var lines=ta.value.split('\\n');var pos=0;var target='${escaped}';for(var i=0;i<lines.length;i++){var raw=lines[i].replace(/^#+\\s*/,'').trim();var stripped=raw.replace(/[*_~\`]/g,'').replace(/\\[|\\]|\\(.*?\\)/g,'').replace(/\\s+/g,' ').trim().toLowerCase();if(stripped===target){ta.setSelectionRange(pos,pos);ta.blur();break;}pos+=lines[i].length+1;}true;`
+      );
+      return;
     }
   }, [isPreview, state.preferences.fontSize]);
 
