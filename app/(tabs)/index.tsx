@@ -266,8 +266,8 @@ export default function FileListScreen() {
 
   if (initializing) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.promptText}>Loading...</Text>
+      <View style={[styles.centerContainer, { backgroundColor: colors.bg }]}>
+        <Text style={[styles.promptText, { color: colors.text }]}>Loading...</Text>
       </View>
     );
   }

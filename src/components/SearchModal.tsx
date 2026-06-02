@@ -47,25 +47,25 @@ export function SearchModal({ visible, onNavigate, onClose }: Props) {
   );
 
   const renderItem = useCallback(({ item }: { item: SearchEntry }) => (
-    <TouchableOpacity style={styles.row} onPress={() => handleSelect(item)}>
+    <TouchableOpacity style={[styles.row, { borderBottomColor: theme.borderColor }]} onPress={() => handleSelect(item)}>
       <Ionicons
         name={item.isDirectory ? 'folder-outline' : 'document-text-outline'}
         size={20}
-        color={item.isDirectory ? '#bc6a3a' : '#6b625a'}
+        color={item.isDirectory ? theme.accentColor : theme.mutedColor}
         style={{ marginRight: 12 }}
       />
       <View style={{ flex: 1 }}>
-        <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
-        <Text style={styles.itemPath} numberOfLines={1}>{item.path}</Text>
+        <Text style={[styles.itemName, { color: theme.headingColor }]} numberOfLines={1}>{item.name}</Text>
+        <Text style={[styles.itemPath, { color: theme.mutedColor }]} numberOfLines={1}>{item.path}</Text>
       </View>
     </TouchableOpacity>
-  ), [handleSelect]);
+  ), [handleSelect, theme]);
 
   const listContent = query.trim() ? (
     searching ? (
-      <Text style={styles.status}>Searching...</Text>
+      <Text style={[styles.status, { color: theme.mutedColor }]}>Searching...</Text>
     ) : results.length === 0 ? (
-      <Text style={styles.status}>No results</Text>
+      <Text style={[styles.status, { color: theme.mutedColor }]}>No results</Text>
     ) : (
       <FlatList
         data={results}

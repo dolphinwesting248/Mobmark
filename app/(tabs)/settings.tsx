@@ -11,6 +11,7 @@ import {
 import * as DocumentPicker from 'expo-document-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../src/context/AppContext';
+import { useTheme } from '../../src/hooks/useTheme';
 import { ThemeList } from '../../src/components/ThemeList';
 import { PromptModal } from '../../src/components/PromptModal';
 import { generateThemeId } from '../../src/services/theme.service';
@@ -18,6 +19,7 @@ import { Theme } from '../../src/types';
 
 export default function SettingsScreen() {
   const { state, actions } = useApp();
+  const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const [importing, setImporting] = useState(false);
   const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
@@ -59,10 +61,10 @@ export default function SettingsScreen() {
   return (
     <>
       <PromptModal visible={!!prompt} level={prompt?.level ?? 'info'} title={prompt?.title ?? ''} message={prompt?.message ?? ''} onClose={() => setPrompt(null)} />
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}>
+      <ScrollView style={[styles.container, { backgroundColor: theme.bgColor }]} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}>
         <ThemeList />
         <TouchableOpacity
-          style={styles.importButton}
+          style={[styles.importButton, { backgroundColor: theme.accentColor }]}
           onPress={handleImportCSS}
           disabled={importing}
         >

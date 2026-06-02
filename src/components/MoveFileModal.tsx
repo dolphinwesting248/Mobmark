@@ -11,18 +11,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FolderEntry, scanFoldersRecursive, ensureMobmarkDir } from '../services/file.service';
+import { useTheme } from '../hooks/useTheme';
 
-interface Props {
-  visible: boolean;
-  sourceUri: string;
-  sourceName: string;
-  onMove: (targetDir: string) => void;
-  onClose: () => void;
-}
+interface Props { visible: boolean; sourceUri: string; sourceName: string; onMove: (targetDir: string) => void; onClose: () => void; }
 
 const ITEM_HEIGHT = 46;
 
 export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose }: Props) {
+  const { theme } = useTheme();
   const [folders, setFolders] = useState<FolderEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -60,25 +56,25 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
         style={[styles.folderRow, { paddingLeft: 20 + depth * 20, height: ITEM_HEIGHT }]}
         onPress={() => onMove(item.uri)}
       >
-        <Ionicons name="folder-outline" size={20} color="#bc6a3a" style={{ marginRight: 12 }} />
-        <Text style={styles.folderName} numberOfLines={1}>{item.name}</Text>
+        <Ionicons name="folder-outline" size={20} color={theme.accentColor} style={{ marginRight: 12 }} />
+        <Text style={[styles.folderName, { color: theme.textColor }]} numberOfLines={1}>{item.name}</Text>
       </TouchableOpacity>
     );
-  }, [onMove]);
+  }, [onMove, theme]);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
-        <View style={styles.menu}>
-          <View style={styles.header}>
-            <Text style={styles.title}>Move "{sourceName}"</Text>
+        <View style={[styles.menu, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+          <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
+            <Text style={[styles.title, { color: theme.headingColor }]}>Move "{sourceName}"</Text>
             <TouchableOpacity onPress={onClose}>
-              <Text style={styles.close}>✕</Text>
+              <Text style={[styles.close, { color: theme.mutedColor }]}>✕</Text>
             </TouchableOpacity>
           </View>
 
           {loading ? (
-            <Text style={styles.loading}>Loading...</Text>
+            <Text style={[styles.loading, { color: theme.mutedColor }]}>Loading...</Text>
           ) : (
             <FlatList
               data={folders}
@@ -86,7 +82,7 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
               renderItem={renderItem}
               getItemLayout={getItemLayout}
               style={styles.list}
-              ListEmptyComponent={<Text style={styles.empty}>No folders available</Text>}
+              ListEmptyComponent={<Text style={[styles.empty, { color: theme.mutedColor }]}>No folders available</Text>}
               removeClippedSubviews
               windowSize={7}
             />
