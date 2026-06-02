@@ -1,9 +1,9 @@
 // app/index.tsx
-
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   FlatList,
+  ScrollView,
   TouchableOpacity,
   Pressable,
   Text,
@@ -129,7 +129,10 @@ export default function FileListScreen() {
   const handleContextRename = () => {
     const file = contextMenuTarget;
     setContextMenuTarget(null);
-    if (file) setRenameTarget(file);
+    if (file) {
+      setNewFileName(file.isDirectory ? file.name : file.name.replace(/\.md$/, ''));
+      setRenameTarget(file);
+    }
   };
 
   const handleContextDelete = () => {
@@ -238,17 +241,19 @@ export default function FileListScreen() {
   return (
     <View style={styles.container}>
       <View style={[styles.dirBar, { paddingTop: insets.top + 8 }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-          {!isRoot && (
-            <TouchableOpacity onPress={goToParent} style={{ marginRight: 8 }}>
-              <Ionicons name="chevron-back" size={20} color="#bc6a3a" />
-            </TouchableOpacity>
-          )}
-          <Ionicons name="folder-outline" size={18} color="#1c1815" style={{ marginRight: 6 }} />
-          <Text style={styles.dirText} numberOfLines={1}>
-            Mobmark{breadcrumb ? ` / ${breadcrumb.replace(/\//g, ' / ')}` : ''}
-          </Text>
-        </View>
+        {!isRoot && (
+          <TouchableOpacity onPress={goToParent} style={{ marginRight: 8 }}>
+            <Ionicons name="chevron-back" size={20} color="#bc6a3a" />
+          </TouchableOpacity>
+        )}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Ionicons name="folder-outline" size={18} color="#1c1815" style={{ marginRight: 6 }} />
+            <Text style={styles.dirText}>
+              Mobmark{breadcrumb ? ` / ${breadcrumb.replace(/\//g, ' / ')}` : ''}
+            </Text>
+          </View>
+        </ScrollView>
         <Text style={styles.dirPath}>
           {folderCount > 0 && `${folderCount} folders · `}{itemCount} files
         </Text>
@@ -316,7 +321,7 @@ export default function FileListScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>{renameTarget ? 'Rename' : 'New file'}</Text>
-            <TextInput style={styles.modalInput} placeholder={renameTarget ? renameTarget.name : 'filename.md'} value={newFileName} onChangeText={setNewFileName} autoFocus onSubmitEditing={renameTarget ? handleRename : handleCreateFile} />
+            <TextInput style={styles.modalInput} placeholder={renameTarget ? undefined : 'filename.md'} value={newFileName} onChangeText={setNewFileName} autoFocus  onSubmitEditing={renameTarget ? handleRename : handleCreateFile} />
             <View style={styles.modalButtons}>
               <TouchableOpacity onPress={() => { setShowNewFileInput(false); setRenameTarget(null); setNewFileName(''); }}>
                 <Text style={styles.modalCancel}>Cancel</Text>
@@ -352,7 +357,7 @@ export default function FileListScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>
-              Delete {deleteConfirmTarget?.isDirectory ? 'folder' : 'file'}
+              Delete
             </Text>
             <Text style={styles.deleteConfirmText}>
               "{deleteConfirmTarget?.name}" will be permanently deleted.

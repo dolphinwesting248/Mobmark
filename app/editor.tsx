@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Linking,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,6 +32,7 @@ export default function EditorScreen() {
   const editorRef = useRef<TextInput>(null);
 
   const contentRef = useRef(state.currentFile?.content ?? '');
+  const lastSavedRef = useRef(state.currentFile?.content ?? '');
 
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
@@ -51,10 +53,20 @@ export default function EditorScreen() {
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
     : '';
 
-  // Save: write file + sync context (called on mode switch / back)
+  // Warn on large files
+  useEffect(() => {
+    const len = contentRef.current.length;
+    if (len > 128000) {
+      Alert.alert('Large file', `This file is ${(len / 1024).toFixed(0)}KB. Editing may be slow.`);
+    }
+  }, []);
+
+  // Save: write file + sync context only if content changed (called on mode switch / back)
   const persist = useCallback(() => {
     const text = contentRef.current;
     if (!state.currentFile) return;
+    if (text === lastSavedRef.current) return;
+    lastSavedRef.current = text;
     actions.updateContent(text);
     writeFile(state.currentFile.uri, text).catch(() => {});
   }, [state.currentFile, actions]);
