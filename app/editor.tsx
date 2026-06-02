@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { useTheme } from '../src/hooks/useTheme';
@@ -25,7 +25,6 @@ import { writeFile, readFile } from '../src/services/file.service';
 export default function EditorScreen() {
   const { state, actions } = useApp();
   const router = useRouter();
-  const { openUri } = useLocalSearchParams<{ openUri?: string }>();
   const { theme, css } = useTheme();
   const insets = useSafeAreaInsets();
   const previewRef = useRef<WebView>(null);
@@ -33,6 +32,7 @@ export default function EditorScreen() {
 
   const contentRef = useRef(state.currentFile?.content ?? '');
   const lastSavedRef = useRef(state.currentFile?.content ?? '');
+  const historyRef = useRef<Array<{ uri: string; name: string; content: string }>>([]);
 
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
@@ -63,18 +63,6 @@ export default function EditorScreen() {
       setLargeFilePrompt(true);
     }
   }, []);
-
-  // Open file from route param (relative .md link click)
-  useEffect(() => {
-    if (openUri && !state.currentFile) {
-      readFile(openUri).then(content => {
-        const name = openUri.split('/').pop() || 'file.md';
-        contentRef.current = content;
-        lastSavedRef.current = content;
-        actions.openFile({ uri: openUri, name, content });
-      }).catch(() => router.replace('/'));
-    }
-  }, [openUri]);
 
   // Build initial editor HTML
   useEffect(() => {
@@ -214,13 +202,29 @@ export default function EditorScreen() {
   }, [findQuery, doFind]);
 
   const handleBack = useCallback(() => {
-    persist();
-    router.back();
-  }, [persist]);
+    const prev = historyRef.current.pop();
+    if (prev) {
+      persist();
+      contentRef.current = prev.content;
+      lastSavedRef.current = prev.content;
+      actions.openFile({ uri: prev.uri, name: prev.name, content: prev.content });
+      updateStats(prev.content);
+      setHeadings(extractHeadings(prev.content));
+      if (isPreview) {
+        const body = markdownToHTML(prev.content);
+        setPreviewHTML(buildPreviewHTML(body, css));
+      } else {
+        setEditorHTML(buildEditorHTML(prev.content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+      }
+    } else {
+      persist();
+      router.back();
+    }
+  }, [persist, isPreview, css, theme, state.preferences.fontSize, actions]);
 
   useEffect(() => {
-    if (!state.currentFile && !openUri) router.replace('/');
-  }, [state.currentFile, openUri]);
+    if (!state.currentFile) router.replace('/');
+  }, [state.currentFile]);
 
   if (!state.currentFile) return null;
 
@@ -305,7 +309,28 @@ export default function EditorScreen() {
               if (request.url.endsWith('.md') || request.url.includes('.md#')) {
                 const uri = request.url.split('#')[0];
                 persist();
-                router.push({ pathname: '/editor', params: { openUri: uri } });
+                // Push current file to history
+                if (state.currentFile) {
+                  historyRef.current.push({
+                    uri: state.currentFile.uri,
+                    name: state.currentFile.name,
+                    content: contentRef.current,
+                  });
+                }
+                readFile(uri).then(content => {
+                  const name = uri.split('/').pop() || 'file.md';
+                  contentRef.current = content;
+                  lastSavedRef.current = content;
+                  actions.openFile({ uri, name, content });
+                  updateStats(content);
+                  setHeadings(extractHeadings(content));
+                  if (isPreview) {
+                    const body = markdownToHTML(content);
+                    setPreviewHTML(buildPreviewHTML(body, css));
+                  } else {
+                    setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+                  }
+                }).catch(() => {});
                 return false;
               }
               if (request.url.startsWith('file://')) return true;
