@@ -9,43 +9,50 @@ interface ToolbarButton {
   textOnly?: string;
   prefix: string;
   suffix: string;
+  selectionAware?: boolean; // only highlight when hasSelection
 }
 
 const TOOLS: ToolbarButton[] = [
-  { textOnly: 'H2', prefix: '## ', suffix: '' },
-  { textOnly: 'H3', prefix: '### ', suffix: '' },
-  { textOnly: 'B', prefix: '**', suffix: '**' },
-  { textOnly: 'I', prefix: '_', suffix: '_' },
-  { textOnly: 'S', prefix: '~~', suffix: '~~' },
-  { icon: 'code-slash-outline', prefix: '`', suffix: '`' },
-  { icon: 'code-working-outline', prefix: '\n```\n', suffix: '\n```\n' }, // code block
+  { textOnly: 'H2', prefix: '## ', suffix: '', selectionAware: true },
+  { textOnly: 'H3', prefix: '### ', suffix: '', selectionAware: true },
+  { textOnly: 'B', prefix: '**', suffix: '**', selectionAware: true },
+  { textOnly: 'I', prefix: '_', suffix: '_', selectionAware: true },
+  { textOnly: 'S', prefix: '~~', suffix: '~~', selectionAware: true },
+  { icon: 'code-slash-outline', prefix: '`', suffix: '`', selectionAware: true },
+  { icon: 'code-working-outline', prefix: '\n```\n', suffix: '\n```\n', selectionAware: true },
+  { icon: 'chatbubble-ellipses-outline', prefix: '> ', suffix: '', selectionAware: true },
   { icon: 'link-outline', prefix: '[', suffix: ']()' },
   { icon: 'image-outline', prefix: '![', suffix: ']()' },
-  { icon: 'chatbubble-ellipses-outline', prefix: '> ', suffix: '' },
   { icon: 'list-outline', prefix: '- ', suffix: '' },
   { icon: 'list-circle-outline', prefix: '1. ', suffix: '' },
   { icon: 'checkbox-outline', prefix: '- [ ] ', suffix: '' },
   { icon: 'remove-outline', prefix: '\n---\n', suffix: '' },
-  { icon: 'grid-outline', prefix: '', suffix: '' }, // table handled separately
+  { icon: 'grid-outline', prefix: '', suffix: '' },
 ];
 
 interface Props {
   onInsert: (prefix: string, suffix: string) => void;
   onTableInsert: () => void;
+  onImageInsert: () => void;
   hasSelection: boolean;
 }
 
-export function EditorToolbar({ onInsert, onTableInsert, hasSelection }: Props) {
+export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelection }: Props) {
   return (
     <View style={styles.container}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         {TOOLS.map((tool, i) => {
           const isTable = tool.icon === 'grid-outline';
+          const isImage = tool.icon === 'image-outline';
           return (
             <TouchableOpacity
               key={i}
-              style={[styles.button, hasSelection && styles.buttonActive]}
-              onPress={() => isTable ? onTableInsert() : onInsert(tool.prefix, tool.suffix)}
+              style={[styles.button, hasSelection && tool.selectionAware && styles.buttonActive]}
+              onPress={() => {
+                if (isTable) onTableInsert();
+                else if (isImage) onImageInsert();
+                else onInsert(tool.prefix, tool.suffix);
+              }}
             >
               {tool.textOnly ? (
                 <Text style={styles.buttonText}>{tool.textOnly}</Text>

@@ -10,6 +10,7 @@ import {
   Linking,
   BackHandler,
   Modal,
+  Alert,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,7 +23,8 @@ import { OutlineModal } from '../src/components/OutlineModal';
 import { PromptModal } from '../src/components/PromptModal';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
-import { writeFile, readFile } from '../src/services/file.service';
+import { writeFile, readFile, importFile, ensureMobmarkDir } from '../src/services/file.service';
+import * as DocumentPicker from 'expo-document-picker';
 
 export default function EditorScreen() {
   const { state, actions } = useApp();
@@ -211,6 +213,24 @@ export default function EditorScreen() {
     if (findQuery.trim()) doFind(findQuery.trim(), true);
   }, [findQuery, doFind]);
 
+  const handleImageInsert = useCallback(async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: 'image/*',
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const root = await ensureMobmarkDir();
+      const imagesDir = root + 'images/';
+      const imported = await importFile(asset.uri, imagesDir, asset.name);
+      const relPath = imported.uri.replace(root, '');
+      handleInsert('![', `](${relPath})`);
+    } catch {
+      Alert.alert('Error', 'Failed to import image.');
+    }
+  }, [handleInsert]);
+
   const handleTableDims = useCallback(() => {
     const r = parseInt(tableRows, 10);
     const c = parseInt(tableCols, 10);
@@ -323,7 +343,7 @@ export default function EditorScreen() {
         </View>
       )}
 
-      {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} onTableInsert={() => setTableDimsVisible(true)} hasSelection={hasSelection} />}
+      {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} onTableInsert={() => setTableDimsVisible(true)} onImageInsert={handleImageInsert} hasSelection={hasSelection} />}
 
       {/* Table dimensions modal */}
       <Modal visible={tableDimsVisible} transparent animationType="fade">
