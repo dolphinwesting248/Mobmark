@@ -3,7 +3,6 @@
 import { marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import hljs from 'highlight.js';
-import markedFootnote from 'marked-footnote';
 
 marked.use(markedHighlight({
   langPrefix: 'hljs language-',
@@ -15,7 +14,6 @@ marked.use(markedHighlight({
   },
 }));
 
-marked.use(markedFootnote());
 marked.setOptions({ gfm: true, breaks: false });
 
 // Custom extensions: ==highlight==, ^superscript^, ~subscript~
@@ -67,9 +65,37 @@ const EMOJI: Record<string, string> = {
 
 /** Convert markdown string to HTML body (no wrapper) */
 export function markdownToHTML(md: string): string {
-  // Emoji pre-processing: :smile: → 😄
-  const withEmoji = md.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
-  return marked.parse(withEmoji) as string;
+  // Emoji pre-processing
+  let text = md.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
+
+  // Footnote: extract [^label]: definition lines, then process
+  const footnotes: Record<string, string> = {};
+  text = text.replace(/^\[\^([^\]]+)\]:\s*(.+)$/gm, (_, label, def) => {
+    footnotes[label] = def.trim();
+    return ''; // remove definition from source
+  });
+
+  const html = marked.parse(text) as string;
+
+  // Replace [^label] references with superscript links
+  if (Object.keys(footnotes).length > 0) {
+    let body = html.replace(/\[\^([^\]]+)\]/g, (_, label) => {
+      const id = `fn-${label}`;
+      const def = footnotes[label];
+      if (!def) return _;
+      return `<sup id="fnref-${label}"><a href="#${id}">[${label}]</a></sup>`;
+    });
+
+    // Append footnotes section
+    body += '<div class="footnotes"><hr>';
+    for (const [label, def] of Object.entries(footnotes)) {
+      body += `<p id="fn-${label}"><sup>[${label}]</sup> ${def} <a href="#fnref-${label}">↩</a></p>`;
+    }
+    body += '</div>';
+    return body;
+  }
+
+  return html;
 }
 
 export interface HeadingItem {
