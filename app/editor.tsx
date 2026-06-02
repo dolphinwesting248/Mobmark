@@ -34,17 +34,6 @@ export default function EditorScreen() {
   const contentRef = useRef(state.currentFile?.content ?? '');
   const lastSavedRef = useRef(state.currentFile?.content ?? '');
 
-  // Load file from route param (relative .md link opened)
-  useEffect(() => {
-    if (!openUri || !state.currentFile) return;
-    readFile(openUri).then(content => {
-      const name = openUri.split('/').pop() || 'file.md';
-      contentRef.current = content;
-      lastSavedRef.current = content;
-      actions.openFile({ uri: openUri, name, content });
-    }).catch(() => {});
-  }, [openUri]);
-
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
 
@@ -74,6 +63,18 @@ export default function EditorScreen() {
       setLargeFilePrompt(true);
     }
   }, []);
+
+  // Open file from route param (relative .md link click)
+  useEffect(() => {
+    if (openUri && !state.currentFile) {
+      readFile(openUri).then(content => {
+        const name = openUri.split('/').pop() || 'file.md';
+        contentRef.current = content;
+        lastSavedRef.current = content;
+        actions.openFile({ uri: openUri, name, content });
+      }).catch(() => router.replace('/'));
+    }
+  }, [openUri]);
 
   // Build initial editor HTML
   useEffect(() => {
@@ -218,8 +219,8 @@ export default function EditorScreen() {
   }, [persist]);
 
   useEffect(() => {
-    if (!state.currentFile) router.replace('/');
-  }, [state.currentFile]);
+    if (!state.currentFile && !openUri) router.replace('/');
+  }, [state.currentFile, openUri]);
 
   if (!state.currentFile) return null;
 
