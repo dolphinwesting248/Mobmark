@@ -109,20 +109,13 @@ document.addEventListener('selectionchange', function() {
     var sel = window.getSelection();
     var text = sel ? sel.toString().trim() : '';
     if (!text) { window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text:''})); return; }
-    var r = sel.getRangeAt(0);
-    var before = '', after = '';
-    if (r) {
-      var nr = r.cloneRange();
-      nr.setStart(r.startContainer, Math.max(0, r.startOffset - 30));
-      nr.setEnd(r.startContainer, r.startOffset);
-      before = nr.toString().replace(/\\s+/g,' ').trim();
-      nr.setStart(r.endContainer, r.endOffset);
-      nr.setEnd(r.endContainer, Math.min(r.endContainer.textContent.length, r.endOffset + 30));
-      after = nr.toString().replace(/\\s+/g,' ').trim();
+    var heading = '';
+    var el = sel.anchorNode;
+    while (el) {
+      if (el.nodeName && /^H[1-6]$/.test(el.nodeName)) { heading = el.textContent.trim(); break; }
+      el = el.parentElement;
     }
-    var sh = document.documentElement.scrollHeight || document.body.scrollHeight || 0;
-    var sy = window.scrollY || 0;
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text:text, before:before, after:after, ratio:sh?sy/sh:0}));
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text: text, heading: heading}));
   }, 200);
 });
 </script>

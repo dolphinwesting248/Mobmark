@@ -51,7 +51,7 @@ export default function EditorScreen() {
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
   const [previewSelection, setPreviewSelection] = useState('');
-  const pendingJumpRef = useRef<{ text: string; before: string; after: string; ratio: number } | null>(null);
+  const pendingJumpRef = useRef<{ text: string; heading: string }>({ text: '', heading: '' });
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -105,16 +105,15 @@ export default function EditorScreen() {
       // Restore scroll, and handle jump-to-selection if pending
       setTimeout(() => {
         const jump = pendingJumpRef.current;
-        if (jump) {
-          pendingJumpRef.current = null;
-          const escText = jump.text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          const escRx = jump.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const escBefore = (jump.before || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          const escAfter = (jump.after || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          const ratio = jump.ratio || 0;
-          editorRef.current?.injectJavaScript(
-            `(function(){var q='${escText}';var full=document.body.innerText;var rx=new RegExp('${escRx}','gi');var matches=[],m;while((m=rx.exec(full))!==null)matches.push(m.index);window.getSelection().removeAllRanges();if(matches.length===0){return;}if(matches.length===1){window.find(q);}else{var ctxWords='${escBefore} ${escText} ${escAfter}'.toLowerCase().split(/\\s+/).filter(function(w){return w.length>1;});var best=0,bestScore=-1;var r=Math.max(0,${ratio}*full.length);matches.sort(function(a,b){return Math.abs(a-r)-Math.abs(b-r);});for(var i=0;i<Math.min(matches.length,8);i++){var pos=matches[i];var around=full.substring(Math.max(0,pos-150),Math.min(full.length,pos+q.length+150)).toLowerCase();var score=0;for(var j=0;j<ctxWords.length;j++){if(around.indexOf(ctxWords[j])!==-1)score++;}if(score>bestScore){bestScore=score;best=i;}}var tgt=matches.length<=8?best:matches.indexOf(matches.sort(function(a,b){return Math.abs(a-r)-Math.abs(b-r);})[best]);if(tgt<0)tgt=0;window.scrollTo(0,0);for(var i=0;i<=tgt;i++){window.find(q);}}var s=window.getSelection();if(s.rangeCount){var r=s.getRangeAt(0);r.collapse(true);}setTimeout(function(){document.getElementById('editor').blur();},80);true;})();`
-          );
+        if (jump.text) {
+          const esc = jump.text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const headingEsc = jump.heading.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          pendingJumpRef.current = { text: '', heading: '' };
+          // Strategy: try heading anchor, fall back to plain find
+          const findJS = headingEsc
+            ? `(function(){var h=document.getElementById('editor');var t=h.innerText;var hi=t.indexOf('${headingEsc}');window.scrollTo(0,0);if(hi>=0){var r=document.createRange();var tn=h.childNodes[0];if(tn){r.setStart(tn,Math.max(0,hi));r.collapse(true);var s=window.getSelection();s.removeAllRanges();s.addRange(r);}}var found=window.find('${esc}');if(!found){window.scrollTo(0,0);window.find('${esc}');}var s=window.getSelection();if(s.rangeCount){var r=s.getRangeAt(0);r.collapse(true);}setTimeout(function(){h.blur();},80);})();true;`
+            : `window.getSelection().removeAllRanges();window.scrollTo(0,0);window.find('${esc}');var s=window.getSelection();if(s.rangeCount){var r=s.getRangeAt(0);r.collapse(true);}setTimeout(function(){document.getElementById('editor').blur();},80);true;`;
+          editorRef.current?.injectJavaScript(findJS);
         } else if (editorScrollYRef.current > 0) {
           editorRef.current?.injectJavaScript(
             `window.scrollTo(0,${editorScrollYRef.current});true;`
@@ -131,10 +130,9 @@ export default function EditorScreen() {
       if (data.type === 'find') {
         setFindStats({ current: data.current || 0, total: data.total || 0 });
       } else if (data.type === 'selection') {
-        setPreviewSelection(data.text || '');
-        if (data.text) {
-          pendingJumpRef.current = { text: data.text, before: data.before || '', after: data.after || '', ratio: data.ratio || 0 };
-        }
+        const text = data.text || '';
+        setPreviewSelection(text);
+        if (text) pendingJumpRef.current = { text, heading: data.heading || '' };
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
       }
@@ -216,11 +214,10 @@ export default function EditorScreen() {
   }, [findQuery, doFind]);
 
   const handleJumpToSelection = useCallback(() => {
-    if (!previewSelection) return;
-    // pendingJumpRef already set by handleWebViewMessage
+    if (!pendingJumpRef.current.text) return;
     setPreviewSelection('');
     actions.toggleEditMode();
-  }, [previewSelection, actions]);
+  }, [actions]);
 
   const handleBack = useCallback(() => {
     persist();
