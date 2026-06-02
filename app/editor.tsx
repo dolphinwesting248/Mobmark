@@ -109,9 +109,11 @@ export default function EditorScreen() {
           pendingJumpRef.current = null;
           const escText = jump.text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           const escRx = jump.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const escBefore = (jump.before || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const escAfter = (jump.after || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           const ratio = jump.ratio || 0;
           editorRef.current?.injectJavaScript(
-            `(function(){var q='${escText}';var full=document.body.innerText;var rx=new RegExp('${escRx}','gi');var matches=[],m;while((m=rx.exec(full))!==null)matches.push(m.index);window.getSelection().removeAllRanges();if(matches.length===0){return;}if(matches.length===1){window.scrollTo(0,0);window.find(q);}else{var est=${ratio}*full.length;var best=0,bestD=Infinity;for(var i=0;i<matches.length;i++){var d=Math.abs(matches[i]-est);if(d<bestD){bestD=d;best=i;}}window.scrollTo(0,0);for(var i=0;i<=best;i++){window.find(q);}}var s=window.getSelection();if(s.rangeCount){var r=s.getRangeAt(0);r.collapse(true);}setTimeout(function(){document.getElementById('editor').blur();},80);true;})();`
+            `(function(){var q='${escText}';var full=document.body.innerText;var rx=new RegExp('${escRx}','gi');var matches=[],m;while((m=rx.exec(full))!==null)matches.push(m.index);window.getSelection().removeAllRanges();if(matches.length===0){return;}if(matches.length===1){window.find(q);}else{var ctxWords='${escBefore} ${escText} ${escAfter}'.toLowerCase().split(/\\s+/).filter(function(w){return w.length>1;});var best=0,bestScore=-1;var r=Math.max(0,${ratio}*full.length);matches.sort(function(a,b){return Math.abs(a-r)-Math.abs(b-r);});for(var i=0;i<Math.min(matches.length,8);i++){var pos=matches[i];var around=full.substring(Math.max(0,pos-150),Math.min(full.length,pos+q.length+150)).toLowerCase();var score=0;for(var j=0;j<ctxWords.length;j++){if(around.indexOf(ctxWords[j])!==-1)score++;}if(score>bestScore){bestScore=score;best=i;}}var tgt=matches.length<=8?best:matches.indexOf(matches.sort(function(a,b){return Math.abs(a-r)-Math.abs(b-r);})[best]);if(tgt<0)tgt=0;window.scrollTo(0,0);for(var i=0;i<=tgt;i++){window.find(q);}}var s=window.getSelection();if(s.rangeCount){var r=s.getRangeAt(0);r.collapse(true);}setTimeout(function(){document.getElementById('editor').blur();},80);true;})();`
           );
         } else if (editorScrollYRef.current > 0) {
           editorRef.current?.injectJavaScript(
