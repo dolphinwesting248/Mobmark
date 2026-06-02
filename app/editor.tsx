@@ -18,7 +18,7 @@ import { useTheme } from '../src/hooks/useTheme';
 import { EditorToolbar } from '../src/components/EditorToolbar';
 import { OutlineModal } from '../src/components/OutlineModal';
 import { PromptModal } from '../src/components/PromptModal';
-import { markdownToHTML, extractHeadings, findRawPosition, HeadingItem } from '../src/services/markdown.service';
+import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
 import { writeFile } from '../src/services/file.service';
 
@@ -50,8 +50,8 @@ export default function EditorScreen() {
   const [findQuery, setFindQuery] = useState('');
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
-  const [previewSelection, setPreviewSelection] = useState<{ text: string; before: string; after: string } | null>(null);
-  const pendingJumpRef = useRef<{ text: string; before: string; after: string } | null>(null);
+  const [previewSelection, setPreviewSelection] = useState('');
+  const pendingJumpRef = useRef<{ text: string; ratio: number; before: string; after: string } | null>(null);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -107,12 +107,13 @@ export default function EditorScreen() {
         if (pendingJumpRef.current) {
           const j = pendingJumpRef.current;
           pendingJumpRef.current = null;
-          const pos = findRawPosition(contentRef.current, j.text, j.before, j.after);
-          if (pos >= 0) {
-            editorRef.current?.injectJavaScript(
-              `var el=document.getElementById('editor');var t=el.innerText;var r=document.createRange();var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);var n,cur=0;while(n=walker.nextNode()){if(cur+n.textContent.length>=${pos}){r.setStart(n,${pos}-cur);r.collapse(true);var s=window.getSelection();s.removeAllRanges();s.addRange(r);break;}cur+=n.textContent.length;}setTimeout(function(){el.blur();},80);true;`
-            );
-          }
+          const esc = j.text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const before = j.before.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const after = j.after.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const ratio = j.ratio;
+          editorRef.current?.injectJavaScript(
+            `(function(){var t=document.body.innerText;var target='${esc}';var before='${before}';var after='${after}';var ctx=before+target+after;var p=t.indexOf(ctx);if(p<0)p=t.indexOf(target);window.getSelection().removeAllRanges();var scrollH=Math.max(1,document.body.scrollHeight-window.innerHeight);window.scrollTo(0,${ratio}*scrollH);if(p>=0){window.scrollTo(0,0);for(var i=0;i<500;i++){if(window.find(target)){var s=window.getSelection();if(s.rangeCount&&s.getRangeAt(0).startOffset>=p-5){s.getRangeAt(0).collapse(true);break;}}}else{window.find(target);var s=window.getSelection();if(s.rangeCount)s.getRangeAt(0).collapse(true);}}setTimeout(function(){document.getElementById('editor').blur();},80);})();true;`
+          );
         } else if (editorScrollYRef.current > 0) {
           editorRef.current?.injectJavaScript(
             `window.scrollTo(0,${editorScrollYRef.current});true;`
@@ -129,10 +130,9 @@ export default function EditorScreen() {
       if (data.type === 'find') {
         setFindStats({ current: data.current || 0, total: data.total || 0 });
       } else if (data.type === 'selection') {
-        if (data.text) {
-          setPreviewSelection({ text: data.text, before: data.before || '', after: data.after || '' });
-        } else {
-          setPreviewSelection(null);
+        setPreviewSelection(data.text || '');
+        if (data.text && data.ratio !== undefined) {
+          pendingJumpRef.current = { text: data.text, ratio: data.ratio, before: data.before || '', after: data.after || '' };
         }
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
@@ -215,14 +215,10 @@ export default function EditorScreen() {
   }, [findQuery, doFind]);
 
   const handleJumpToSelection = useCallback(() => {
-    if (!previewSelection) return;
-    const pos = findRawPosition(contentRef.current, previewSelection.text, previewSelection.before, previewSelection.after);
-    if (pos >= 0) {
-      pendingJumpRef.current = { text: previewSelection.text, before: previewSelection.before, after: previewSelection.after };
-    }
-    setPreviewSelection(null);
+    if (!pendingJumpRef.current) return;
+    setPreviewSelection('');
     actions.toggleEditMode();
-  }, [previewSelection, actions]);
+  }, [actions]);
 
   const handleBack = useCallback(() => {
     persist();
@@ -297,7 +293,7 @@ export default function EditorScreen() {
       {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
-        {isPreview && previewSelection && (
+        {isPreview && previewSelection !== '' && (
           <TouchableOpacity style={styles.jumpBtn} onPress={handleJumpToSelection}>
             <Ionicons name="create-outline" size={16} color="#fff" />
             <Text style={styles.jumpBtnText}>Edit here</Text>
