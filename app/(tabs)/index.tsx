@@ -16,17 +16,17 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../src/context/AppContext';
-import { FileListItem } from '../src/components/FileListItem';
-import { FileContextMenu } from '../src/components/FileContextMenu';
-import { EmptyState } from '../src/components/EmptyState';
-import { PromptModal } from '../src/components/PromptModal';
-import { SearchModal } from '../src/components/SearchModal';
+import { useApp } from '../../src/context/AppContext';
+import { FileListItem } from '../../src/components/FileListItem';
+import { FileContextMenu } from '../../src/components/FileContextMenu';
+import { EmptyState } from '../../src/components/EmptyState';
+import { PromptModal } from '../../src/components/PromptModal';
+import { SearchModal } from '../../src/components/SearchModal';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
-import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir } from '../src/services/file.service';
-import { MoveFileModal } from '../src/components/MoveFileModal';
-import { FileInfo, CurrentFile } from '../src/types';
+import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir } from '../../src/services/file.service';
+import { MoveFileModal } from '../../src/components/MoveFileModal';
+import { FileInfo, CurrentFile } from '../../src/types';
 
 export default function FileListScreen() {
   const { state, actions } = useApp();

@@ -20,14 +20,9 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        <Stack.Screen name="index" options={{ title: 'Mobmark' }} />
-        <Stack.Screen name="editor" options={{ title: '' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="editor" />
       </Stack>
     </>
   );

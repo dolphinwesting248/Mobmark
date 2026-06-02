@@ -11,11 +11,11 @@ import {
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../src/context/AppContext';
-import { ThemeList } from '../src/components/ThemeList';
-import { PromptModal } from '../src/components/PromptModal';
-import { validateCSS, generateThemeId } from '../src/services/theme.service';
-import { Theme } from '../src/types';
+import { useApp } from '../../src/context/AppContext';
+import { ThemeList } from '../../src/components/ThemeList';
+import { PromptModal } from '../../src/components/PromptModal';
+import { validateCSS, generateThemeId } from '../../src/services/theme.service';
+import { Theme } from '../../src/types';
 
 export default function SettingsScreen() {
   const { state, actions } = useApp();
