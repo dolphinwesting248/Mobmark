@@ -85,12 +85,24 @@ export async function setActiveThemeId(id: string): Promise<void> {
 
 /** Build a complete HTML document with injected CSS for WebView rendering */
 export function buildPreviewHTML(bodyHTML: string, css: string): string {
+  // Cap html font-size at 13px if theme sets it larger
+  const sizeMatch = css.match(/(?:html|body)\s*\{[^}]*font-size\s*:\s*(\d+)\s*px/g);
+  let sizeCap = '';
+  if (sizeMatch) {
+    const maxPx = Math.min(...sizeMatch.map(m => {
+      const v = m.match(/(\d+)/);
+      return v ? parseInt(v[1], 10) : 99;
+    }));
+    if (maxPx > 13) sizeCap = 'html,body{font-size:13px!important}';
+  }
+
   return `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <style>${css}
+${sizeCap}
 /* Force code block container — covers themes that only target .md-fences */
 pre{display:block;overflow-x:auto;white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:break-word!important;background-color:var(--code-bg-color,#f5f5f5);color:var(--code-text-color,#333);border:1px solid var(--code-border-color,#ddd);border-radius:6px;padding:12px 16px;}
 /* Strip inline pill styling from code inside pre */
@@ -113,7 +125,6 @@ img{max-width:100%!important;height:auto!important;}
 <body>
 <div id="write">${bodyHTML}</div>
 <script>
-(function(){var fs=parseFloat(getComputedStyle(document.documentElement).fontSize);if(fs>13){document.documentElement.style.fontSize='13px';}})();
 var scrollTimer = null;
 window.addEventListener('scroll', function() {
   if (scrollTimer) clearTimeout(scrollTimer);
