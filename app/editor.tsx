@@ -48,8 +48,7 @@ export default function EditorScreen() {
   const [largeFilePrompt, setLargeFilePrompt] = useState(false);
   const [findVisible, setFindVisible] = useState(false);
   const [findQuery, setFindQuery] = useState('');
-  const [findIdx, setFindIdx] = useState(0);
-  const [findTotal, setFindTotal] = useState(0);
+  const [findStats, setFindStats] = useState({ current: 0, total: 0 });
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -113,13 +112,13 @@ export default function EditorScreen() {
   }, [isPreview]);
 
   // Handle WebView messages (content + scroll from both WebViews)
-  const handlePreviewMessage = useCallback((event: WebViewMessageEvent) => {
+  const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (typeof data.scrollY === 'number') webViewScrollYRef.current = data.scrollY;
-      if (data.type === 'findCount') {
-        setFindTotal(data.total || 0);
-        setFindIdx(data.idx || 0);
+      if (data.type === 'find') {
+        setFindStats({ current: data.current || 0, total: data.total || 0 });
+      } else if (typeof data.scrollY === 'number') {
+        webViewScrollYRef.current = data.scrollY;
       }
     } catch {}
   }, []);
@@ -127,13 +126,12 @@ export default function EditorScreen() {
   const handleEditorMessage = useCallback((event: WebViewMessageEvent) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (data.type === 'content' && typeof data.text === 'string') {
+      if (data.type === 'find') {
+        setFindStats({ current: data.current || 0, total: data.total || 0 });
+      } else if (data.type === 'content' && typeof data.text === 'string') {
         contentRef.current = data.text;
       } else if (data.type === 'editscroll' && typeof data.scrollY === 'number') {
         editorScrollYRef.current = data.scrollY;
-      } else if (data.type === 'findCount') {
-        setFindTotal(data.total || 0);
-        setFindIdx(data.idx || 0);
       }
     } catch {}
   }, []);
@@ -174,48 +172,32 @@ export default function EditorScreen() {
     [],
   );
 
-  // In-document find — edit mode uses text search + selection, preview uses window.find
-  const initFind = useCallback((query: string) => {
-    const safe = query.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    if (isPreview) {
-      previewRef.current?.injectJavaScript(
-        `(function(){window._findIdx=0;window._findQ='${safe}';var el=document.getElementById('write')||document.body;var text=el.innerText||el.textContent;var esc=window._findQ.replace(/[.*+?^$\{\}()|[\\]\\\\]/g,'\\\\$&');var regex=new RegExp(esc,'gi');var matches=text.match(regex);window._findTotal=matches?matches.length:0;window._findIdx=window._findTotal>0?1:0;if(window._findTotal>0)window.find(window._findQ,false,false,true);window.ReactNativeWebView.postMessage(JSON.stringify({type:'findCount',total:window._findTotal,idx:window._findIdx}));})();true;`
-      );
-    } else {
-      // Edit mode: manual text search in contentEditable pre
-      editorRef.current?.injectJavaScript(
-        `(function(){window._findIdx=0;window._findQ='${safe}';var el=document.getElementById('editor');if(!el)return;var text=el.innerText||el.textContent;var esc=window._findQ.replace(/[.*+?^$\{\}()|[\\]\\\\]/g,'\\\\$&');var regex=new RegExp(esc,'gi');var match,positions=[];while((match=regex.exec(text))!==null){positions.push(match.index);}if(regex.lastIndex)regex.lastIndex=0;window._findTotal=positions.length;window._positions=positions;if(positions.length>0){window._findIdx=1;var sel=window.getSelection();var r=document.createRange();var node=el.firstChild||el;if(node.nodeType===3){r.setStart(node,positions[0]);r.setEnd(node,positions[0]+window._findQ.length);}else{var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);var currentPos=0;var targetNode=null,targetOffset=0;while(walker.nextNode()){var n=walker.currentNode;var len=n.textContent.length;if(currentPos+len>positions[0]){targetNode=n;targetOffset=positions[0]-currentPos;break;}currentPos+=len;}if(targetNode){r.setStart(targetNode,targetOffset);r.setEnd(targetNode,targetOffset+window._findQ.length);}}sel.removeAllRanges();sel.addRange(r);r.startContainer.parentElement.scrollIntoView({behavior:'smooth',block:'center'});}window.ReactNativeWebView.postMessage(JSON.stringify({type:'findCount',total:window._findTotal,idx:window._findIdx}));})();true;`
-      );
-    }
-  }, [isPreview]);
-
-  const stepFind = useCallback((backwards?: boolean) => {
-    if (isPreview) {
-      previewRef.current?.injectJavaScript(
-        `(function(){if(!window._findQ||!window._findTotal)return;var back=${backwards ? 'true' : 'false'};window.find(window._findQ,false,back,true);if(back){window._findIdx=window._findIdx<=1?window._findTotal:window._findIdx-1;}else{window._findIdx=window._findIdx>=window._findTotal?1:window._findIdx+1;}window.ReactNativeWebView.postMessage(JSON.stringify({type:'findCount',total:window._findTotal,idx:window._findIdx}));})();true;`
-      );
-    } else {
-      editorRef.current?.injectJavaScript(
-        `(function(){if(!window._findQ||!window._findTotal||!window._positions)return;var back=${backwards ? 'true' : 'false'};if(back){window._findIdx=window._findIdx<=1?window._findTotal:window._findIdx-1;}else{window._findIdx=window._findIdx>=window._findTotal?1:window._findIdx+1;}var pos=window._positions[window._findIdx-1];var sel=window.getSelection();var r=document.createRange();var el=document.getElementById('editor');var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);var currentPos=0;var targetNode=null,targetOffset=0;while(walker.nextNode()){var n=walker.currentNode;var len=n.textContent.length;if(currentPos+len>pos){targetNode=n;targetOffset=pos-currentPos;break;}currentPos+=len;}if(targetNode){r.setStart(targetNode,targetOffset);r.setEnd(targetNode,targetOffset+window._findQ.length);sel.removeAllRanges();sel.addRange(r);r.startContainer.parentElement.scrollIntoView({behavior:'smooth',block:'center'});}window.ReactNativeWebView.postMessage(JSON.stringify({type:'findCount',total:window._findTotal,idx:window._findIdx}));})();true;`
-      );
-    }
+  // In-document find with match counter
+  const doFind = useCallback((query: string, backwards?: boolean, reset?: boolean) => {
+    const ref = isPreview ? previewRef : editorRef;
+    const q = query;
+    // Escape for JS string injection
+    const esc = query.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    // Escape regex special chars for the JS regex
+    const rx = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const step = backwards ? -1 : 1;
+    const initIdx = reset ? 0 : `(window.__findIdx||0)+${step}`;
+    ref.current?.injectJavaScript(
+      `(function(){var t=document.body.innerText;var m=t.match(new RegExp('${rx}','gi'));window.__findTotal=m?m.length:0;window.getSelection().removeAllRanges();window.__findIdx=${initIdx};var found=false;for(var i=0;i<window.__findTotal;i++){found=window.find('${esc}',0,${backwards ? 1 : 0});if(found){if(i+1>=Math.max(1,window.__findIdx))break;}}if(!found)window.__findIdx=0;window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:window.__findIdx,total:window.__findTotal}));})();true;`
+    );
   }, [isPreview]);
 
   const handleFindSubmit = useCallback(() => {
-    const q = findQuery.trim();
-    if (!q) return;
-    initFind(q);
-  }, [findQuery, initFind]);
+    if (findQuery.trim()) doFind(findQuery.trim(), false, true);
+  }, [findQuery, doFind]);
 
   const handleFindNext = useCallback(() => {
-    if (!findQuery.trim()) return;
-    stepFind(false);
-  }, [findQuery, stepFind]);
+    if (findQuery.trim()) doFind(findQuery.trim());
+  }, [findQuery, doFind]);
 
   const handleFindPrev = useCallback(() => {
-    if (!findQuery.trim()) return;
-    stepFind(true);
-  }, [findQuery, stepFind]);
+    if (findQuery.trim()) doFind(findQuery.trim(), true);
+  }, [findQuery, doFind]);
 
   const handleBack = useCallback(() => {
     persist();
@@ -264,8 +246,10 @@ export default function EditorScreen() {
             returnKeyType="search"
             onSubmitEditing={handleFindSubmit}
           />
-          {findTotal > 0 && (
-            <Text style={styles.findCount}>{findIdx}/{findTotal}</Text>
+          {findQuery.trim() !== '' && (
+            <Text style={[styles.findStats, { color: theme.mutedColor }]}>
+              {findStats.current}/{findStats.total}
+            </Text>
           )}
           <TouchableOpacity onPress={handleFindPrev} style={styles.findBtn}>
             <Ionicons name="chevron-up" size={20} color={theme.accentColor} />
@@ -273,7 +257,7 @@ export default function EditorScreen() {
           <TouchableOpacity onPress={handleFindNext} style={styles.findBtn}>
             <Ionicons name="chevron-down" size={20} color={theme.accentColor} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); setFindTotal(0); setFindIdx(0); }} style={styles.findBtn}>
+          <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); }} style={styles.findBtn}>
             <Ionicons name="close" size={20} color="#999" />
           </TouchableOpacity>
         </View>
@@ -292,7 +276,7 @@ export default function EditorScreen() {
             allowFileAccess
             scrollEnabled
             showsVerticalScrollIndicator
-            onMessage={handlePreviewMessage}
+            onMessage={handleWebViewMessage}
             onLoadEnd={handlePreviewLoadEnd}
             onShouldStartLoadWithRequest={(request) => {
               if (request.url === 'about:blank') return true;
@@ -398,5 +382,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   findBtn: { padding: 6, marginLeft: 4 },
-  findCount: { fontSize: 12, color: '#999', marginHorizontal: 4, fontVariant: ['tabular-nums'] },
+  findStats: { fontSize: 12, marginRight: 4 },
 });
