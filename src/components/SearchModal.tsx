@@ -1,27 +1,17 @@
 // src/components/SearchModal.tsx
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Modal,
-  StyleSheet,
-  FlatList,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Modal, StyleSheet, FlatList } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SearchEntry, searchItems, ensureMobmarkDir } from '../services/file.service';
+import { useTheme } from '../hooks/useTheme';
 
-interface Props {
-  visible: boolean;
-  onNavigate: (dirUri: string) => void;
-  onClose: () => void;
-}
+interface Props { visible: boolean; onNavigate: (dirUri: string) => void; onClose: () => void; }
 
 const ITEM_HEIGHT = 48;
 
 export function SearchModal({ visible, onNavigate, onClose }: Props) {
+  const { theme } = useTheme();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchEntry[]>([]);
   const [searching, setSearching] = useState(false);
@@ -93,20 +83,20 @@ export function SearchModal({ visible, onNavigate, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
-        <View style={styles.card}>
-          <View style={styles.header}>
-            <Ionicons name="search-outline" size={20} color="#999" style={{ marginRight: 10 }} />
+        <View style={[styles.card, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+          <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
+            <Ionicons name="search-outline" size={20} color={theme.mutedColor} style={{ marginRight: 10 }} />
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: theme.headingColor }]}
               placeholder="Search..."
-              placeholderTextColor="#999"
+              placeholderTextColor={theme.mutedColor}
               value={query}
               onChangeText={setQuery}
               autoFocus
               returnKeyType="search"
             />
             <TouchableOpacity onPress={onClose} style={{ paddingLeft: 8 }}>
-              <Text style={styles.cancel}>Cancel</Text>
+              <Text style={[styles.cancel, { color: theme.accentColor }]}>Cancel</Text>
             </TouchableOpacity>
           </View>
           {listContent}

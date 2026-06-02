@@ -1,15 +1,11 @@
 // src/components/FileListItem.tsx
 
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FileInfo } from '../types';
 import { formatFileSize, formatRelativeTime } from '../services/file.service';
+import { useTheme } from '../hooks/useTheme';
 
 interface Props {
   file: FileInfo;
@@ -18,9 +14,11 @@ interface Props {
 }
 
 export function FileListItem({ file, onPress, onLongPress }: Props) {
+  const { theme } = useTheme();
+
   return (
     <TouchableOpacity
-      style={styles.container}
+      style={[styles.container, { borderBottomColor: theme.borderColor }]}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={500}
@@ -28,17 +26,17 @@ export function FileListItem({ file, onPress, onLongPress }: Props) {
       <Ionicons
         name={file.isDirectory ? 'folder-outline' : 'document-text-outline'}
         size={24}
-        color={file.isDirectory ? '#bc6a3a' : '#6b625a'}
+        color={file.isDirectory ? theme.accentColor : theme.mutedColor}
         style={styles.icon}
       />
       <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={[styles.name, { color: theme.headingColor }]} numberOfLines={1}>
           {file.name}
         </Text>
         {file.isDirectory ? (
-          <Text style={styles.meta}>Folder</Text>
+          <Text style={[styles.meta, { color: theme.mutedColor }]}>Folder</Text>
         ) : (
-          <Text style={styles.meta}>
+          <Text style={[styles.meta, { color: theme.mutedColor }]}>
             {formatRelativeTime(file.lastModified)} · {formatFileSize(file.size)}
           </Text>
         )}
@@ -54,10 +52,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#e0e0e0',
   },
   icon: { marginRight: 14 },
   info: { flex: 1 },
-  name: { fontSize: 16, color: '#1c1815', marginBottom: 3 },
-  meta: { fontSize: 12, color: '#999' },
+  name: { fontSize: 16, marginBottom: 3 },
+  meta: { fontSize: 12 },
 });
