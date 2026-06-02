@@ -108,14 +108,26 @@ document.addEventListener('selectionchange', function() {
   selTimer = setTimeout(function() {
     var sel = window.getSelection();
     var text = sel ? sel.toString().trim() : '';
-    if (!text) { window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text:''})); return; }
-    var heading = '';
-    var el = sel.anchorNode;
-    while (el) {
-      if (el.nodeName && /^H[1-6]$/.test(el.nodeName)) { heading = el.textContent.trim(); break; }
-      el = el.parentElement;
+    var ctxBefore = '', ctxAfter = '';
+    if (text && sel.rangeCount) {
+      var r = sel.getRangeAt(0);
+      // Clone range and expand for context
+      var ctxR = r.cloneRange();
+      ctxR.setStart(document.body, Math.max(0, r.startContainer.parentElement ? 0 : 0));
+      try { ctxR.setStart(r.startContainer, Math.max(0, r.startOffset - 30)); } catch(e) {}
+      var bodyText = document.body.innerText || '';
+      var selStart = bodyText.indexOf(text);
+      if (selStart >= 0) {
+        ctxBefore = bodyText.slice(Math.max(0, selStart - 30), selStart);
+        ctxAfter = bodyText.slice(selStart + text.length, selStart + text.length + 30);
+      }
     }
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text: text, heading: heading}));
+    window.ReactNativeWebView.postMessage(JSON.stringify({
+      type: 'selection',
+      text: text,
+      before: ctxBefore,
+      after: ctxAfter
+    }));
   }, 200);
 });
 </script>
