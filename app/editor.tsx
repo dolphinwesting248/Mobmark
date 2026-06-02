@@ -73,8 +73,14 @@ export default function EditorScreen() {
     }
   }, []);
 
-  // Build initial editor HTML
+  // Defer editor HTML build — unblocks initial render / preview WebView
   useEffect(() => {
+    if (contentRef.current.length > 50000) {
+      const timer = setTimeout(() => {
+        setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+      }, 100);
+      return () => clearTimeout(timer);
+    }
     setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
   }, []);
 
