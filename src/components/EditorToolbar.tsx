@@ -22,7 +22,7 @@ const TOOLS: (ToolbarButton & { textOnly?: string })[] = [
   { icon: 'image-outline', snippet: '![]()', cursorOffset: 1 },
   { icon: 'chatbubble-ellipses-outline', snippet: '> ', cursorOffset: 2 },
   { icon: 'list-outline', snippet: '- ', cursorOffset: 2 },
-  { icon: 'list-outline', snippet: '1. ', cursorOffset: 3 },
+  { icon: 'list-circle-outline', snippet: '1. ', cursorOffset: 3 },
   { icon: 'checkbox-outline', snippet: '- [ ] ', cursorOffset: 6 },
   { icon: 'remove-outline', snippet: '\n---\n', cursorOffset: 5 },
   { icon: 'grid-outline', snippet: '\n|  |  |\n| --- | --- |\n|  |  |\n', cursorOffset: 4 },
