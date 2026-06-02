@@ -9,7 +9,7 @@ interface ToolbarButton {
   textOnly?: string;
   prefix: string;
   suffix: string;
-  selectionAware?: boolean; // only highlight when hasSelection
+  selectionAware?: boolean;
 }
 
 const TOOLS: ToolbarButton[] = [
@@ -35,19 +35,46 @@ interface Props {
   onTableInsert: () => void;
   onImageInsert: () => void;
   hasSelection: boolean;
+  textColor: string;
+  mutedColor: string;
+  accentColor: string;
+  borderColor: string;
+  bgColor: string;
 }
 
-export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelection }: Props) {
+function hexToRgba(hex: string, alpha: number): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function lighten(hex: string, factor: number): string {
+  const r = Math.min(255, Math.round(parseInt(hex.slice(1, 3), 16) * (1 - factor) + 255 * factor));
+  const g = Math.min(255, Math.round(parseInt(hex.slice(3, 5), 16) * (1 - factor) + 255 * factor));
+  const b = Math.min(255, Math.round(parseInt(hex.slice(5, 7), 16) * (1 - factor) + 255 * factor));
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelection, textColor, mutedColor, accentColor, borderColor, bgColor }: Props) {
+  const buttonBg = lighten(bgColor, 0.96);
+  const buttonBorder = lighten(borderColor, 0.5);
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { borderTopColor: borderColor, backgroundColor: bgColor }]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         {TOOLS.map((tool, i) => {
           const isTable = tool.icon === 'grid-outline';
           const isImage = tool.icon === 'image-outline';
+          const active = hasSelection && tool.selectionAware;
           return (
             <TouchableOpacity
               key={i}
-              style={[styles.button, hasSelection && tool.selectionAware && styles.buttonActive]}
+              style={[
+                styles.button,
+                { backgroundColor: buttonBg, borderColor: buttonBorder },
+                active && { backgroundColor: hexToRgba(accentColor, 0.12), borderColor: accentColor },
+              ]}
               onPress={() => {
                 if (isTable) onTableInsert();
                 else if (isImage) onImageInsert();
@@ -55,9 +82,9 @@ export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelec
               }}
             >
               {tool.textOnly ? (
-                <Text style={styles.buttonText}>{tool.textOnly}</Text>
+                <Text style={[styles.buttonText, { color: mutedColor }]}>{tool.textOnly}</Text>
               ) : (
-                <Ionicons name={tool.icon!} size={18} color="#6b625a" />
+                <Ionicons name={tool.icon!} size={18} color={mutedColor} />
               )}
             </TouchableOpacity>
           );
@@ -70,8 +97,6 @@ export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelec
 const styles = StyleSheet.create({
   container: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#e0e0e0',
-    backgroundColor: '#faf9f5',
     paddingVertical: 8,
     paddingHorizontal: 4,
   },
@@ -81,14 +106,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     marginHorizontal: 2,
-    backgroundColor: '#f0ede8',
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#e0dcd6',
   },
-  buttonActive: {
-    backgroundColor: 'rgba(188,106,58,0.12)',
-    borderColor: '#bc6a3a',
-  },
-  buttonText: { fontSize: 12, fontWeight: '700', color: '#6b625a' },
+  buttonText: { fontSize: 12, fontWeight: '700' },
 });

@@ -345,7 +345,19 @@ export default function EditorScreen() {
         </View>
       )}
 
-      {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} onTableInsert={() => setTableDimsVisible(true)} onImageInsert={handleImageInsert} hasSelection={hasSelection} />}
+      {!isPreview && !findVisible && (
+        <EditorToolbar
+          onInsert={handleInsert}
+          onTableInsert={() => setTableDimsVisible(true)}
+          onImageInsert={handleImageInsert}
+          hasSelection={hasSelection}
+          textColor={theme.textColor}
+          mutedColor={theme.mutedColor}
+          accentColor={theme.accentColor}
+          borderColor={theme.borderColor}
+          bgColor={theme.bgColor}
+        />
+      )}
 
       {/* Table dimensions modal */}
       <Modal visible={tableDimsVisible} transparent animationType="fade">
