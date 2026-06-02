@@ -1,0 +1,162 @@
+// src/components/SearchModal.tsx
+
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  Modal,
+  StyleSheet,
+  FlatList,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { SearchEntry, searchItems, ensureMobmarkDir } from '../services/file.service';
+
+interface Props {
+  visible: boolean;
+  onNavigate: (dirUri: string) => void;
+  onClose: () => void;
+}
+
+const ITEM_HEIGHT = 50;
+
+export function SearchModal({ visible, onNavigate, onClose }: Props) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<SearchEntry[]>([]);
+  const [searching, setSearching] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!visible) { setQuery(''); setResults([]); return; }
+  }, [visible]);
+
+  useEffect(() => {
+    if (!query.trim()) { setResults([]); return; }
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const root = await ensureMobmarkDir();
+        const items = await searchItems(root, root, query.trim());
+        setResults(items);
+      } catch {} finally {
+        setSearching(false);
+      }
+    }, 250);
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, [query]);
+
+  const handleSelect = useCallback((item: SearchEntry) => {
+    onClose();
+    setTimeout(() => onNavigate(item.parentDir), 100);
+  }, [onNavigate, onClose]);
+
+  const getItemLayout = useCallback(
+    (_: any, index: number) => ({ length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }),
+    [],
+  );
+
+  const renderItem = useCallback(({ item }: { item: SearchEntry }) => (
+    <TouchableOpacity style={styles.row} onPress={() => handleSelect(item)}>
+      <Ionicons
+        name={item.isDirectory ? 'folder-outline' : 'document-text-outline'}
+        size={20}
+        color={item.isDirectory ? '#bc6a3a' : '#6b625a'}
+        style={{ marginRight: 12 }}
+      />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
+        <Text style={styles.itemPath} numberOfLines={1}>{item.path}</Text>
+      </View>
+    </TouchableOpacity>
+  ), [handleSelect]);
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <View style={styles.panel}>
+          <View style={styles.header}>
+            <Ionicons name="search-outline" size={20} color="#999" style={{ marginRight: 10 }} />
+            <TextInput
+              style={styles.input}
+              placeholder="Search files and folders..."
+              placeholderTextColor="#999"
+              value={query}
+              onChangeText={setQuery}
+              autoFocus
+              returnKeyType="search"
+            />
+            <TouchableOpacity onPress={onClose} style={{ paddingLeft: 8 }}>
+              <Text style={styles.cancel}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+
+          {searching && (
+            <Text style={styles.status}>Searching...</Text>
+          )}
+          {!searching && query.trim() && results.length === 0 && (
+            <Text style={styles.status}>No results</Text>
+          )}
+          {results.length > 0 && (
+            <FlatList
+              data={results}
+              keyExtractor={item => item.uri}
+              renderItem={renderItem}
+              getItemLayout={getItemLayout}
+              keyboardShouldPersistTaps="handled"
+            />
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  panel: {
+    flex: 1,
+    marginTop: 60,
+    backgroundColor: '#fcfaf7',
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: '#ddd5ca',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#ddd5ca',
+  },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    color: '#1c1815',
+    paddingVertical: 6,
+  },
+  cancel: { fontSize: 16, color: '#bc6a3a', fontWeight: '600' },
+  status: {
+    textAlign: 'center',
+    color: '#999',
+    marginTop: 40,
+    fontSize: 14,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    height: ITEM_HEIGHT,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#e8e0d5',
+  },
+  itemName: { fontSize: 15, color: '#1c1815', fontWeight: '500' },
+  itemPath: { fontSize: 11, color: '#999', marginTop: 2 },
+});

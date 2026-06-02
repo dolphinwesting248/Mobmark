@@ -102,7 +102,44 @@ export async function moveFile(sourceUri: string, targetDir: string): Promise<vo
 export interface FolderEntry {
   uri: string;
   name: string;
-  path: string; // relative path from mobmark root
+  path: string;
+}
+
+export interface SearchEntry {
+  uri: string;
+  name: string;
+  path: string;    // relative from mobmark root
+  isDirectory: boolean;
+  parentDir: string; // parent folder URI (to navigate to)
+}
+
+/** Recursively scan all folders and .md files matching a query */
+export async function searchItems(rootDir: string, baseDir: string, query: string): Promise<SearchEntry[]> {
+  const results: SearchEntry[] = [];
+  const q = query.toLowerCase();
+  await searchRecursive(rootDir, baseDir, '', q, results);
+  return results.slice(0, 50); // cap results
+}
+
+async function searchRecursive(dirUri: string, baseDir: string, relPath: string, q: string, results: SearchEntry[]) {
+  const entries = await FileSystem.readDirectoryAsync(dirUri);
+  for (const name of entries) {
+    const uri = `${dirUri}${name}`;
+    const info = await FileSystem.getInfoAsync(uri);
+    if (!info.exists) continue;
+    if (name.toLowerCase().includes(q)) {
+      results.push({
+        uri,
+        name,
+        path: relPath ? `${relPath}/${name}` : name,
+        isDirectory: info.isDirectory,
+        parentDir: dirUri,
+      });
+    }
+    if (info.isDirectory) {
+      await searchRecursive(`${uri}/`, baseDir, relPath ? `${relPath}/${name}` : name, q, results);
+    }
+  }
 }
 
 /** Recursively scan all folders under a directory */

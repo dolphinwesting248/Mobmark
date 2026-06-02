@@ -22,6 +22,7 @@ import { FileListItem } from '../src/components/FileListItem';
 import { FileContextMenu } from '../src/components/FileContextMenu';
 import { EmptyState } from '../src/components/EmptyState';
 import { PromptModal } from '../src/components/PromptModal';
+import { SearchModal } from '../src/components/SearchModal';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir } from '../src/services/file.service';
@@ -45,6 +46,7 @@ export default function FileListScreen() {
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<FileInfo | null>(null);
   const [moveTarget, setMoveTarget] = useState<FileInfo | null>(null);
   const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
+  const [searchVisible, setSearchVisible] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
   const fabAnimY = useRef(new Animated.Value(40)).current;
   const fabAnimOpacity = useRef(new Animated.Value(0)).current;
@@ -278,9 +280,14 @@ export default function FileListScreen() {
             </Text>
           </View>
         </ScrollView>
-        <Text style={styles.dirPath}>
-          {folderCount > 0 && `${folderCount} folders · `}{itemCount} files
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <TouchableOpacity onPress={() => setSearchVisible(true)} style={{ marginRight: 10 }}>
+            <Ionicons name="search-outline" size={20} color="#72695e" />
+          </TouchableOpacity>
+          <Text style={styles.dirPath}>
+            {folderCount > 0 && `${folderCount} folders · `}{itemCount} files
+          </Text>
+        </View>
       </View>
 
       <FlatList
@@ -329,6 +336,12 @@ export default function FileListScreen() {
           </View>
         </View>
       </Modal>
+
+      <SearchModal
+        visible={searchVisible}
+        onNavigate={(dir) => { navigateToFolder(dir); }}
+        onClose={() => setSearchVisible(false)}
+      />
 
       <PromptModal
         visible={!!prompt}
