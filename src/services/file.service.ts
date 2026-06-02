@@ -91,8 +91,9 @@ export async function deleteFile(uri: string): Promise<void> {
 
 /** Move a file or folder to a target directory */
 export async function moveFile(sourceUri: string, targetDir: string): Promise<void> {
-  const name = sourceUri.endsWith('/') ? sourceUri.replace(/\/$/, '').split('/').pop()! : sourceUri.split('/').pop()!;
-  const destUri = `${targetDir}${name}`;
+  const name = sourceUri.replace(/\/$/, '').split('/').pop()!;
+  const dir = targetDir.endsWith('/') ? targetDir : targetDir + '/';
+  const destUri = `${dir}${name}`;
   const existing = await FileSystem.getInfoAsync(destUri);
   if (existing.exists) throw new Error('FILE_EXISTS');
   await FileSystem.moveAsync({ from: sourceUri, to: destUri });

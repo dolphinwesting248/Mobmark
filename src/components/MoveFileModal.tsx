@@ -32,12 +32,12 @@ export function MoveFileModal({ visible, sourceUri, sourceName, currentDir, onMo
       try {
         const root = await ensureMobmarkDir();
         const all = await scanFoldersRecursive(root, root);
-        // Filter out the source itself and any folder that contains the source
+        // Exclude source itself and subfolders of source (can't move into self/child)
+        const src = sourceUri.replace(/\/$/, '');
         const filtered = all.filter(f => {
-          if (sourceUri.endsWith('/')) {
-            return !sourceUri.startsWith(f.uri);
-          }
-          return f.uri !== sourceUri && !sourceUri.startsWith(f.uri);
+          if (f.uri.replace(/\/$/, '') === src) return false; // same folder
+          if (f.uri.startsWith(src + '/')) return false;     // subfolder of source
+          return true;
         });
         setFolders(filtered);
       } catch {} finally {
