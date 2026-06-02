@@ -2,10 +2,9 @@
 
 import { marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
-import markedKatex from 'marked-katex-extension';
 import hljs from 'highlight.js';
 
-// Configure marked with GFM + syntax highlighting + KaTeX
+// Configure marked with GFM + syntax highlighting
 marked.use(markedHighlight({
   langPrefix: 'hljs language-',
   highlight(code: string, lang: string) {
@@ -15,9 +14,6 @@ marked.use(markedHighlight({
     return code;
   },
 }));
-
-marked.use(markedKatex({ nonStandard: true }));
-
 
 marked.setOptions({
   gfm: true,       // tables, strikethrough, tasklists, autolinks

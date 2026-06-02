@@ -90,7 +90,6 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <style>${css}</style>
 </head>
 <body>
@@ -103,6 +102,15 @@ window.addEventListener('scroll', function() {
     window.ReactNativeWebView.postMessage(JSON.stringify({scrollY: window.scrollY || 0}));
   }, 150);
 }, {passive: true});
+var selTimer = null;
+document.addEventListener('selectionchange', function() {
+  if (selTimer) clearTimeout(selTimer);
+  selTimer = setTimeout(function() {
+    var sel = window.getSelection();
+    var text = sel ? sel.toString().trim() : '';
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text: text}));
+  }, 200);
+});
 </script>
 </body>
 </html>`;

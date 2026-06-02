@@ -50,6 +50,7 @@ export default function EditorScreen() {
   const [findQuery, setFindQuery] = useState('');
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
+  const [previewSelection, setPreviewSelection] = useState('');
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -118,6 +119,8 @@ export default function EditorScreen() {
       const data = JSON.parse(event.nativeEvent.data);
       if (data.type === 'find') {
         setFindStats({ current: data.current || 0, total: data.total || 0 });
+      } else if (data.type === 'selection') {
+        setPreviewSelection(data.text || '');
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
       }
@@ -198,6 +201,21 @@ export default function EditorScreen() {
     if (findQuery.trim()) doFind(findQuery.trim(), true);
   }, [findQuery, doFind]);
 
+  const handleJumpToSelection = useCallback(() => {
+    if (!previewSelection) return;
+    const raw = contentRef.current;
+    const idx = raw.indexOf(previewSelection);
+    if (idx >= 0) {
+      actions.toggleEditMode();
+      setTimeout(() => {
+        editorRef.current?.injectJavaScript(
+          `var el=document.getElementById('editor');var t=el.innerText;var p=t.indexOf('${previewSelection.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}');if(p>=0){var r=document.createRange();var tn=el.childNodes[0];if(tn){r.setStart(tn,p);r.collapse(true);var s=window.getSelection();s.removeAllRanges();s.addRange(r);el.focus();}setTimeout(function(){el.blur();},50);}true;`
+        );
+      }, 300);
+    }
+    setPreviewSelection('');
+  }, [previewSelection, actions]);
+
   const handleBack = useCallback(() => {
     persist();
     router.back();
@@ -271,6 +289,13 @@ export default function EditorScreen() {
       {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
+        {isPreview && previewSelection !== '' && (
+          <TouchableOpacity style={styles.jumpBtn} onPress={handleJumpToSelection}>
+            <Ionicons name="create-outline" size={16} color="#fff" />
+            <Text style={styles.jumpBtnText}>Edit here</Text>
+          </TouchableOpacity>
+        )}
+
         {/* Preview WebView — mounted only in preview mode */}
         {isPreview && (
           <WebView
@@ -388,4 +413,22 @@ const styles = StyleSheet.create({
   },
   findBtn: { padding: 6, marginLeft: 4 },
   findStats: { fontSize: 12, marginRight: 4 },
+  jumpBtn: {
+    position: 'absolute',
+    bottom: 16,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#bc6a3a',
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 20,
+    zIndex: 10,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+  },
+  jumpBtnText: { color: '#fff', fontSize: 14, fontWeight: '600', marginLeft: 8 },
 });
