@@ -51,7 +51,7 @@ export default function EditorScreen() {
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
   const [previewSelection, setPreviewSelection] = useState('');
-  const pendingJumpRef = useRef<{ text: string; ratio: number; before: string; after: string } | null>(null);
+  const pendingJumpRef = useRef<{ text: string; lineRatio: number; before: string; after: string } | null>(null);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -108,11 +108,14 @@ export default function EditorScreen() {
           const j = pendingJumpRef.current;
           pendingJumpRef.current = null;
           const esc = j.text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          const before = j.before.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          const after = j.after.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          const ratio = j.ratio;
+          // Line-based positioning: find target line in raw text, scroll there
+          const rawLines = contentRef.current.split('\n');
+          const targetLine = Math.floor(j.lineRatio * rawLines.length);
+          const fontSize = state.preferences.fontSize;
+          const lineH = fontSize * 1.5;
+          const scrollY = Math.max(0, targetLine * lineH - 80);
           editorRef.current?.injectJavaScript(
-            `(function(){var t=document.body.innerText;var target='${esc}';var before='${before}';var after='${after}';var ctx=before+target+after;var p=t.indexOf(ctx);if(p<0)p=t.indexOf(target);window.getSelection().removeAllRanges();var scrollH=Math.max(1,document.body.scrollHeight-window.innerHeight);window.scrollTo(0,${ratio}*scrollH);if(p>=0){window.scrollTo(0,0);for(var i=0;i<500;i++){if(window.find(target)){var s=window.getSelection();if(s.rangeCount&&s.getRangeAt(0).startOffset>=p-5){s.getRangeAt(0).collapse(true);break;}}}else{window.find(target);var s=window.getSelection();if(s.rangeCount)s.getRangeAt(0).collapse(true);}}setTimeout(function(){document.getElementById('editor').blur();},80);})();true;`
+            `window.scrollTo(0,${scrollY});window.getSelection().removeAllRanges();window.find('${esc}');var s=window.getSelection();if(s.rangeCount)s.getRangeAt(0).collapse(true);setTimeout(function(){document.getElementById('editor').blur();},80);true;`
           );
         } else if (editorScrollYRef.current > 0) {
           editorRef.current?.injectJavaScript(
@@ -131,8 +134,13 @@ export default function EditorScreen() {
         setFindStats({ current: data.current || 0, total: data.total || 0 });
       } else if (data.type === 'selection') {
         setPreviewSelection(data.text || '');
-        if (data.text && data.ratio !== undefined) {
-          pendingJumpRef.current = { text: data.text, ratio: data.ratio, before: data.before || '', after: data.after || '' };
+        if (data.text && data.lineNum !== undefined && data.totalLines) {
+          pendingJumpRef.current = {
+            text: data.text,
+            lineRatio: data.lineNum / data.totalLines,
+            before: data.before || '',
+            after: data.after || '',
+          };
         }
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;

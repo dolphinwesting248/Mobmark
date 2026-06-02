@@ -109,16 +109,18 @@ document.addEventListener('selectionchange', function() {
     var sel = window.getSelection();
     var text = sel ? sel.toString().trim() : '';
     if (!text) { window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', text:''})); return; }
-    var ratio = window.scrollY / Math.max(1, document.body.scrollHeight - window.innerHeight);
-    // Capture surrounding context for disambiguation
-    var ctx = 30;
     var bodyText = document.body.innerText;
     var idx = bodyText.indexOf(text);
+    var beforeText = bodyText.substring(0, idx);
+    var lineNum = beforeText.split('\\n').length - 1;
+    var totalLines = bodyText.split('\\n').length;
+    // Capture surrounding context for disambiguation
+    var ctx = 30;
     var before = idx > ctx ? bodyText.substring(idx - ctx, idx) : bodyText.substring(0, idx);
     var after = bodyText.substring(idx + text.length, idx + text.length + ctx);
     window.ReactNativeWebView.postMessage(JSON.stringify({
       type: 'selection', text: text,
-      ratio: ratio,
+      lineNum: lineNum, totalLines: totalLines,
       before: before, after: after
     }));
   }, 200);
