@@ -4,11 +4,9 @@ import React, { useRef, useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   Linking,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
@@ -20,7 +18,7 @@ import { useTheme } from '../src/hooks/useTheme';
 import { EditorToolbar } from '../src/components/EditorToolbar';
 import { OutlineModal } from '../src/components/OutlineModal';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
-import { buildPreviewHTML } from '../src/services/theme.service';
+import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
 import { writeFile } from '../src/services/file.service';
 
 export default function EditorScreen() {
@@ -28,26 +26,24 @@ export default function EditorScreen() {
   const router = useRouter();
   const { theme, css } = useTheme();
   const insets = useSafeAreaInsets();
-  const webViewRef = useRef<WebView>(null);
-  const editorRef = useRef<TextInput>(null);
+  const previewRef = useRef<WebView>(null);
+  const editorRef = useRef<WebView>(null);
 
   const contentRef = useRef(state.currentFile?.content ?? '');
   const lastSavedRef = useRef(state.currentFile?.content ?? '');
 
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
-  const [initialContent] = useState(state.currentFile?.content ?? '');
 
   const isPreview = state.editMode === 'preview';
   const [switchingMode, setSwitchingMode] = useState(false);
 
   const [previewHTML, setPreviewHTML] = useState('');
+  const [editorHTML, setEditorHTML] = useState('');
   const webViewScrollYRef = useRef(0);
+  const editorScrollYRef = useRef(0);
   const [outlineVisible, setOutlineVisible] = useState(false);
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
-
-  const selectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
-  const cursorStateRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -61,7 +57,12 @@ export default function EditorScreen() {
     }
   }, []);
 
-  // Save: write file + sync context only if content changed (called on mode switch / back)
+  // Build initial editor HTML
+  useEffect(() => {
+    setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+  }, []);
+
+  // Save only if content changed
   const persist = useCallback(() => {
     const text = contentRef.current;
     if (!state.currentFile) return;
@@ -71,113 +72,97 @@ export default function EditorScreen() {
     writeFile(state.currentFile.uri, text).catch(() => {});
   }, [state.currentFile, actions]);
 
-  // Stats: compute once
-  const updateStats = useCallback(() => {
-    const text = contentRef.current;
+  // Stats on content change
+  const updateStats = useCallback((text: string) => {
     setWordCount(text.trim() ? text.trim().split(/\s+/).length : 0);
     setLineCount(text.split('\n').length);
-  }, []);
-
-  // onChangeText: ref only, zero overhead
-  const handleChangeText = useCallback((text: string) => {
-    contentRef.current = text;
   }, []);
 
   // Mode switch
   useEffect(() => {
     if (isPreview) {
-      // Fire-and-forget save (don't block preview generation)
       persist();
-      // Show loading, generate preview
       setSwitchingMode(true);
-      (async () => {
-        const text = contentRef.current;
-        let body: string;
-        if (!text) {
-          body = '';
-        } else {
-          try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; }
-        }
-        updateStats();
-        setHeadings(extractHeadings(text));
-        setPreviewHTML(buildPreviewHTML(body, css));
-        setSwitchingMode(false);
-      })();
+      const text = contentRef.current;
+      updateStats(text);
+      setHeadings(extractHeadings(text));
+      let body: string;
+      if (!text) body = '';
+      else { try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; } }
+      setPreviewHTML(buildPreviewHTML(body, css));
+      setSwitchingMode(false);
     } else {
       setHeadings(extractHeadings(contentRef.current));
+      // Restore editor scroll
       setTimeout(() => {
-        editorRef.current?.setSelection(cursorStateRef.current.start, cursorStateRef.current.end);
-      }, 80);
+        editorRef.current?.injectJavaScript(`document.getElementById('editor').scrollTop=${editorScrollYRef.current};true;`);
+      }, 100);
     }
   }, [isPreview]);
 
-  // Extract headings on mount
-  useEffect(() => {
-    setHeadings(extractHeadings(contentRef.current));
-  }, []);
-
-  // Save on back
-  const handleBack = useCallback(() => {
-    persist();
-    router.back();
-  }, [persist]);
-
-  const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
+  // Handle WebView messages (content + scroll from both WebViews)
+  const handlePreviewMessage = useCallback((event: WebViewMessageEvent) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
       if (typeof data.scrollY === 'number') webViewScrollYRef.current = data.scrollY;
     } catch {}
   }, []);
 
-  const handleWebViewLoadEnd = useCallback(() => {
+  const handleEditorMessage = useCallback((event: WebViewMessageEvent) => {
+    try {
+      const data = JSON.parse(event.nativeEvent.data);
+      if (data.type === 'content' && typeof data.text === 'string') {
+        contentRef.current = data.text;
+      } else if (data.type === 'editscroll' && typeof data.scrollY === 'number') {
+        editorScrollYRef.current = data.scrollY;
+      }
+    } catch {}
+  }, []);
+
+  // Restore preview scroll
+  const handlePreviewLoadEnd = useCallback(() => {
     if (webViewScrollYRef.current > 0) {
       setTimeout(() => {
-        webViewRef.current?.injectJavaScript(
-          `window.scrollTo(0, ${webViewScrollYRef.current}); true;`
-        );
+        previewRef.current?.injectJavaScript(`window.scrollTo(0,${webViewScrollYRef.current});true;`);
       }, 100);
     }
   }, []);
 
+  // Scroll to heading
   const scrollToHeading = useCallback((_id: string, text: string) => {
     if (isPreview) {
       const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      webViewRef.current?.injectJavaScript(
-        `var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6'); for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){hs[i].scrollIntoView({behavior:'smooth',block:'start'});break;}} true;`
+      previewRef.current?.injectJavaScript(
+        `var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){hs[i].scrollIntoView({behavior:'smooth',block:'start'});break;}}true;`
       );
     } else {
-      // Edit mode: find heading in raw text, move cursor to scroll
-      const raw = contentRef.current;
-      const lines = raw.split('\n');
-      let charPos = 0;
-      for (const line of lines) {
-        const trimmed = line.replace(/^#+\s*/, '').trim();
-        if (trimmed === text) {
-          cursorStateRef.current = { start: charPos, end: charPos };
-          selectionRef.current = { start: charPos, end: charPos };
-          editorRef.current?.setSelection(charPos, charPos);
-          return;
-        }
-        charPos += line.length + 1; // +1 for \n
+      // Edit mode: find heading line, scroll textarea
+      const lines = contentRef.current.split('\n');
+      let lineNum = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const trimmed = lines[i].replace(/^#+\s*/, '').trim();
+        if (trimmed === text) { lineNum = i; break; }
       }
+      const lh = state.preferences.fontSize * 1.5;
+      const scrollY = Math.max(0, lineNum * lh - 60);
+      editorRef.current?.injectJavaScript(`document.getElementById('editor').scrollTop=${scrollY};true;`);
     }
-  }, [isPreview]);
+  }, [isPreview, state.preferences.fontSize]);
 
+  // Insert snippet into editor WebView
   const handleInsert = useCallback(
     (snippet: string, cursorOffset: number) => {
-      if (!state.currentFile) return;
-      const { start, end } = selectionRef.current;
-      const text = contentRef.current;
-      const newContent = text.slice(0, start) + snippet + text.slice(end);
-      const newPos = start + cursorOffset;
-      selectionRef.current = { start: newPos, end: newPos };
-      cursorStateRef.current = { start: newPos, end: newPos };
-      contentRef.current = newContent;
-      editorRef.current?.setNativeProps({ text: newContent });
-      setTimeout(() => editorRef.current?.setSelection(newPos, newPos), 50);
+      editorRef.current?.injectJavaScript(
+        `var ta=document.getElementById('editor');var p=ta.selectionStart;var t=ta.value;ta.value=t.slice(0,p)+'${snippet.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n')}'+t.slice(ta.selectionEnd);var np=p+${cursorOffset};ta.selectionStart=ta.selectionEnd=np;ta.focus();ta.dispatchEvent(new Event('input'));true;`
+      );
     },
-    [state.currentFile],
+    [],
   );
+
+  const handleBack = useCallback(() => {
+    persist();
+    router.back();
+  }, [persist]);
 
   useEffect(() => {
     if (!state.currentFile) router.replace('/');
@@ -209,57 +194,45 @@ export default function EditorScreen() {
       {!isPreview && <EditorToolbar onInsert={handleInsert} />}
 
       <View style={styles.contentArea}>
+        {/* Preview WebView — mounted only in preview mode */}
         {isPreview && (
           <WebView
-            ref={webViewRef}
+            ref={previewRef}
             source={{ html: previewHTML || buildPreviewHTML('', css), baseUrl: fileBaseUrl }}
             style={styles.panel}
             originWhitelist={['*']}
             allowFileAccess
             scrollEnabled
             showsVerticalScrollIndicator
-            onMessage={handleWebViewMessage}
-            onLoadEnd={handleWebViewLoadEnd}
+            onMessage={handlePreviewMessage}
+            onLoadEnd={handlePreviewLoadEnd}
             onShouldStartLoadWithRequest={(request) => {
               if (request.url === 'about:blank') return true;
               if (request.navigationType !== 'click') return true;
-              if (request.url.startsWith('http')) {
-                Linking.openURL(request.url).catch(() => {});
-                return false;
-              }
+              if (request.url.startsWith('http')) { Linking.openURL(request.url).catch(() => {}); return false; }
               return true;
             }}
           />
         )}
 
-        <TextInput
-          ref={editorRef}
-          style={[
-            styles.panel,
-            styles.editor,
-            isPreview ? { display: 'none' as const } : { display: 'flex' as const },
-            { color: theme.textColor, backgroundColor: theme.bgColor, fontSize: state.preferences.fontSize },
-          ]}
-          defaultValue={initialContent}
-          onChangeText={handleChangeText}
-          onSelectionChange={(e) => {
-            const sel = e.nativeEvent.selection;
-            selectionRef.current = sel;
-            cursorStateRef.current = sel;
-          }}
-          multiline
-          textAlignVertical="top"
-          autoCorrect={false}
-          autoCapitalize="none"
-          spellCheck={false}
-          editable={!isPreview}
-        />
+        {/* Editor WebView — mounted only in source mode */}
+        {!isPreview && (
+          <WebView
+            ref={editorRef}
+            source={{ html: editorHTML }}
+            style={styles.panel}
+            originWhitelist={['*']}
+            scrollEnabled
+            showsVerticalScrollIndicator
+            onMessage={handleEditorMessage}
+            hideKeyboardAccessoryView
+          />
+        )}
       </View>
 
       {switchingMode && (
         <View style={styles.switchOverlay}>
           <View style={styles.switchBox}>
-            <ActivityIndicator size="large" color="#bc6a3a" />
             <Text style={styles.switchText}>Rendering preview...</Text>
           </View>
         </View>
@@ -296,44 +269,22 @@ const styles = StyleSheet.create({
   contentArea: { flex: 1, position: 'relative' },
   panel: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    top: 0, left: 0, right: 0, bottom: 0,
   },
-  editor: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 16,
-    lineHeight: 24,
-    textAlignVertical: 'top',
-  },
-  footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-  },
-  stats: { fontSize: 11, paddingVertical: 6, textAlign: 'right' },
   switchOverlay: {
-    position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.15)',
-    zIndex: 10,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    justifyContent: 'center', alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.15)', zIndex: 10,
   },
   switchBox: {
-    backgroundColor: '#fcfaf7',
-    borderRadius: 14,
-    paddingVertical: 28,
-    paddingHorizontal: 36,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ddd5ca',
-    shadowColor: '#493122',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
+    backgroundColor: '#fcfaf7', borderRadius: 14,
+    paddingVertical: 28, paddingHorizontal: 36, alignItems: 'center',
+    borderWidth: 1, borderColor: '#ddd5ca', elevation: 8,
   },
-  switchText: { marginTop: 14, fontSize: 15, color: '#6b625a' },
+  switchText: { fontSize: 15, color: '#6b625a' },
+  footer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16, paddingVertical: 4,
+  },
+  stats: { fontSize: 11, paddingVertical: 6, textAlign: 'right' },
 });

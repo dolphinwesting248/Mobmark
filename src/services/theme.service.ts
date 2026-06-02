@@ -107,6 +107,51 @@ window.addEventListener('scroll', function() {
 </html>`;
 }
 
+/** Build a complete HTML document with a textarea for source editing */
+export function buildEditorHTML(content: string, bgColor: string, textColor: string, accentColor: string, fontSize: number): string {
+  const escaped = content
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; background: ${bgColor}; }
+textarea {
+  width: 100%; height: 100%; border: none; resize: none; outline: none;
+  font-family: Menlo, Monaco, monospace; font-size: ${fontSize}px; line-height: 1.5;
+  color: ${textColor}; background: ${bgColor}; padding: 16px 20px;
+  caret-color: ${accentColor}; -webkit-text-size-adjust: none;
+}
+</style>
+</head>
+<body>
+<textarea id="editor">${escaped}</textarea>
+<script>
+var ta = document.getElementById('editor');
+var debounce;
+ta.addEventListener('input', function() {
+  clearTimeout(debounce);
+  debounce = setTimeout(function() {
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'content', text: ta.value}));
+  }, 250);
+});
+var scrollDebounce;
+ta.addEventListener('scroll', function() {
+  clearTimeout(scrollDebounce);
+  scrollDebounce = setTimeout(function() {
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: ta.scrollTop}));
+  }, 150);
+}, {passive: true});
+</script>
+</body>
+</html>`;
+}
+
 /** Generate a unique ID for themes */
 export function generateThemeId(): string {
   return `theme_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
