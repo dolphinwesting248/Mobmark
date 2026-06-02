@@ -27,25 +27,18 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
   const translateX = useRef(new Animated.Value(PANEL_WIDTH)).current;
   const listRef = useRef<FlatList>(null);
   const scrollYRef = useRef(0);
-  const [renderList, setRenderList] = React.useState(false);
 
   useEffect(() => {
     if (visible) {
-      setRenderList(false);
       Animated.timing(translateX, { toValue: 0, duration: 180, useNativeDriver: true }).start();
-      // Defer list render until after slide animation (180ms)
-      setTimeout(() => {
-        setRenderList(true);
-        setTimeout(() => {
-          if (scrollYRef.current > 0) {
-            listRef.current?.scrollToOffset({ offset: scrollYRef.current, animated: false });
-          }
-        }, 50);
-      }, 200);
-    } else {
-      setRenderList(false);
     }
   }, [visible]);
+
+  const restoreScroll = useCallback(() => {
+    if (scrollYRef.current > 0) {
+      listRef.current?.scrollToOffset({ offset: scrollYRef.current, animated: false });
+    }
+  }, []);
 
   const handleScroll = useCallback((e: any) => {
     scrollYRef.current = e.nativeEvent.contentOffset.y;
@@ -84,23 +77,21 @@ export function OutlineModal({ visible, headings, onSelect, onClose }: Props) {
             <Text style={styles.close}>✕</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.list}>
-          {renderList && (
-            <FlatList
-              ref={listRef}
-              data={headings}
-              renderItem={renderItem}
-              keyExtractor={(_, i) => String(i)}
-              onScroll={handleScroll}
-              scrollEventThrottle={100}
-              getItemLayout={getItemLayout}
-              windowSize={5}
-              removeClippedSubviews
-              initialNumToRender={15}
-              maxToRenderPerBatch={10}
-            />
-          )}
-        </View>
+        <FlatList
+          ref={listRef}
+          data={headings}
+          renderItem={renderItem}
+          keyExtractor={(_, i) => String(i)}
+          style={styles.list}
+          onScroll={handleScroll}
+          scrollEventThrottle={100}
+          getItemLayout={getItemLayout}
+          onLayout={restoreScroll}
+          windowSize={5}
+          removeClippedSubviews
+          initialNumToRender={15}
+          maxToRenderPerBatch={10}
+        />
       </Animated.View>
     </Modal>
   );
