@@ -1,33 +1,17 @@
 // src/components/PromptModal.tsx
 
 import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  StyleSheet,
-  Animated,
-  Easing,
-} from 'react-native';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, Animated, Easing } from 'react-native';
+import { useTheme } from '../hooks/useTheme';
 
 type Level = 'info' | 'warning' | 'error';
 
-interface Props {
-  visible: boolean;
-  level: Level;
-  title: string;
-  message: string;
-  onClose: () => void;
-}
+interface Props { visible: boolean; level: Level; title: string; message: string; onClose: () => void; }
 
-const colors: Record<Level, string> = {
-  info:    '#2c5ec6',
-  warning: '#e36209',
-  error:   '#c0392b',
-};
+const levelColors: Record<Level, string> = { info: '#2c5ec6', warning: '#e36209', error: '#c0392b' };
 
 export function PromptModal({ visible, level, title, message, onClose }: Props) {
+  const { theme } = useTheme();
   const scale = useRef(new Animated.Value(0.9)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
@@ -50,12 +34,12 @@ export function PromptModal({ visible, level, title, message, onClose }: Props) 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={handleClose}>
       <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={handleClose}>
-        <Animated.View style={[styles.card, { opacity, transform: [{ scale }] }]}>
-          <Text style={[styles.title, { color: colors[level] }]}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
+        <Animated.View style={[styles.card, { backgroundColor: theme.bgColor, borderColor: theme.borderColor, opacity, transform: [{ scale }] }]}>
+          <Text style={[styles.title, { color: levelColors[level] }]}>{title}</Text>
+          <Text style={[styles.message, { color: theme.textColor }]}>{message}</Text>
           <View style={styles.buttons}>
             <TouchableOpacity onPress={handleClose}>
-              <Text style={styles.cancelText}>Cancel</Text>
+              <Text style={[styles.cancelText, { color: theme.mutedColor }]}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </Animated.View>
