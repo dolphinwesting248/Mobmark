@@ -69,16 +69,16 @@ const footnoteDefs: Record<string, string> = {};
 const footnoteDefExt: any = {
   name: 'footnoteDef',
   level: 'block',
-  start(src: string) { return src.match(/^\[\^/)?.index; },
+  start(src: string) { return src.match(/\[\^/)?.index; },
   tokenizer(src: string) {
-    const m = /^\[\^([^\]]+)\]:\s*(.+)$/m.exec(src);
-    if (m) {
+    const m = /\[\^([^\]]+)\]:\s*(.+)/.exec(src);
+    if (m && m.index === 0) {
       const label = m[1].trim();
       footnoteDefs[label] = m[2].trim();
       return { type: 'footnoteDef', raw: m[0], label, text: m[2].trim() };
     }
   },
-  renderer(t: any) { return ''; }, // definitions not rendered in body
+  renderer(t: any) { return ''; },
 };
 
 const footnoteRefExt: any = {
