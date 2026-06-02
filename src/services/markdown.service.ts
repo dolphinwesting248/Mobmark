@@ -21,18 +21,30 @@ marked.setOptions({
   breaks: false,
 });
 
-/** Pre-process math before markdown parsing */
+/** Pre-process math before markdown parsing — Hermes-compatible (no lookbehind) */
 function renderMath(md: string): string {
-  // Display math $$...$$
+  // Step 1: Display math $$...$$ — replace with \x00N\x00 placeholder
+  const displayBlocks: string[] = [];
   let result = md.replace(/\$\$([\s\S]*?)\$\$/g, (_, formula) => {
-    try { return katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false }); }
-    catch { return _; }
+    try {
+      displayBlocks.push(katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false }));
+    } catch { displayBlocks.push(_); }
+    return '\x00' + (displayBlocks.length - 1) + '\x00';
   });
-  // Inline math $...$ (not $$, not inside code blocks)
-  result = result.replace(/(?<!\$)\$(?!\$)([^\$\n]+?)\$(?!\$)/g, (_, formula) => {
-    try { return katex.renderToString(formula.trim(), { displayMode: false, throwOnError: false }); }
-    catch { return _; }
+
+  // Step 2: Inline math $...$ — safe since all $$ are now placeholders
+  const inlineBlocks: string[] = [];
+  result = result.replace(/\$([^$\n]+?)\$/g, (_, formula) => {
+    try {
+      inlineBlocks.push(katex.renderToString(formula.trim(), { displayMode: false, throwOnError: false }));
+    } catch { inlineBlocks.push(_); }
+    return '\x01' + (inlineBlocks.length - 1) + '\x01';
   });
+
+  // Step 3: Restore placeholders
+  result = result.replace(/\x00(\d+)\x00/g, (_, i) => displayBlocks[+i]);
+  result = result.replace(/\x01(\d+)\x01/g, (_, i) => inlineBlocks[+i]);
+
   return result;
 }
 
