@@ -57,6 +57,7 @@ export default function EditorScreen() {
   const [tableRows, setTableRows] = useState('3');
   const [tableCols, setTableCols] = useState('3');
   const [tableError, setTableError] = useState<string | null>(null);
+  const [hasSelection, setHasSelection] = useState(false);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -142,6 +143,8 @@ export default function EditorScreen() {
         contentRef.current = data.text;
       } else if (data.type === 'editscroll' && typeof data.scrollY === 'number') {
         editorScrollYRef.current = data.scrollY;
+      } else if (data.type === 'selection') {
+        setHasSelection(data.hasSelection);
       }
     } catch {}
   }, []);
@@ -320,7 +323,7 @@ export default function EditorScreen() {
         </View>
       )}
 
-      {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} onTableInsert={() => setTableDimsVisible(true)} />}
+      {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} onTableInsert={() => setTableDimsVisible(true)} hasSelection={hasSelection} />}
 
       {/* Table dimensions modal */}
       <Modal visible={tableDimsVisible} transparent animationType="fade">

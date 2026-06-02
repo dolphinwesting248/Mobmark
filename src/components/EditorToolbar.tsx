@@ -32,9 +32,10 @@ const TOOLS: ToolbarButton[] = [
 interface Props {
   onInsert: (prefix: string, suffix: string) => void;
   onTableInsert: () => void;
+  hasSelection: boolean;
 }
 
-export function EditorToolbar({ onInsert, onTableInsert }: Props) {
+export function EditorToolbar({ onInsert, onTableInsert, hasSelection }: Props) {
   return (
     <View style={styles.container}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -43,7 +44,7 @@ export function EditorToolbar({ onInsert, onTableInsert }: Props) {
           return (
             <TouchableOpacity
               key={i}
-              style={styles.button}
+              style={[styles.button, hasSelection && styles.buttonActive]}
               onPress={() => isTable ? onTableInsert() : onInsert(tool.prefix, tool.suffix)}
             >
               {tool.textOnly ? (
@@ -77,6 +78,10 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 1,
     borderColor: '#e0dcd6',
+  },
+  buttonActive: {
+    backgroundColor: 'rgba(188,106,58,0.12)',
+    borderColor: '#bc6a3a',
   },
   buttonText: { fontSize: 12, fontWeight: '700', color: '#6b625a' },
 });

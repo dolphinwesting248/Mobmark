@@ -157,6 +157,11 @@ window.addEventListener('scroll', function() {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: window.scrollY || 0}));
   }, 150);
 }, {passive: true});
+document.addEventListener('selectionchange', function() {
+  var sel = window.getSelection();
+  var has = sel && !sel.isCollapsed;
+  window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', hasSelection: has}));
+});
 </script>
 </body>
 </html>`;
