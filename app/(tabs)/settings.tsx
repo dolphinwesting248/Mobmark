@@ -9,7 +9,6 @@ import {
   ScrollView,
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system/legacy';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../src/context/AppContext';
 import { ThemeList } from '../../src/components/ThemeList';
@@ -27,7 +26,7 @@ export default function SettingsScreen() {
     setImporting(true);
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: 'text/css',
+        type: '*/*',
         copyToCacheDirectory: true,
       });
 
@@ -37,9 +36,9 @@ export default function SettingsScreen() {
       }
 
       const asset = result.assets[0];
-      const cssContent = await FileSystem.readAsStringAsync(asset.uri, {
-        encoding: FileSystem.EncodingType.UTF8,
-      });
+      // Use fetch to read content URIs that expo-file-system/legacy cannot touch
+      const response = await fetch(asset.uri);
+      const cssContent = await response.text();
 
       const theme: Theme = {
         id: generateThemeId(),
