@@ -48,6 +48,7 @@ export default function EditorScreen() {
   const [largeFilePrompt, setLargeFilePrompt] = useState(false);
   const [findVisible, setFindVisible] = useState(false);
   const [findQuery, setFindQuery] = useState('');
+  const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
 
   const fileBaseUrl = state.currentFile
@@ -175,17 +176,15 @@ export default function EditorScreen() {
   // In-document find with match counter
   const doFind = useCallback((query: string, backwards?: boolean, reset?: boolean) => {
     const ref = isPreview ? previewRef : editorRef;
-    const q = query;
-    // Escape for JS string injection
     const esc = query.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    // Escape regex special chars for the JS regex
     const rx = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const csFlag = findCaseSensitive ? '' : 'i';
     const step = backwards ? -1 : 1;
-    const initIdx = reset ? 0 : `(window.__findIdx||0)+${step}`;
+    const initIdx = reset ? 1 : `(function(){var t=window.__findTotal||0;if(!t)return 0;var n=(window.__findIdx||0)+${step};if(n<1)return t;if(n>t)return 1;return n;})()`;
     ref.current?.injectJavaScript(
-      `(function(){var t=document.body.innerText;var m=t.match(new RegExp('${rx}','gi'));window.__findTotal=m?m.length:0;window.getSelection().removeAllRanges();window.__findIdx=${initIdx};var found=false;for(var i=0;i<window.__findTotal;i++){found=window.find('${esc}',0,${backwards ? 1 : 0});if(found){if(i+1>=Math.max(1,window.__findIdx))break;}}if(!found)window.__findIdx=0;window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:window.__findIdx,total:window.__findTotal}));})();true;`
+      `(function(){var t=document.body.innerText;var m=t.match(new RegExp('${rx}','g${csFlag}'));window.__findTotal=m?m.length:0;window.getSelection().removeAllRanges();window.__findIdx=${initIdx};if(window.__findTotal===0||window.__findIdx===0){window.__findIdx=0;}else{window.scrollTo(0,0);for(var i=0;i<window.__findIdx;i++){window.find('${esc}',${findCaseSensitive ? 1 : 0},0);}}window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:window.__findIdx,total:window.__findTotal}));})();true;`
     );
-  }, [isPreview]);
+  }, [isPreview, findCaseSensitive]);
 
   const handleFindSubmit = useCallback(() => {
     if (findQuery.trim()) doFind(findQuery.trim(), false, true);
@@ -251,6 +250,12 @@ export default function EditorScreen() {
               {findStats.current}/{findStats.total}
             </Text>
           )}
+          <TouchableOpacity
+            onPress={() => { setFindCaseSensitive(!findCaseSensitive); if (findQuery.trim()) doFind(findQuery.trim(), false, true); }}
+            style={[styles.findBtn, findCaseSensitive && { backgroundColor: 'rgba(188,106,58,0.15)', borderRadius: 4 }]}
+          >
+            <Text style={{ fontSize: 13, fontWeight: '700', color: findCaseSensitive ? theme.accentColor : '#999' }}>Aa</Text>
+          </TouchableOpacity>
           <TouchableOpacity onPress={handleFindPrev} style={styles.findBtn}>
             <Ionicons name="chevron-up" size={20} color={theme.accentColor} />
           </TouchableOpacity>

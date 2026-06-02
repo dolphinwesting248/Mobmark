@@ -2,28 +2,30 @@
 
 import React from 'react';
 import { View, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 interface ToolbarButton {
-  label: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+  textOnly?: string;
   snippet: string;
-  cursorOffset: number; // chars from insert start to place cursor
+  cursorOffset: number;
 }
 
-const TOOLS: ToolbarButton[] = [
-  { label: 'H2', snippet: '## ', cursorOffset: 3 },
-  { label: 'H3', snippet: '### ', cursorOffset: 4 },
-  { label: 'B', snippet: '****', cursorOffset: 2 },
-  { label: 'I', snippet: '__', cursorOffset: 1 },
-  { label: 'S', snippet: '~~~~', cursorOffset: 2 },
-  { label: '`', snippet: '``', cursorOffset: 1 },
-  { label: 'LNK', snippet: '[]()', cursorOffset: 1 },
-  { label: 'IMG', snippet: '![]()', cursorOffset: 1 },
-  { label: '>', snippet: '> ', cursorOffset: 2 },
-  { label: '-', snippet: '- ', cursorOffset: 2 },
-  { label: '1.', snippet: '1. ', cursorOffset: 3 },
-  { label: '[ ]', snippet: '- [ ] ', cursorOffset: 6 },
-  { label: '---', snippet: '\n---\n', cursorOffset: 5 },
-  { label: 'TBL', snippet: '\n|  |  |\n| --- | --- |\n|  |  |\n', cursorOffset: 4 },
+const TOOLS: (ToolbarButton & { textOnly?: string })[] = [
+  { textOnly: 'H2', snippet: '## ', cursorOffset: 3 },
+  { textOnly: 'H3', snippet: '### ', cursorOffset: 4 },
+  { textOnly: 'B', snippet: '****', cursorOffset: 2 },
+  { textOnly: 'I', snippet: '__', cursorOffset: 1 },
+  { textOnly: 'S', snippet: '~~~~', cursorOffset: 2 },
+  { icon: 'code-slash-outline', snippet: '``', cursorOffset: 1 },
+  { icon: 'link-outline', snippet: '[]()', cursorOffset: 1 },
+  { icon: 'image-outline', snippet: '![]()', cursorOffset: 1 },
+  { icon: 'chatbubble-ellipses-outline', snippet: '> ', cursorOffset: 2 },
+  { icon: 'list-outline', snippet: '- ', cursorOffset: 2 },
+  { icon: 'list-outline', snippet: '1. ', cursorOffset: 3 },
+  { icon: 'checkbox-outline', snippet: '- [ ] ', cursorOffset: 6 },
+  { icon: 'remove-outline', snippet: '\n---\n', cursorOffset: 5 },
+  { icon: 'grid-outline', snippet: '\n|  |  |\n| --- | --- |\n|  |  |\n', cursorOffset: 4 },
 ];
 
 interface Props {
@@ -34,13 +36,17 @@ export function EditorToolbar({ onInsert }: Props) {
   return (
     <View style={styles.container}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {TOOLS.map((tool) => (
+        {TOOLS.map((tool, i) => (
           <TouchableOpacity
-            key={tool.label}
+            key={i}
             style={styles.button}
             onPress={() => onInsert(tool.snippet, tool.cursorOffset)}
           >
-            <Text style={styles.buttonText}>{tool.label}</Text>
+            {tool.textOnly ? (
+              <Text style={styles.buttonText}>{tool.textOnly}</Text>
+            ) : (
+              <Ionicons name={tool.icon!} size={18} color="#6b625a" />
+            )}
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -57,6 +63,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   button: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
     marginHorizontal: 2,
@@ -65,5 +73,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e0dcd6',
   },
-  buttonText: { fontSize: 13, fontWeight: '600', color: '#6b625a' },
+  buttonText: { fontSize: 12, fontWeight: '700', color: '#6b625a' },
 });
