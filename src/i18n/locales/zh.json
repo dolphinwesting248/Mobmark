@@ -1,0 +1,93 @@
+{
+  "common": {
+    "cancel": "取消",
+    "create": "创建",
+    "delete": "删除",
+    "rename": "重命名",
+    "move": "移动",
+    "share": "分享",
+    "close": "关闭",
+    "back": "返回",
+    "search": "搜索",
+    "loading": "加载中...",
+    "error": "错误",
+    "ok": "确定"
+  },
+  "files": {
+    "title": "Mobmark",
+    "empty": "没有 Markdown 文件",
+    "emptyHint": "点击 + 创建新文件",
+    "folder": "文件夹",
+    "newFile": "新建文件",
+    "newFolder": "新建文件夹",
+    "import": "导入",
+    "searchPlaceholder": "搜索文件和文件夹...",
+    "searching": "搜索中...",
+    "noResults": "无结果"
+  },
+  "editor": {
+    "preview": "预览",
+    "edit": "编辑",
+    "outline": "大纲",
+    "noHeadings": "无标题",
+    "renderingPreview": "正在渲染预览...",
+    "findInDocument": "在文档中查找...",
+    "words": "字",
+    "lines": "行",
+    "largeFileWarning": "编辑可能较慢。",
+    "largeFileTitle": "大文件"
+  },
+  "settings": {
+    "title": "设置",
+    "language": "语言",
+    "importTheme": "导入 CSS 主题",
+    "importing": "导入中...",
+    "themeImported": "添加成功。",
+    "invalidTheme": "无效的主题 CSS",
+    "invalidThemeMsg": "缺少必需的 CSS 变量：",
+    "importError": "导入 CSS 文件失败。"
+  },
+  "contextMenu": {
+    "rename": "重命名",
+    "move": "移动",
+    "share": "分享",
+    "delete": "删除"
+  },
+  "deleteConfirm": {
+    "title": "删除",
+    "message": "将被永久删除。"
+  },
+  "moveModal": {
+    "title": "移动到"
+  },
+  "renameModal": {
+    "title": "重命名",
+    "newFile": "新建文件",
+    "newFolder": "新建文件夹"
+  },
+  "errors": {
+    "fileExists": "已存在同名文件。",
+    "folderExists": "已存在同名文件夹。",
+    "fileExistsTarget": "目标文件夹中已存在同名文件。",
+    "cannotAccess": "无法访问文件存储。",
+    "cannotRead": "无法读取目录。",
+    "fileNotFound": "文件已被删除。",
+    "unsupportedEncoding": "不支持的文件编码。",
+    "moveFailed": "移动失败。",
+    "shareFailed": "分享文件失败。",
+    "importFailed": "导入失败：",
+    "imageFailed": "选择图片失败。",
+    "tableRows": "行数必须在 1–10 之间。",
+    "tableCols": "列数必须在 1–8 之间。"
+  },
+  "tableDims": {
+    "title": "表格尺寸",
+    "rows": "行",
+    "columns": "列",
+    "insert": "插入"
+  },
+  "language": {
+    "en": "English",
+    "zh": "中文"
+  }
+}

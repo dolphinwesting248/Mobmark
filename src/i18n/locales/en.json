@@ -1,0 +1,93 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "create": "Create",
+    "delete": "Delete",
+    "rename": "Rename",
+    "move": "Move",
+    "share": "Share",
+    "close": "Close",
+    "back": "Back",
+    "search": "Search",
+    "loading": "Loading...",
+    "error": "Error",
+    "ok": "OK"
+  },
+  "files": {
+    "title": "Mobmark",
+    "empty": "No markdown files",
+    "emptyHint": "Tap + to create a new file",
+    "folder": "Folder",
+    "newFile": "New file",
+    "newFolder": "New folder",
+    "import": "Import",
+    "searchPlaceholder": "Search files and folders...",
+    "searching": "Searching...",
+    "noResults": "No results"
+  },
+  "editor": {
+    "preview": "Preview",
+    "edit": "Edit",
+    "outline": "Outline",
+    "noHeadings": "No headings found",
+    "renderingPreview": "Rendering preview...",
+    "findInDocument": "Find in document...",
+    "words": "words",
+    "lines": "lines",
+    "largeFileWarning": "Editing may be slow.",
+    "largeFileTitle": "Large file"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "importTheme": "Import CSS theme",
+    "importing": "Importing...",
+    "themeImported": "added successfully.",
+    "invalidTheme": "Invalid theme CSS",
+    "invalidThemeMsg": "Missing required CSS variables:",
+    "importError": "Failed to import CSS file."
+  },
+  "contextMenu": {
+    "rename": "Rename",
+    "move": "Move",
+    "share": "Share",
+    "delete": "Delete"
+  },
+  "deleteConfirm": {
+    "title": "Delete",
+    "message": "will be permanently deleted."
+  },
+  "moveModal": {
+    "title": "Move"
+  },
+  "renameModal": {
+    "title": "Rename",
+    "newFile": "New file",
+    "newFolder": "New folder"
+  },
+  "errors": {
+    "fileExists": "A file with this name already exists.",
+    "folderExists": "A folder with this name already exists.",
+    "fileExistsTarget": "A file with this name already exists in the target folder.",
+    "cannotAccess": "Cannot access file storage.",
+    "cannotRead": "Cannot read directory.",
+    "fileNotFound": "This file has been deleted.",
+    "unsupportedEncoding": "Unsupported file encoding.",
+    "moveFailed": "Failed to move.",
+    "shareFailed": "Failed to share file.",
+    "importFailed": "Import failed:",
+    "imageFailed": "Failed to select image.",
+    "tableRows": "Rows must be 1–10.",
+    "tableCols": "Columns must be 1–8."
+  },
+  "tableDims": {
+    "title": "Table size",
+    "rows": "Rows",
+    "columns": "Columns",
+    "insert": "Insert"
+  },
+  "language": {
+    "en": "English",
+    "zh": "中文"
+  }
+}
