@@ -94,16 +94,20 @@ function tokenTokens(token: any): string {
 
 /** Extract headings from markdown for outline */
 export function extractHeadings(md: string): HeadingItem[] {
-  const tokens = marked.lexer(md);
-  const headings: HeadingItem[] = [];
-  for (const token of tokens) {
-    if (token.type === 'heading') {
-      const text = token.tokens
-        ? token.tokens.map((t: any) => tokenText(t)).join('')
-        : token.text ?? '';
-      const id = text.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
-      headings.push({ level: token.depth, text, id });
+  try {
+    const tokens = marked.lexer(md);
+    const headings: HeadingItem[] = [];
+    for (const token of tokens) {
+      if (token.type === 'heading') {
+        const text = token.tokens
+          ? token.tokens.map((t: any) => tokenText(t)).join('')
+          : token.text ?? '';
+        const id = text.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
+        headings.push({ level: token.depth, text, id });
+      }
     }
+    return headings;
+  } catch {
+    return [];
   }
-  return headings;
 }
