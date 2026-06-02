@@ -107,13 +107,11 @@ export default function EditorScreen() {
         const jump = pendingJumpRef.current;
         if (jump) {
           pendingJumpRef.current = null;
-          // Pre-position scroll by ratio from preview
           const escText = jump.text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          const escBefore = (jump.before || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          const escAfter = (jump.after || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const escRx = jump.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           const ratio = jump.ratio || 0;
           editorRef.current?.injectJavaScript(
-            `(function(){var sh=document.documentElement.scrollHeight||document.body.scrollHeight||1;window.scrollTo(0,${ratio}*sh-100);var q='${escText}';var b='${escBefore}';var a='${escAfter}';var ctx=b+' '+q+' '+a;window.getSelection().removeAllRanges();if(ctx.trim().length>q.length){window.find(ctx);}else{window.find(q);}var s=window.getSelection();if(s.rangeCount){var r=s.getRangeAt(0);r.collapse(true);}setTimeout(function(){document.getElementById('editor').blur();},80);true;})();`
+            `(function(){var q='${escText}';var full=document.body.innerText;var rx=new RegExp('${escRx}','gi');var matches=[],m;while((m=rx.exec(full))!==null)matches.push(m.index);window.getSelection().removeAllRanges();if(matches.length===0){return;}if(matches.length===1){window.scrollTo(0,0);window.find(q);}else{var est=${ratio}*full.length;var best=0,bestD=Infinity;for(var i=0;i<matches.length;i++){var d=Math.abs(matches[i]-est);if(d<bestD){bestD=d;best=i;}}window.scrollTo(0,0);for(var i=0;i<=best;i++){window.find(q);}}var s=window.getSelection();if(s.rangeCount){var r=s.getRangeAt(0);r.collapse(true);}setTimeout(function(){document.getElementById('editor').blur();},80);true;})();`
           );
         } else if (editorScrollYRef.current > 0) {
           editorRef.current?.injectJavaScript(
