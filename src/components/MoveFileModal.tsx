@@ -20,6 +20,8 @@ interface Props {
   onClose: () => void;
 }
 
+const ITEM_HEIGHT = 46;
+
 export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose }: Props) {
   const [folders, setFolders] = useState<FolderEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,11 +33,10 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
       try {
         const root = await ensureMobmarkDir();
         const all = await scanFoldersRecursive(root, root);
-        // Exclude source itself and subfolders of source (can't move into self/child)
         const src = sourceUri.replace(/\/$/, '');
         const filtered = all.filter(f => {
-          if (f.uri.replace(/\/$/, '') === src) return false; // same folder
-          if (f.uri.startsWith(src + '/')) return false;     // subfolder of source
+          if (f.uri.replace(/\/$/, '') === src) return false;
+          if (f.uri.startsWith(src + '/')) return false;
           return true;
         });
         setFolders(filtered);
@@ -45,11 +46,16 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
     })();
   }, [visible]);
 
+  const getItemLayout = useCallback(
+    (_: any, index: number) => ({ length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }),
+    [],
+  );
+
   const renderItem = useCallback(({ item }: { item: FolderEntry }) => {
     const depth = item.path ? item.path.split('/').filter(Boolean).length : 0;
     return (
       <TouchableOpacity
-        style={[styles.folderRow, { paddingLeft: 20 + depth * 20 }]}
+        style={[styles.folderRow, { paddingLeft: 20 + depth * 20, height: ITEM_HEIGHT }]}
         onPress={() => onMove(item.uri)}
       >
         <Ionicons name="folder-outline" size={20} color="#bc6a3a" style={{ marginRight: 12 }} />
@@ -60,8 +66,8 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.panel}>
+      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
+        <View style={styles.menu}>
           <View style={styles.header}>
             <Text style={styles.title}>Move "{sourceName}"</Text>
             <TouchableOpacity onPress={onClose}>
@@ -69,7 +75,6 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.sectionTitle}>Folders</Text>
           {loading ? (
             <Text style={styles.loading}>Loading...</Text>
           ) : (
@@ -77,12 +82,15 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
               data={folders}
               keyExtractor={item => item.uri}
               renderItem={renderItem}
+              getItemLayout={getItemLayout}
               style={styles.list}
               ListEmptyComponent={<Text style={styles.empty}>No folders available</Text>}
+              removeClippedSubviews
+              windowSize={7}
             />
           )}
         </View>
-      </View>
+      </TouchableOpacity>
     </Modal>
   );
 }
@@ -91,40 +99,41 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.35)',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  panel: {
-    maxHeight: '70%',
+  menu: {
+    width: 300,
+    maxHeight: '65%',
     backgroundColor: '#fcfaf7',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    borderTopWidth: 1,
+    borderRadius: 14,
+    borderWidth: 1,
     borderColor: '#ddd5ca',
-    paddingBottom: 24,
+    shadowColor: '#493122',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 8,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 14,
+    paddingTop: 16,
+    paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#ddd5ca',
   },
-  title: { fontSize: 17, fontWeight: '600', color: '#1c1815' },
-  close: { fontSize: 20, color: '#999', padding: 4 },
-  sectionTitle: {
-    fontSize: 13, fontWeight: '700', color: '#999', textTransform: 'uppercase',
-    letterSpacing: 0.5, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6,
-  },
-  list: { flexGrow: 0 },
-  loading: { textAlign: 'center', color: '#999', marginTop: 24, fontSize: 14 },
-  empty: { textAlign: 'center', color: '#999', marginTop: 24, fontSize: 14 },
+  title: { fontSize: 16, fontWeight: '600', color: '#1c1815', flex: 1 },
+  close: { fontSize: 20, color: '#999', padding: 4, paddingLeft: 12 },
+  list: { flexGrow: 0, maxHeight: 320 },
+  loading: { textAlign: 'center', color: '#999', paddingVertical: 32, fontSize: 14 },
+  empty: { textAlign: 'center', color: '#999', paddingVertical: 32, fontSize: 14 },
   folderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 13,
     paddingRight: 20,
   },
   folderName: { fontSize: 15, color: '#6b625a' },
