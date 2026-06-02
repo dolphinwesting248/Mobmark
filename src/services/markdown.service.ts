@@ -21,33 +21,39 @@ marked.setOptions({
   breaks: false,
 });
 
-/** Post-process HTML: replace $...$ and $$...$$ with KaTeX, skipping code blocks */
-function renderMathInHTML(html: string): string {
-  // Split by pre/code blocks to avoid processing math inside code
-  const blocks: string[] = [];
-  const parts = html.split(/(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>)/g);
-  for (let i = 0; i < parts.length; i++) {
-    if (i % 2 === 1) { blocks.push(parts[i]); continue; } // code block, leave as-is
-    let text = parts[i];
-    // Display math $$...$$
-    text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, f) => {
-      try { return '<div class="katex-block">' + katex.renderToString(f.trim(), { displayMode: true, throwOnError: false }) + '</div>'; }
-      catch { return _; }
-    });
-    // Inline math $...$
-    text = text.replace(/\$([^$\n]+?)\$/g, (_, f) => {
-      try { return katex.renderToString(f.trim(), { displayMode: false, throwOnError: false }); }
-      catch { return _; }
-    });
-    blocks.push(text);
-  }
-  return blocks.join('');
+/** Pre-process math — replace with placeholders to avoid marked HTML escaping */
+const mathBlocks: string[] = [];
+
+function stashMath(md: string): string {
+  mathBlocks.length = 0;
+  // Display math $$...$$
+  let result = md.replace(/\$\$([\s\S]*?)\$\$/g, (_, formula) => {
+    try {
+      const html = katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false });
+      mathBlocks.push(html);
+      return `\x00MATH${mathBlocks.length - 1}\x00`;
+    } catch { return _; }
+  });
+  // Inline math $...$
+  result = result.replace(/(?<!\$)\$(?!\$)([^\$\n]+?)\$(?!\$)/g, (_, formula) => {
+    try {
+      const html = katex.renderToString(formula.trim(), { displayMode: false, throwOnError: false });
+      mathBlocks.push(html);
+      return `\x00MATH${mathBlocks.length - 1}\x00`;
+    } catch { return _; }
+  });
+  return result;
+}
+
+function restoreMath(html: string): string {
+  return html.replace(/\x00MATH(\d+)\x00/g, (_, i) => mathBlocks[parseInt(i)] || '');
 }
 
 /** Convert markdown string to HTML body (no wrapper) */
 export function markdownToHTML(md: string): string {
-  const html = marked.parse(md) as string;
-  return renderMathInHTML(html);
+  const stashed = stashMath(md);
+  const html = marked.parse(stashed) as string;
+  return restoreMath(html);
 }
 
 export interface HeadingItem {
