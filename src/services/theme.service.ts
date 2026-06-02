@@ -1,6 +1,7 @@
 // src/services/theme.service.ts
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
 
 const THEMES_KEY = 'mobmark_themes';
@@ -174,4 +175,42 @@ document.addEventListener('selectionchange', function() {
 /** Generate a unique ID for themes */
 export function generateThemeId(): string {
   return `theme_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+const STYLES_DIR = `${FileSystem.documentDirectory}Mobmark/styles/`;
+
+/** Ensure the styles directory exists */
+export async function ensureStylesDir(): Promise<string> {
+  const info = await FileSystem.getInfoAsync(STYLES_DIR);
+  if (!info.exists) await FileSystem.makeDirectoryAsync(STYLES_DIR, { intermediates: true });
+  return STYLES_DIR;
+}
+
+/** Read CSS content from a theme file */
+export async function readThemeCSS(fileName: string): Promise<string> {
+  const uri = STYLES_DIR + fileName;
+  const info = await FileSystem.getInfoAsync(uri);
+  if (!info.exists) throw new Error('CSS file not found');
+  return FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
+}
+
+/** Write CSS content to a theme file */
+export async function writeThemeCSS(fileName: string, css: string): Promise<void> {
+  await ensureStylesDir();
+  await FileSystem.writeAsStringAsync(STYLES_DIR + fileName, css, { encoding: FileSystem.EncodingType.UTF8 });
+}
+
+/** Delete a theme CSS file */
+export async function deleteThemeCSS(fileName: string): Promise<void> {
+  await FileSystem.deleteAsync(STYLES_DIR + fileName, { idempotent: true });
+}
+
+/** Seed the default preset CSS file from a bundled CSS string */
+export async function seedDefaultCSS(css: string): Promise<void> {
+  await ensureStylesDir();
+  const uri = STYLES_DIR + 'default.css';
+  const info = await FileSystem.getInfoAsync(uri);
+  if (!info.exists) {
+    await FileSystem.writeAsStringAsync(uri, css, { encoding: FileSystem.EncodingType.UTF8 });
+  }
 }

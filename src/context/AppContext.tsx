@@ -9,7 +9,17 @@ import {
   Theme,
   CurrentFile,
 } from '../types';
-import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId, generateThemeId } from '../services/theme.service';
+import {
+  loadThemes,
+  saveThemes,
+  getActiveThemeId,
+  setActiveThemeId,
+  generateThemeId,
+  seedDefaultCSS,
+  readThemeCSS,
+  writeThemeCSS,
+  deleteThemeCSS,
+} from '../services/theme.service';
 import { ensureMobmarkDir } from '../services/file.service';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_CSS, PRESET_VERSION } from '../themes/default';
@@ -65,6 +75,21 @@ function reducer(state: AppState, action: AppAction): AppState {
   }
 }
 
+/** Load CSS from file for each theme, populate cssContent */
+async function hydrateThemes(themes: Theme[]): Promise<Theme[]> {
+  const result: Theme[] = [];
+  for (const t of themes) {
+    try {
+      const css = await readThemeCSS(t.fileName);
+      result.push({ ...t, cssContent: css });
+    } catch {
+      // File missing — keep entry with empty cssContent (will be removed on seed)
+      result.push({ ...t, cssContent: '' });
+    }
+  }
+  return result;
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
 
@@ -72,29 +97,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const init = async () => {
       await ensureMobmarkDir();
 
-      let themes = await loadThemes();
+      // Seed default.css to styles/ if missing or outdated
+      await seedDefaultCSS(DEFAULT_CSS);
       const storedVersion = await AsyncStorage.getItem(PRESET_VERSION_KEY);
       const needsUpdate = storedVersion !== String(PRESET_VERSION);
+      if (needsUpdate) {
+        await writeThemeCSS('default.css', DEFAULT_CSS);
+        await AsyncStorage.setItem(PRESET_VERSION_KEY, String(PRESET_VERSION));
+      }
 
+      let themes = await loadThemes();
+
+      // Ensure preset entry exists in theme list
       const presetIndex = themes.findIndex((t) => t.isPreset);
       if (presetIndex === -1) {
         themes.unshift({
           id: generateThemeId(),
           name: 'Default',
-          cssContent: DEFAULT_CSS,
+          cssContent: '',
+          fileName: 'default.css',
           isPreset: true,
         });
+        await saveThemes(themes);
       } else if (needsUpdate) {
-        themes[presetIndex] = {
-          ...themes[presetIndex],
-          cssContent: DEFAULT_CSS,
-        };
+        themes[presetIndex] = { ...themes[presetIndex], cssContent: '' };
+        await saveThemes(themes);
       }
 
-      if (needsUpdate) {
-        await saveThemes(themes);
-        await AsyncStorage.setItem(PRESET_VERSION_KEY, String(PRESET_VERSION));
-      }
+      // Hydrate cssContent from files
+      themes = await hydrateThemes(themes);
       dispatch({ type: 'SET_THEMES', payload: themes });
 
       const activeId = await getActiveThemeId();
@@ -135,6 +166,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
 
     async addTheme(theme: Theme) {
+      // Write CSS to file
+      await writeThemeCSS(theme.fileName, theme.cssContent);
       const updated = [...state.themes, theme];
       await saveThemes(updated);
       dispatch({ type: 'ADD_THEME', payload: theme });
@@ -143,6 +176,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async deleteTheme(id: string) {
       const theme = state.themes.find((t) => t.id === id);
       if (!theme || theme.isPreset) return;
+      // Delete CSS file
+      await deleteThemeCSS(theme.fileName).catch(() => {});
       await saveThemes(state.themes.filter((t) => t.id !== id));
       dispatch({ type: 'REMOVE_THEME', payload: id });
 
@@ -167,7 +202,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
 
     async refreshThemes() {
-      const themes = await loadThemes();
+      let themes = await loadThemes();
+      themes = await hydrateThemes(themes);
       dispatch({ type: 'SET_THEMES', payload: themes });
     },
   };

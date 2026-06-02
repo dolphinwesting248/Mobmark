@@ -52,6 +52,7 @@ export default function SettingsScreen() {
         id: generateThemeId(),
         name: asset.name.replace(/\.css$/i, ''),
         cssContent,
+        fileName: asset.name,
         isPreset: false,
       };
 

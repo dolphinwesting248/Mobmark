@@ -21,6 +21,7 @@ export async function scanDirectory(dirUri: string): Promise<FileInfo[]> {
   const items: FileInfo[] = [];
 
   for (const name of entries) {
+    if (name === 'styles') continue; // internal theme storage, not user-facing
     const uri = `${dirUri}${name}`;
     const info = await FileSystem.getInfoAsync(uri);
     if (!info.exists) continue;

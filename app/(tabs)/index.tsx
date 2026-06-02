@@ -26,7 +26,6 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir } from '../../src/services/file.service';
 import { MoveFileModal } from '../../src/components/MoveFileModal';
-import { ExportModal } from '../../src/components/ExportModal';
 import { FileInfo, CurrentFile } from '../../src/types';
 
 export default function FileListScreen() {
@@ -45,7 +44,6 @@ export default function FileListScreen() {
   const [contextMenuTarget, setContextMenuTarget] = useState<FileInfo | null>(null);
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<FileInfo | null>(null);
   const [moveTarget, setMoveTarget] = useState<FileInfo | null>(null);
-  const [exportTarget, setExportTarget] = useState<{ file: FileInfo; content: string } | null>(null);
   const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
   const [searchVisible, setSearchVisible] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
@@ -155,18 +153,6 @@ export default function FileListScreen() {
     setDeleteConfirmTarget(null);
     await deleteFile(file.uri);
     loadFiles();
-  };
-
-  const handleContextExport = async () => {
-    const file = contextMenuTarget;
-    if (!file) return;
-    setContextMenuTarget(null);
-    try {
-      const content = await readFile(file.uri);
-      setExportTarget({ file, content });
-    } catch {
-      setPrompt({ title: 'Error', message: 'Failed to read file for export.', level: 'error' });
-    }
   };
 
   const handleContextMove = () => {
@@ -356,13 +342,6 @@ export default function FileListScreen() {
         onClose={() => setPrompt(null)}
       />
 
-      <ExportModal
-        visible={!!exportTarget}
-        fileName={exportTarget?.file.name ?? ''}
-        markdownContent={exportTarget?.content ?? ''}
-        onClose={() => setExportTarget(null)}
-      />
-
       <MoveFileModal
         visible={!!moveTarget}
         sourceUri={moveTarget?.uri ?? ''}
@@ -377,7 +356,6 @@ export default function FileListScreen() {
         isDirectory={contextMenuTarget?.isDirectory}
         onRename={handleContextRename}
         onMove={handleContextMove}
-        onExport={handleContextExport}
         onShare={handleContextShare}
         onDelete={handleContextDelete}
         onClose={() => setContextMenuTarget(null)}

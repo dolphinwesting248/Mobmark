@@ -22,7 +22,8 @@ export interface ThemeVariables {
 export interface Theme {
   id: string;
   name: string;
-  cssContent: string;
+  cssContent: string; // cached CSS (populated from file on load)
+  fileName: string;    // CSS file name (e.g., "default.css")
   isPreset: boolean;
 }
 

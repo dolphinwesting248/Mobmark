@@ -17,13 +17,12 @@ interface Props {
   isDirectory?: boolean;
   onRename: () => void;
   onMove: () => void;
-  onExport: () => void;
   onShare: () => void;
   onDelete: () => void;
   onClose: () => void;
 }
 
-export function FileContextMenu({ visible, fileName, isDirectory, onRename, onMove, onExport, onShare, onDelete, onClose }: Props) {
+export function FileContextMenu({ visible, fileName, isDirectory, onRename, onMove, onShare, onDelete, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
@@ -43,16 +42,10 @@ export function FileContextMenu({ visible, fileName, isDirectory, onRename, onMo
           </TouchableOpacity>
 
           {!isDirectory && (
-            <>
-              <TouchableOpacity style={styles.row} onPress={onShare}>
-                <Ionicons name="share-outline" size={20} color="#6b625a" style={styles.icon} />
-                <Text style={styles.rowText}>Share</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.row} onPress={onExport}>
-                <Ionicons name="cloud-download-outline" size={20} color="#6b625a" style={styles.icon} />
-                <Text style={styles.rowText}>Export</Text>
-              </TouchableOpacity>
-            </>
+            <TouchableOpacity style={styles.row} onPress={onShare}>
+              <Ionicons name="share-outline" size={20} color="#6b625a" style={styles.icon} />
+              <Text style={styles.rowText}>Share</Text>
+            </TouchableOpacity>
           )}
 
           <TouchableOpacity style={styles.row} onPress={onDelete}>
