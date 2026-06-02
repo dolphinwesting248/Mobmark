@@ -44,6 +44,7 @@ export default function EditorScreen() {
   const editorScrollYRef = useRef(0);
   const [outlineVisible, setOutlineVisible] = useState(false);
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
+  const [scrollToHeadingText, setScrollToHeadingText] = useState<string | null>(null);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -134,7 +135,7 @@ export default function EditorScreen() {
     }
   }, []);
 
-  // Scroll to heading
+  // Scroll to heading — preview injects directly, edit uses state-driven effect
   const scrollToHeading = useCallback((_id: string, text: string) => {
     if (isPreview) {
       const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -142,14 +143,22 @@ export default function EditorScreen() {
         `var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){hs[i].scrollIntoView({behavior:'smooth',block:'start'});break;}}true;`
       );
     } else {
-      // Edit mode: search heading in textarea directly (avoids contentRef debounce lag)
-      const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").toLowerCase();
-      editorRef.current?.injectJavaScript(
-        `var ta=document.getElementById('editor');var lines=ta.value.split('\\n');var pos=0;var target='${escaped}';for(var i=0;i<lines.length;i++){var raw=lines[i].replace(/^#+\\s*/,'').trim();var stripped=raw.replace(/[*_~\`]/g,'').replace(/\\[|\\]|\\(.*?\\)/g,'').replace(/\\s+/g,' ').trim().toLowerCase();if(stripped===target){ta.setSelectionRange(pos,pos);ta.blur();break;}pos+=lines[i].length+1;}true;`
-      );
-      return;
+      setScrollToHeadingText(text);
     }
-  }, [isPreview, state.preferences.fontSize]);
+  }, [isPreview]);
+
+  // Edit mode heading scroll — driven by state to guarantee ref is fresh
+  useEffect(() => {
+    if (scrollToHeadingText === null || isPreview) return;
+    const text = scrollToHeadingText;
+    const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").toLowerCase();
+    setTimeout(() => {
+      editorRef.current?.injectJavaScript(
+        `var ta=document.getElementById('editor');if(!ta)return;var style=getComputedStyle(ta);var lh=parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.5;var lines=ta.value.split('\\n');var target='${escaped}';var found=-1;for(var i=0;i<lines.length;i++){var raw=lines[i].replace(/^#+\\s*/,'').trim();var stripped=raw.replace(/[*_~\`]/g,'').replace(/\\[|\\]|\\(.*?\\)/g,'').replace(/\\s+/g,' ').trim().toLowerCase();if(stripped===target){found=i;break;}}if(found>=0){ta.scrollTop=Math.max(0,found*lh-60);}true;`
+      );
+    }, 50);
+    setScrollToHeadingText(null);
+  }, [scrollToHeadingText]);
 
   // Insert snippet into editor WebView
   const handleInsert = useCallback(
