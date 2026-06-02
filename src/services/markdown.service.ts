@@ -3,9 +3,8 @@
 import { marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import hljs from 'highlight.js';
-import katex from 'katex';
+import markedFootnote from 'marked-footnote';
 
-// Configure marked with GFM + syntax highlighting
 marked.use(markedHighlight({
   langPrefix: 'hljs language-',
   highlight(code: string, lang: string) {
@@ -16,44 +15,61 @@ marked.use(markedHighlight({
   },
 }));
 
-marked.setOptions({
-  gfm: true,
-  breaks: false,
-});
+marked.use(markedFootnote());
+marked.setOptions({ gfm: true, breaks: false });
 
-/** Pre-process math — replace with placeholders to avoid marked HTML escaping */
-const mathBlocks: string[] = [];
+// Custom extensions: ==highlight==, ^superscript^, ~subscript~
+const highlightExt: any = {
+  name: 'highlight', level: 'inline',
+  start(src: string) { return src.match(/==/)?.index; },
+  tokenizer(src: string) {
+    const m = /^==([^=]+)==/.exec(src);
+    if (m) return { type: 'highlight', raw: m[0], text: m[1].trim() };
+  },
+  renderer(t: any) { return `<mark>${t.text}</mark>`; },
+};
+const superExt: any = {
+  name: 'superscript', level: 'inline',
+  start(src: string) { return src.match(/\^/)?.index; },
+  tokenizer(src: string) {
+    const m = /^\^([^^]+)\^/.exec(src);
+    if (m) return { type: 'superscript', raw: m[0], text: m[1].trim() };
+  },
+  renderer(t: any) { return `<sup>${t.text}</sup>`; },
+};
+const subExt: any = {
+  name: 'subscript', level: 'inline',
+  start(src: string) { return src.match(/~/)?.index; },
+  tokenizer(src: string) {
+    const m = /^~([^~]+)~/.exec(src);
+    if (m) return { type: 'subscript', raw: m[0], text: m[1].trim() };
+  },
+  renderer(t: any) { return `<sub>${t.text}</sub>`; },
+};
+marked.use({ extensions: [highlightExt, superExt, subExt] });
 
-function stashMath(md: string): string {
-  mathBlocks.length = 0;
-  // Display math $$...$$
-  let result = md.replace(/\$\$([\s\S]*?)\$\$/g, (_, formula) => {
-    try {
-      const html = katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false });
-      mathBlocks.push(html);
-      return `\x00MATH${mathBlocks.length - 1}\x00`;
-    } catch { return _; }
-  });
-  // Inline math $...$
-  result = result.replace(/(?<!\$)\$(?!\$)([^\$\n]+?)\$(?!\$)/g, (_, formula) => {
-    try {
-      const html = katex.renderToString(formula.trim(), { displayMode: false, throwOnError: false });
-      mathBlocks.push(html);
-      return `\x00MATH${mathBlocks.length - 1}\x00`;
-    } catch { return _; }
-  });
-  return result;
-}
-
-function restoreMath(html: string): string {
-  return html.replace(/\x00MATH(\d+)\x00/g, (_, i) => mathBlocks[parseInt(i)] || '');
-}
+// Built-in emoji mapping (~60 common ones)
+const EMOJI: Record<string, string> = {
+  smile: '😄', laugh: '😆', joy: '😂', rofl: '🤣', wink: '😉', grin: '😁',
+  heart: '❤️', love: '😍', kiss: '😘', cool: '😎', cry: '😢', sob: '😭',
+  angry: '😠', rage: '🤬', think: '🤔', shrug: '🤷', clap: '👏', pray: '🙏',
+  ok: '👌', thumbsup: '👍', thumbsdown: '👎', fist: '✊', wave: '👋',
+  fire: '🔥', star: '⭐', zap: '⚡', rocket: '🚀', tada: '🎉',
+  check: '✅', x: '❌', warn: '⚠️', question: '❓', bulb: '💡',
+  book: '📖', pencil: '✏️', lock: '🔒', key: '🔑', link: '🔗',
+  sun: '☀️', moon: '🌙', cloud: '☁️', rain: '🌧️', snow: '❄️',
+  coffee: '☕', beer: '🍺', pizza: '🍕', cake: '🎂',
+  cat: '🐱', dog: '🐶', bird: '🐦', fish: '🐟',
+  car: '🚗', plane: '✈️', ship: '🚢', house: '🏠',
+  phone: '📱', email: '📧', clock: '🕐', money: '💵',
+  plus1: '👍', minus1: '👎', '100': '💯',
+};
 
 /** Convert markdown string to HTML body (no wrapper) */
 export function markdownToHTML(md: string): string {
-  const stashed = stashMath(md);
-  const html = marked.parse(stashed) as string;
-  return restoreMath(html);
+  // Emoji pre-processing: :smile: → 😄
+  const withEmoji = md.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
+  return marked.parse(withEmoji) as string;
 }
 
 export interface HeadingItem {
