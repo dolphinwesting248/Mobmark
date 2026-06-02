@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../src/context/AppContext';
 import { useTheme } from '../src/hooks/useTheme';
@@ -25,6 +25,7 @@ import { writeFile, readFile } from '../src/services/file.service';
 export default function EditorScreen() {
   const { state, actions } = useApp();
   const router = useRouter();
+  const { openUri } = useLocalSearchParams<{ openUri?: string }>();
   const { theme, css } = useTheme();
   const insets = useSafeAreaInsets();
   const previewRef = useRef<WebView>(null);
@@ -32,6 +33,17 @@ export default function EditorScreen() {
 
   const contentRef = useRef(state.currentFile?.content ?? '');
   const lastSavedRef = useRef(state.currentFile?.content ?? '');
+
+  // Load file from route param (relative .md link opened)
+  useEffect(() => {
+    if (!openUri || !state.currentFile) return;
+    readFile(openUri).then(content => {
+      const name = openUri.split('/').pop() || 'file.md';
+      contentRef.current = content;
+      lastSavedRef.current = content;
+      actions.openFile({ uri: openUri, name, content });
+    }).catch(() => {});
+  }, [openUri]);
 
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
@@ -291,13 +303,8 @@ export default function EditorScreen() {
               if (request.url.startsWith('data:')) return true;
               if (request.url.endsWith('.md') || request.url.includes('.md#')) {
                 const uri = request.url.split('#')[0];
-                readFile(uri).then(content => {
-                  const name = uri.split('/').pop() || 'file.md';
-                  contentRef.current = content;
-                  lastSavedRef.current = content;
-                  actions.updateContent(content);
-                  actions.openFile({ uri, name, content });
-                }).catch(() => {});
+                persist();
+                router.push({ pathname: '/editor', params: { openUri: uri } });
                 return false;
               }
               if (request.url.startsWith('file://')) return true;
