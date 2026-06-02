@@ -12,6 +12,7 @@ import {
   Modal,
   ActivityIndicator,
   Animated,
+  BackHandler,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -120,6 +121,18 @@ export default function FileListScreen() {
   }, [currentDir, navigateToFolder]);
 
   const isRoot = currentDir === mobmarkRootRef.current;
+
+  // Hardware back → go to parent directory if not at root
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const rootLen = mobmarkRootRef.current.replace(/\/$/, '').length;
+      const curLen = currentDir.replace(/\/$/, '').length;
+      if (!currentDir || curLen <= rootLen) return false;
+      goToParent();
+      return true;
+    });
+    return () => sub.remove();
+  }, [currentDir, goToParent]);
 
   const handleOpenFile = async (file: FileInfo) => {
     if (file.isDirectory) {

@@ -23,13 +23,16 @@ marked.setOptions({
 
 /** Pre-process math before markdown parsing — Hermes-compatible (no lookbehind) */
 function renderMath(md: string): string {
-  // Step 1: Display math $$...$$ — replace with \x00N\x00 placeholder
+  const PLACEHOLDER_D = ''; // display math placeholder
+  const PLACEHOLDER_I = ''; // inline math placeholder
+
+  // Step 1: Display math $$...$$ — wrap in div for block HTML recognition
   const displayBlocks: string[] = [];
   let result = md.replace(/\$\$([\s\S]*?)\$\$/g, (_, formula) => {
     try {
-      displayBlocks.push(katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false }));
+      displayBlocks.push('<div class="katex-block">' + katex.renderToString(formula.trim(), { displayMode: true, throwOnError: false }) + '</div>');
     } catch { displayBlocks.push(_); }
-    return '\x00' + (displayBlocks.length - 1) + '\x00';
+    return PLACEHOLDER_D + (displayBlocks.length - 1) + PLACEHOLDER_D;
   });
 
   // Step 2: Inline math $...$ — safe since all $$ are now placeholders
@@ -38,12 +41,14 @@ function renderMath(md: string): string {
     try {
       inlineBlocks.push(katex.renderToString(formula.trim(), { displayMode: false, throwOnError: false }));
     } catch { inlineBlocks.push(_); }
-    return '\x01' + (inlineBlocks.length - 1) + '\x01';
+    return PLACEHOLDER_I + (inlineBlocks.length - 1) + PLACEHOLDER_I;
   });
 
-  // Step 3: Restore placeholders
-  result = result.replace(/\x00(\d+)\x00/g, (_, i) => displayBlocks[+i]);
-  result = result.replace(/\x01(\d+)\x01/g, (_, i) => inlineBlocks[+i]);
+  // Step 3: Restore placeholders — use regex on the placeholder characters
+  const dRe = new RegExp(PLACEHOLDER_D + '(\\d+)' + PLACEHOLDER_D, 'g');
+  const iRe = new RegExp(PLACEHOLDER_I + '(\\d+)' + PLACEHOLDER_I, 'g');
+  result = result.replace(dRe, (_, i) => displayBlocks[+i]);
+  result = result.replace(iRe, (_, i) => inlineBlocks[+i]);
 
   return result;
 }
