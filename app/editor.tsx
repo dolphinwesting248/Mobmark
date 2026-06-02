@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Linking,
   BackHandler,
+  Modal,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -52,6 +53,9 @@ export default function EditorScreen() {
   const [findQuery, setFindQuery] = useState('');
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
+  const [tableDimsVisible, setTableDimsVisible] = useState(false);
+  const [tableRows, setTableRows] = useState('3');
+  const [tableCols, setTableCols] = useState('3');
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -202,6 +206,17 @@ export default function EditorScreen() {
     if (findQuery.trim()) doFind(findQuery.trim(), true);
   }, [findQuery, doFind]);
 
+  const handleTableDims = useCallback(() => {
+    const rows = Math.max(1, Math.min(10, parseInt(tableRows, 10) || 3));
+    const cols = Math.max(1, Math.min(8, parseInt(tableCols, 10) || 3));
+    const header = '| ' + '  | '.repeat(cols) + '|\n';
+    const sep = '| --- '.repeat(cols) + '|\n';
+    const row = '| ' + '  | '.repeat(cols) + '|\n';
+    const snippet = '\n' + header + sep + row.repeat(rows - 1);
+    handleInsert(snippet, 3); // cursor in first cell
+    setTableDimsVisible(false);
+  }, [tableRows, tableCols, handleInsert]);
+
   const handleBack = useCallback(() => {
     const prev = historyRef.current.pop();
     if (prev) {
@@ -223,14 +238,16 @@ export default function EditorScreen() {
     }
   }, [persist, isPreview, css, theme, state.preferences.fontSize, actions]);
 
-  // Hardware back button → same as UI back
+  // Hardware back button → close overlays first, then history/back
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (findVisible) { setFindVisible(false); return true; }
+      if (outlineVisible) { setOutlineVisible(false); return true; }
       handleBack();
       return true;
     });
     return () => sub.remove();
-  }, [handleBack]);
+  }, [handleBack, findVisible, outlineVisible]);
 
   useEffect(() => {
     if (!state.currentFile) router.replace('/');
@@ -297,7 +314,49 @@ export default function EditorScreen() {
         </View>
       )}
 
-      {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} />}
+      {!isPreview && !findVisible && <EditorToolbar onInsert={handleInsert} onTableInsert={() => setTableDimsVisible(true)} />}
+
+      {/* Table dimensions modal */}
+      <Modal visible={tableDimsVisible} transparent animationType="fade">
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setTableDimsVisible(false)}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Table size</Text>
+            <View style={styles.dimsRow}>
+              <View style={styles.dimField}>
+                <Text style={styles.dimLabel}>Rows</Text>
+                <TextInput
+                  style={styles.dimInput}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  value={tableRows}
+                  onChangeText={t => setTableRows(t.replace(/\D/g, ''))}
+                  onSubmitEditing={handleTableDims}
+                />
+              </View>
+              <Text style={styles.dimSep}>×</Text>
+              <View style={styles.dimField}>
+                <Text style={styles.dimLabel}>Columns</Text>
+                <TextInput
+                  style={styles.dimInput}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  value={tableCols}
+                  onChangeText={t => setTableCols(t.replace(/\D/g, ''))}
+                  onSubmitEditing={handleTableDims}
+                />
+              </View>
+            </View>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity onPress={() => setTableDimsVisible(false)}>
+                <Text style={styles.modalCancel}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleTableDims}>
+                <Text style={styles.modalOk}>Insert</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       <View style={styles.contentArea}>
         {/* Preview WebView — mounted only in preview mode */}
@@ -445,4 +504,15 @@ const styles = StyleSheet.create({
   },
   findBtn: { padding: 6, marginLeft: 4 },
   findStats: { fontSize: 12, marginRight: 4 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', alignItems: 'center' },
+  modalCard: { width: 260, backgroundColor: '#fcfaf7', borderRadius: 14, padding: 22, borderWidth: 1, borderColor: '#ddd5ca', elevation: 10 },
+  modalTitle: { fontSize: 16, fontWeight: '600', color: '#1c1815', marginBottom: 18, textAlign: 'center' },
+  dimsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
+  dimField: { alignItems: 'center' },
+  dimLabel: { fontSize: 12, color: '#999', marginBottom: 6, textTransform: 'uppercase', fontWeight: '600' },
+  dimInput: { width: 64, height: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, textAlign: 'center', fontSize: 18, color: '#1c1815', backgroundColor: '#fff' },
+  dimSep: { fontSize: 20, color: '#999', marginHorizontal: 16, marginTop: 14 },
+  modalButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 20 },
+  modalCancel: { fontSize: 16, color: '#999' },
+  modalOk: { fontSize: 16, color: '#bc6a3a', fontWeight: '600' },
 });

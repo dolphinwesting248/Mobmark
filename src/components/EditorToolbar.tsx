@@ -30,25 +30,29 @@ const TOOLS: (ToolbarButton & { textOnly?: string })[] = [
 
 interface Props {
   onInsert: (snippet: string, cursorOffset: number) => void;
+  onTableInsert: () => void;
 }
 
-export function EditorToolbar({ onInsert }: Props) {
+export function EditorToolbar({ onInsert, onTableInsert }: Props) {
   return (
     <View style={styles.container}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {TOOLS.map((tool, i) => (
-          <TouchableOpacity
-            key={i}
-            style={styles.button}
-            onPress={() => onInsert(tool.snippet, tool.cursorOffset)}
-          >
-            {tool.textOnly ? (
-              <Text style={styles.buttonText}>{tool.textOnly}</Text>
-            ) : (
-              <Ionicons name={tool.icon!} size={18} color="#6b625a" />
-            )}
-          </TouchableOpacity>
-        ))}
+        {TOOLS.map((tool, i) => {
+          const isTable = tool.icon === 'grid-outline';
+          return (
+            <TouchableOpacity
+              key={i}
+              style={styles.button}
+              onPress={() => isTable ? onTableInsert() : onInsert(tool.snippet, tool.cursorOffset)}
+            >
+              {tool.textOnly ? (
+                <Text style={styles.buttonText}>{tool.textOnly}</Text>
+              ) : (
+                <Ionicons name={tool.icon!} size={18} color="#6b625a" />
+              )}
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
     </View>
   );
