@@ -117,14 +117,14 @@ export default function EditorScreen() {
       // Rebuild editor HTML with latest content before WebView mounts
       setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       setHeadings(extractHeadings(contentRef.current));
-      // Restore scroll after mount
-      setTimeout(() => {
-        if (editorScrollYRef.current > 0) {
+      // Restore scroll after mount — rAF waits for layout
+      if (editorScrollYRef.current > 0) {
+        requestAnimationFrame(() => {
           editorRef.current?.injectJavaScript(
-            `window.scrollTo(0,${editorScrollYRef.current});true;`
+            `requestAnimationFrame(function(){window.scrollTo(0,${editorScrollYRef.current});});true;`
           );
-        }
-      }, 150);
+        });
+      }
     }
   }, [isPreview]);
 
@@ -160,9 +160,9 @@ export default function EditorScreen() {
   // Restore preview scroll
   const handlePreviewLoadEnd = useCallback(() => {
     if (webViewScrollYRef.current > 0) {
-      setTimeout(() => {
-        previewRef.current?.injectJavaScript(`window.scrollTo(0,${webViewScrollYRef.current});true;`);
-      }, 100);
+      previewRef.current?.injectJavaScript(
+        `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${webViewScrollYRef.current});});});true;`
+      );
     }
   }, []);
 
