@@ -20,6 +20,14 @@ export default function SettingsScreen() {
   const [themePickerVisible, setThemePickerVisible] = useState(false);
   const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
 
+  const activeTheme = state.themes.find(t => t.id === state.activeThemeId);
+
+  // Font size: use stored pref if user has changed it, otherwise read from theme CSS, default 13
+  const themeFontSize = parseThemeFontSize(activeTheme?.cssContent ?? '') || 13;
+  const effectiveFontSize = state.preferences.fontSize !== 15
+    ? state.preferences.fontSize   // user-set override
+    : themeFontSize;               // theme default
+
   const handleImportCSS = async () => {
     setImporting(true);
     try {
@@ -37,8 +45,6 @@ export default function SettingsScreen() {
       setImporting(false);
     }
   };
-
-  const activeTheme = state.themes.find(t => t.id === state.activeThemeId);
 
   return (
     <>
@@ -60,11 +66,11 @@ export default function SettingsScreen() {
         <View style={[styles.adjRow, { borderColor: theme.borderColor }]}>
           <Text style={[styles.adjLabel, { color: theme.headingColor }]}>Font size</Text>
           <View style={styles.adjControl}>
-            <TouchableOpacity style={[styles.adjBtn, { borderColor: theme.borderColor, backgroundColor: theme.bgColor }]} onPress={() => actions.updatePreferences({ fontSize: Math.max(10, state.preferences.fontSize - 1) })}>
+            <TouchableOpacity style={[styles.adjBtn, { borderColor: theme.borderColor, backgroundColor: theme.bgColor }]} onPress={() => actions.updatePreferences({ fontSize: Math.max(10, effectiveFontSize - 1) })}>
               <Text style={[styles.adjBtnText, { color: theme.textColor }]}>−</Text>
             </TouchableOpacity>
-            <Text style={[styles.adjValue, { color: theme.headingColor }]}>{state.preferences.fontSize}px</Text>
-            <TouchableOpacity style={[styles.adjBtn, { borderColor: theme.borderColor, backgroundColor: theme.bgColor }]} onPress={() => actions.updatePreferences({ fontSize: Math.min(24, state.preferences.fontSize + 1) })}>
+            <Text style={[styles.adjValue, { color: theme.headingColor }]}>{effectiveFontSize}px</Text>
+            <TouchableOpacity style={[styles.adjBtn, { borderColor: theme.borderColor, backgroundColor: theme.bgColor }]} onPress={() => actions.updatePreferences({ fontSize: Math.min(24, effectiveFontSize + 1) })}>
               <Text style={[styles.adjBtnText, { color: theme.textColor }]}>+</Text>
             </TouchableOpacity>
           </View>
@@ -91,6 +97,12 @@ export default function SettingsScreen() {
       </Modal>
     </>
   );
+}
+
+function parseThemeFontSize(css: string): number | null {
+  const match = css.match(/html\s*\{[^}]*font-size\s*:\s*(\d+)px/);
+  if (match) return parseInt(match[1], 10);
+  return null;
 }
 
 function getThemeBg(css: string): string {
