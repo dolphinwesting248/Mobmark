@@ -92,11 +92,17 @@ export default function EditorScreen() {
       setPreviewHTML(buildPreviewHTML(body, css));
       setSwitchingMode(false);
     } else {
+      // Rebuild editor HTML with latest content before WebView mounts
+      setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       setHeadings(extractHeadings(contentRef.current));
-      // Restore editor scroll
+      // Restore scroll after mount
       setTimeout(() => {
-        editorRef.current?.injectJavaScript(`document.getElementById('editor').scrollTop=${editorScrollYRef.current};true;`);
-      }, 100);
+        if (editorScrollYRef.current > 0) {
+          editorRef.current?.injectJavaScript(
+            `document.getElementById('editor').scrollTop=${editorScrollYRef.current};true;`
+          );
+        }
+      }, 150);
     }
   }, [isPreview]);
 
