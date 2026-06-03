@@ -53,7 +53,8 @@ th,td{word-break:break-word!important;white-space:normal!important;}
 img{max-width:100%!important;height:auto!important;}
 mark{background-color:var(--accent-color,#ff0);color:inherit!important;padding:0 2px;border-radius:2px;}
 sup,sub{font-size:0.8em}
-.footnotes{font-size:0.85em;color:var(--control-text-color,#999);border-top:1px solid var(--border-color,#ddd);margin-top:2em;padding-top:1em}
+.footnotes{font-size:.85em;color:var(--control-text-color,#777);border-top:1px solid var(--border-color,#ddd);margin-top:2em;padding-top:1em}
+.footnotes a{color:var(--accent-color,#06c)}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
