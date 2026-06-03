@@ -10,7 +10,8 @@
       "Bash(node -e ' *)",
       "Bash(node _test-marked.mjs)",
       "Bash(git rm *)",
-      "Bash(npm uninstall *)"
+      "Bash(npm uninstall *)",
+      "Bash(npx tsx *)"
     ]
   }
 }

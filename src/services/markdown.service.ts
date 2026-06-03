@@ -3,6 +3,10 @@
 import { marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import hljs from 'highlight.js';
+import katex from 'katex';
+import { KATEX_CSS } from './katex-css';
+
+export { KATEX_CSS };
 marked.use(markedHighlight({
   langPrefix: 'hljs language-',
   highlight(code: string, lang: string) {
@@ -115,16 +119,106 @@ function restoreFootnotes(html: string): string {
   return refs + footnotes;
 }
 
+// Note stash: ==text=={note1}{note2}... → placeholder (before highlight extension processes ==)
+// Per-note metadata: {c: content, s?: selectedText} — s is the fragment user selected, not stored in markdown
+interface NoteEntry { c: string; s?: string; }
+const noteStash: Array<{ text: string; notes: NoteEntry[] }> = [];
+const NOTE_PREFIX = 'NTE_';
+
+function stashNotes(md: string): string {
+  noteStash.length = 0;
+  let idx = 0;
+  return md.replace(/==([\s\S]+?)==((?:\{[^}]*\})+)/g, (_, text, notesBlock) => {
+    const ph = NOTE_PREFIX + idx++;
+    const notes: NoteEntry[] = (notesBlock.match(/\{([^}]*)\}/g) as string[]).map(n => { const raw = n.slice(1, -1); const sep = raw.indexOf('::'); if (sep === -1) return { c: raw.trim() }; return { c: raw.substring(0, sep).trim(), s: raw.substring(sep + 2).trim() }; }).filter(x => x.c);
+    noteStash.push({ text: text.trim(), notes });
+    return ph;
+  });
+}
+
+/** Render note text through secondary pipeline (KaTeX → emoji → marked, no notes/footnotes) */
+function renderNoteText(text: string): string {
+  const withKatex = stashKatex(text);
+  const withEmoji = withKatex.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
+  const parsed = marked.parseInline(withEmoji) as string;
+  return restoreKatex(parsed);
+}
+
+function restoreNotes(html: string): string {
+  let result = html;
+  noteStash.forEach(({ text, notes }, i) => {
+    const rendered = renderNoteText(text);
+    const escapedText = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    // Serialize notes with content + selected text
+    const notesData = notes.map(n => ({ c: n.c, s: n.s || '' }));
+    const notesJson = JSON.stringify(notesData).replace(/"/g, '&quot;');
+    const marker = notes.length > 1 ? `✎${notes.length}` : '✎';
+    result = result.replace(
+      NOTE_PREFIX + i,
+      `<mark class="note-highlight">${rendered} <sup class="note-marker" data-notes="${notesJson}" data-text="${escapedText}"><a href="javascript:void(0)">${marker}</a></sup></mark>`
+    );
+  });
+  return result;
+}
+
+// KaTeX stash: HTML → placeholder before marked, restore after (avoids ^/~ in katex HTML triggering extensions)
+const katexStash: string[] = [];
+const KATEX_PREFIX = 'KTXP_';
+
+/** Convert LaTeX math to placeholders, storing rendered HTML in katexStash */
+function stashKatex(md: string): string {
+  katexStash.length = 0;
+  let idx = 0;
+
+  // Step 1: Display math $$...$$ (multiline, block-level)
+  let result = md.replace(/\$\$([\s\S]*?)\$\$/g, (_, latex) => {
+    try {
+      const html = katex.renderToString(latex.trim(), { displayMode: true, throwOnError: false, strict: false });
+      const ph = KATEX_PREFIX + idx++;
+      katexStash.push(html);
+      return ph;
+    } catch { return _; }
+  });
+
+  // Step 2: Inline math $...$ — reluctant match avoids $5.00 spanning to unrelated $
+  result = result.replace(/(?<!\$)\$(?!\$)([^$\s](?:[^$\n]*?[^$\s])?)\$(?!\$)/g, (_, latex) => {
+    try {
+      const html = katex.renderToString(latex.trim(), { displayMode: false, throwOnError: false, strict: false });
+      const ph = KATEX_PREFIX + idx++;
+      katexStash.push(html);
+      return ph;
+    } catch { return _; }
+  });
+
+  return result;
+}
+
+function restoreKatex(html: string): string {
+  let result = html;
+  katexStash.forEach((katexHtml, i) => {
+    result = result.replace(KATEX_PREFIX + i, katexHtml);
+  });
+  return result;
+}
+
 /** Convert markdown string to HTML body (no wrapper) */
 export function markdownToHTML(md: string): string {
+  // Notes → placeholders (before highlight extension processes ==)
+  const withNotes = stashNotes(md);
+  // KaTeX → placeholders (before footnotes, so math in footnote defs is stashed)
+  const withKatex = stashKatex(withNotes);
   // Footnote pre-processing (before superscript to avoid ^ conflict)
-  const fnStashed = stashFootnotes(md);
+  const fnStashed = stashFootnotes(withKatex);
   // Emoji pre-processing
   const withEmoji = fnStashed.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
   // Markdown → HTML (superscript/subscript/highlight extensions apply)
   const parsed = marked.parse(withEmoji) as string;
-  // Restore footnotes
-  return restoreFootnotes(parsed);
+  // Restore footnotes (may contain KaTeX placeholders in def text)
+  const withFootnotes = restoreFootnotes(parsed);
+  // Restore KaTeX HTML (after footnotes so math in footnote defs renders)
+  const withKatexRestored = restoreKatex(withFootnotes);
+  // Restore notes last (after all other processing)
+  return restoreNotes(withKatexRestored);
 }
 
 export interface HeadingItem {

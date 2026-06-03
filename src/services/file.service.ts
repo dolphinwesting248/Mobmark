@@ -267,6 +267,40 @@ export async function addRecentFile(uri: string, name: string) {
   } catch {}
 }
 
+/** Remove a file or folder (and its contents) from recent list */
+export async function removeRecentFile(uri: string) {
+  try {
+    const list = await loadRecentFiles();
+    const prefix = uri.endsWith('/') ? uri : uri + '/';
+    recentCache = list.filter(e => e.uri !== uri && !e.uri.startsWith(prefix));
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(recentCache));
+  } catch {}
+}
+
+/** Update recent file entry when a file is renamed */
+export async function updateRenamedFile(oldUri: string, newUri: string, newName: string) {
+  try {
+    const list = await loadRecentFiles();
+    const idx = list.findIndex(e => e.uri === oldUri);
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], uri: newUri, name: newName };
+      recentCache = list;
+      const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+      await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(recentCache));
+    }
+  } catch {}
+}
+
+/** Clear all recent files */
+export async function clearRecentFiles() {
+  try {
+    recentCache = [];
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    await AsyncStorage.setItem(RECENT_KEY, '[]');
+  } catch {}
+}
+
 async function ensureDir(dirUri: string): Promise<void> {
   const info = await FileSystem.getInfoAsync(dirUri);
   if (!info.exists) {

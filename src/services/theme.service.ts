@@ -2,6 +2,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
+import { KATEX_CSS } from './markdown.service';
 
 const THEMES_KEY = 'mobmark_themes';
 const ACTIVE_THEME_KEY = 'mobmark_active_theme';
@@ -51,10 +52,13 @@ table{display:block!important;overflow-x:auto!important;max-width:100%!important
 th,td{word-break:break-word!important;white-space:normal!important;}
 /* Images */
 img{max-width:100%!important;height:auto!important;}
-mark{background-color:var(--accent-color,#ff0);color:inherit!important;padding:0 2px;border-radius:2px;}
+mark{background-color:var(--accent-color,var(--link-color,var(--primary-color,rgba(188,106,58,0.25))));color:inherit!important;padding:0 2px;border-radius:3px;}
 sup,sub{font-size:0.8em}
 .footnotes{font-size:.85em;color:var(--control-text-color,#777);border-top:1px solid var(--border-color,#ddd);margin-top:2em;padding-top:1em}
-.footnotes a{color:var(--accent-color,#06c)}
+.footnotes a{color:var(--accent-color,var(--link-color,#06c))}
+.note-highlight{background-color:inherit!important;border-bottom:1.5px dashed var(--accent-color,var(--link-color,var(--primary-color,rgba(70,130,180,0.5))));padding:0 2px;color:inherit;border-radius:2px 2px 0 0}
+.note-marker{cursor:pointer;font-size:0.85em;margin-left:1px}
+.note-marker a{text-decoration:none!important}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
@@ -151,7 +155,9 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>${KATEX_CSS}</style>
 <style>${css}</style>
+<style>${FORCED_CSS}</style>
 </head>
 <body>
 <div id="write">${bodyHTML}</div>
@@ -163,6 +169,48 @@ window.addEventListener('scroll', function() {
     window.ReactNativeWebView.postMessage(JSON.stringify({scrollY: window.scrollY || 0}));
   }, 150);
 }, {passive: true});
+document.addEventListener('click', function(e) {
+  var m = e.target.closest('.note-marker');
+  if (m) {
+    e.preventDefault();
+    var notesAttr = m.getAttribute('data-notes');
+    var notes = [];
+    try { notes = JSON.parse(notesAttr); } catch(e) {}
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'note', notes: notes, text: m.getAttribute('data-text')}));
+  }
+});
+var ctxRange = null, ctxTapOnSel = false;
+document.addEventListener('selectionchange', function() {
+  var sel = window.getSelection();
+  if (sel && !sel.isCollapsed) ctxRange = sel.getRangeAt(0).cloneRange();
+  // keep ctxRange when selection collapses — tap on prev selection area still triggers menu
+});
+document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+document.addEventListener('touchstart', function(e) {
+  ctxTapOnSel = false;
+  if (ctxRange && e.touches.length === 1) {
+    var t = e.touches[0];
+    var rects = ctxRange.getClientRects();
+    var hit = false;
+    for (var i = 0; i < rects.length; i++) {
+      if (t.clientX >= rects[i].left && t.clientX <= rects[i].right && t.clientY >= rects[i].top && t.clientY <= rects[i].bottom) {
+        hit = true; break;
+      }
+    }
+    if (hit) ctxTapOnSel = true; else ctxRange = null;
+  }
+});
+document.addEventListener('touchend', function(e) {
+  if (ctxTapOnSel) {
+    ctxTapOnSel = false;
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(ctxRange);
+    var html = '';
+    try { var d = document.createElement('div'); d.appendChild(sel.getRangeAt(0).cloneContents()); html = d.innerHTML; } catch(e) {}
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString(), selectionHTML: html}));
+  }
+});
 </script>
 </body>
 </html>`;
@@ -222,10 +270,39 @@ window.addEventListener('scroll', function() {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: window.scrollY || 0}));
   }, 150);
 }, {passive: true});
+var ctxRange = null, ctxTapOnSel = false;
 document.addEventListener('selectionchange', function() {
   var sel = window.getSelection();
   var has = sel && !sel.isCollapsed;
   window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', hasSelection: has}));
+  if (has) ctxRange = sel.getRangeAt(0).cloneRange();
+  // keep ctxRange when selection collapses — tap on prev selection area still triggers menu
+});
+document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+document.addEventListener('touchstart', function(e) {
+  ctxTapOnSel = false;
+  if (ctxRange && e.touches.length === 1) {
+    var t = e.touches[0];
+    var rects = ctxRange.getClientRects();
+    var hit = false;
+    for (var i = 0; i < rects.length; i++) {
+      if (t.clientX >= rects[i].left && t.clientX <= rects[i].right && t.clientY >= rects[i].top && t.clientY <= rects[i].bottom) {
+        hit = true; break;
+      }
+    }
+    if (hit) ctxTapOnSel = true; else ctxRange = null;
+  }
+});
+document.addEventListener('touchend', function(e) {
+  if (ctxTapOnSel) {
+    ctxTapOnSel = false;
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(ctxRange);
+    var html = '';
+    try { var d = document.createElement('div'); d.appendChild(sel.getRangeAt(0).cloneContents()); html = d.innerHTML; } catch(e) {}
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString(), selectionHTML: html}));
+  }
 });
 </script>
 </body>

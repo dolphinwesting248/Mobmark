@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@types/katex": "^0.16.8",
     "expo": "~56.0.8",
     "expo-constants": "~56.0.16",
     "expo-document-picker": "~56.0.4",
@@ -15,6 +16,7 @@
     "expo-splash-screen": "~56.0.10",
     "expo-status-bar": "~56.0.4",
     "highlight.js": "^11.11.1",
+    "katex": "^0.17.0",
     "marked": "^18.0.4",
     "marked-highlight": "^2.2.4",
     "react": "19.2.3",

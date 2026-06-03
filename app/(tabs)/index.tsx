@@ -26,7 +26,7 @@ import { PromptModal } from '../../src/components/PromptModal';
 import { SearchModal } from '../../src/components/SearchModal';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
-import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir, addRecentFile, loadRecentFiles } from '../../src/services/file.service';
+import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir, addRecentFile, removeRecentFile, clearRecentFiles, loadRecentFiles, updateRenamedFile } from '../../src/services/file.service';
 import { MoveFileModal } from '../../src/components/MoveFileModal';
 import { FileInfo, CurrentFile } from '../../src/types';
 
@@ -60,6 +60,11 @@ export default function FileListScreen() {
   const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
   const [searchVisible, setSearchVisible] = useState(false);
   const [recentVisible, setRecentVisible] = useState(false);
+
+  // Reload recent files when modal opens
+  useEffect(() => {
+    if (recentVisible) { loadRecentFiles().then(setRecentFiles); }
+  }, [recentVisible]);
   const [fabOpen, setFabOpen] = useState(false);
   const fabAnimY = useRef(new Animated.Value(40)).current;
   const fabAnimOpacity = useRef(new Animated.Value(0)).current;
@@ -181,6 +186,7 @@ export default function FileListScreen() {
     const file = deleteConfirmTarget;
     if (!file) return;
     setDeleteConfirmTarget(null);
+    removeRecentFile(file.uri);
     await deleteFile(file.uri);
     loadFiles();
   };
@@ -265,6 +271,7 @@ export default function FileListScreen() {
     if (!newName) return;
     try {
       const updated = await renameFile(renameTarget.uri, newName, renameTarget.isDirectory);
+      updateRenamedFile(renameTarget.uri, updated.uri, updated.name);
       if (state.currentFile && state.currentFile.uri === renameTarget.uri) {
         actions.openFile({ ...state.currentFile, name: updated.name, uri: updated.uri });
       }
@@ -367,9 +374,16 @@ export default function FileListScreen() {
           <View style={[styles.modalCard, { backgroundColor: colors.bg, borderColor: colors.border }]}>
             <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <Text style={[styles.modalTitleText, { color: colors.heading }]}>Recent files</Text>
-              <TouchableOpacity onPress={() => setRecentVisible(false)}>
-                <Ionicons name="close" size={22} color={colors.muted} />
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                {recentFiles.length > 0 && (
+                  <TouchableOpacity onPress={() => { clearRecentFiles(); setRecentFiles([]); }}>
+                    <Text style={{ fontSize: 14, color: colors.muted }}>Clear</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity onPress={() => setRecentVisible(false)}>
+                  <Ionicons name="close" size={22} color={colors.muted} />
+                </TouchableOpacity>
+              </View>
             </View>
             {recentFiles.length === 0 ? (
               <Text style={{ textAlign: 'center', color: colors.muted, paddingVertical: 32, fontSize: 14 }}>No recent files</Text>
@@ -390,7 +404,10 @@ export default function FileListScreen() {
                     }}
                   >
                     <Ionicons name="document-text-outline" size={20} color={colors.muted} style={{ marginRight: 12 }} />
-                    <Text style={[styles.recentName, { color: colors.heading }]} numberOfLines={1}>{item.name}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.recentName, { color: colors.heading }]} numberOfLines={1}>{item.name}</Text>
+                      <Text style={{ fontSize: 11, color: colors.muted, marginTop: 2 }} numberOfLines={1}>{item.uri.replace(mobmarkRootRef.current, '') || item.name}</Text>
+                    </View>
                   </TouchableOpacity>
                 )}
                 style={{ maxHeight: 360 }}
@@ -438,7 +455,7 @@ export default function FileListScreen() {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.bg, borderColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.heading }]}>{renameTarget ? 'Rename' : 'New file'}</Text>
-            <TextInput style={[styles.modalInput, { backgroundColor: '#fff', borderColor: colors.border, color: colors.heading }]} placeholder={renameTarget ? undefined : 'filename.md'} value={newFileName} onChangeText={setNewFileName} autoFocus onSubmitEditing={renameTarget ? handleRename : handleCreateFile} />
+            <TextInput style={[styles.modalInput, { borderColor: colors.border, color: colors.heading }]} placeholder={renameTarget ? undefined : 'filename.md'} value={newFileName} onChangeText={setNewFileName} autoFocus placeholderTextColor={colors.muted} onSubmitEditing={renameTarget ? handleRename : handleCreateFile} />
             <View style={styles.modalButtons}>
               <TouchableOpacity onPress={() => { setShowNewFileInput(false); setRenameTarget(null); setNewFileName(''); }}>
                 <Text style={[styles.modalCancel, { color: colors.muted }]}>Cancel</Text>
@@ -456,7 +473,7 @@ export default function FileListScreen() {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: colors.bg, borderColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.heading }]}>New folder</Text>
-            <TextInput style={[styles.modalInput, { backgroundColor: '#fff', borderColor: colors.border, color: colors.heading }]} placeholder="folder name" value={newFolderName} onChangeText={setNewFolderName} autoFocus onSubmitEditing={handleCreateFolder} />
+            <TextInput style={[styles.modalInput, { borderColor: colors.border, color: colors.heading }]} placeholder="folder name" placeholderTextColor={colors.muted} value={newFolderName} onChangeText={setNewFolderName} autoFocus onSubmitEditing={handleCreateFolder} />
             <View style={styles.modalButtons}>
               <TouchableOpacity onPress={() => { setShowNewFolderInput(false); setNewFolderName(''); }}>
                 <Text style={[styles.modalCancel, { color: colors.muted }]}>Cancel</Text>

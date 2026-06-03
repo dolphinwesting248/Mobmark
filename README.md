@@ -12,10 +12,11 @@
 - **搜索** — 全文/文件名模糊搜索，文档内 `window.find()` 查找（计数 + 前后跳转 + 大小写）
 - **最近文件** — 自动记录打开历史，时钟图标快速访问
 - **大文件优化** — ref 驱动编辑零 re-render，marked 同步解析，编辑模式卸载 WebView，>128KB 提醒
+- **KaTeX 数学渲染** — 行内 `$...$` + 块级 `$$...$$`，与上下标/脚注无冲突
 
 ## 支持的 Markdown 语法
 
-标题、粗体、斜体、删除线、链接、图片、代码块（语法高亮）、行内代码、引用块、表格（GFM）、任务列表、有序/无序列表、分隔线、Emoji（`:smile:`）、高亮（`==text==`）、上标（`x^2^`）、下标（`H~2~O`）
+标题、粗体、斜体、删除线、链接、图片、代码块（语法高亮）、行内代码、引用块、表格（GFM）、任务列表、有序/无序列表、分隔线、Emoji（`:smile:`）、高亮（`==text==`）、上标（`x^2^`）、下标（`H~2~O`）、脚注（`[^label]`）、KaTeX 公式（`$E=mc^2$` / `$$\sum$$`）
 
 ## 技术栈
 
@@ -23,7 +24,7 @@
 |---|---|
 | 框架 | Expo SDK 56 + TypeScript |
 | 路由 | expo-router (file-based, tabs + stack) |
-| Markdown | marked + highlight.js |
+| Markdown | marked + highlight.js + katex |
 | 预览/编辑 | react-native-webview (双 WebView) |
 | 文件 | expo-file-system (legacy) |
 | 存储 | @react-native-async-storage/async-storage |
