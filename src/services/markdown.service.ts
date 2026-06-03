@@ -3,6 +3,7 @@
 import { marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import hljs from 'highlight.js';
+import markedFootnote from 'marked-footnote';
 
 marked.use(markedHighlight({
   langPrefix: 'hljs language-',
@@ -14,7 +15,11 @@ marked.use(markedHighlight({
   },
 }));
 
+marked.use(markedFootnote());
 marked.setOptions({ gfm: true, breaks: false });
+
+// Clean instance without footnote — used by extractHeadings
+const headingLexer = new (marked as any).Marked({ gfm: true });
 
 // Custom extensions: ==highlight==, ^superscript^, ~subscript~
 const highlightExt: any = {
@@ -63,67 +68,11 @@ const EMOJI: Record<string, string> = {
   plus1: '👍', minus1: '👎', '100': '💯',
 };
 
-// Footnote storage for marked extension
-const footnoteDefs: Record<string, string> = {};
-
-const footnoteDefExt: any = {
-  name: 'footnoteDef',
-  level: 'block',
-  start(src: string) { return src.match(/\[\^/)?.index; },
-  tokenizer(src: string) {
-    const m = /\[\^([^\]]+)\]:\s*(.+)/.exec(src);
-    if (m && m.index === 0) {
-      const label = m[1].trim();
-      footnoteDefs[label] = m[2].trim();
-      return { type: 'footnoteDef', raw: m[0], label, text: m[2].trim() };
-    }
-  },
-  renderer(t: any) { return ''; },
-};
-
-const footnoteRefExt: any = {
-  name: 'footnoteRef',
-  level: 'inline',
-  start(src: string) { return src.indexOf('[^'); },
-  tokenizer(src: string) {
-    const m = /^\[\^([^\]]+)\]/.exec(src);
-    if (m) {
-      const label = m[1].trim();
-      const def = footnoteDefs[label];
-      if (def) {
-        return { type: 'footnoteRef', raw: m[0], label, def };
-      }
-    }
-  },
-  renderer(t: any) {
-    return `<sup id="fnref-${t.label}"><a href="#fn-${t.label}">[${t.label}]</a></sup>`;
-  },
-};
-
-marked.use({ extensions: [footnoteDefExt, footnoteRefExt] });
-
 /** Convert markdown string to HTML body (no wrapper) */
 export function markdownToHTML(md: string): string {
-  // Clear footnote defs from previous parse
-  for (const k of Object.keys(footnoteDefs)) delete footnoteDefs[k];
-
-  // Emoji pre-processing
-  let text = md.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
-
-  const html = marked.parse(text) as string;
-
-  // Append footnotes at end
-  const keys = Object.keys(footnoteDefs);
-  if (keys.length > 0) {
-    let footnotes = '<div class="footnotes"><hr>';
-    for (const label of keys) {
-      footnotes += `<p id="fn-${label}"><sup>[${label}]</sup> ${footnoteDefs[label]} <a href="#fnref-${label}">↩</a></p>`;
-    }
-    footnotes += '</div>';
-    return html + footnotes;
-  }
-
-  return html;
+  // Emoji pre-processing: :smile: → 😄
+  const withEmoji = md.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
+  return marked.parse(withEmoji) as string;
 }
 
 export interface HeadingItem {
@@ -149,7 +98,7 @@ function tokenTokens(token: any): string {
 /** Extract headings from markdown for outline */
 export function extractHeadings(md: string): HeadingItem[] {
   try {
-    const tokens = marked.lexer(md);
+    const tokens = headingLexer.lexer(md);
     const headings: HeadingItem[] = [];
     for (const token of tokens) {
       if (token.type === 'heading') {
