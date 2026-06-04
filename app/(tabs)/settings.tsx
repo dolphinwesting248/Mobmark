@@ -144,8 +144,8 @@ export default function SettingsScreen() {
   };
 
   const adjustFontSize = (delta: number) => {
-    const n = (parseInt(localFontSize, 10) || 15) + delta;
-    if (n >= 10 && n <= 30) setLocalFontSize(String(n));
+    const n = Math.min(30, Math.max(10, (parseInt(localFontSize, 10) || 15) + delta));
+    setLocalFontSize(String(n));
   };
 
   const activeTheme = state.themes.find(t => t.id === state.activeThemeId);
@@ -199,6 +199,10 @@ export default function SettingsScreen() {
                   style={[styles.fontInput, { color: theme.textColor, borderColor: theme.borderColor }]}
                   value={localFontSize}
                   onChangeText={setLocalFontSize}
+                  onEndEditing={() => {
+                    const n = parseInt(localFontSize, 10) || 15;
+                    setLocalFontSize(String(Math.min(30, Math.max(10, n))));
+                  }}
                   keyboardType="number-pad"
                   maxLength={2}
                 />
