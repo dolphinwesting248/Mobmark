@@ -14,7 +14,7 @@ function parseTable(md: string): { headers: string[]; rows: string[][] } {
   );
   const headers = cells[0];
   // Skip separator line (e.g. |---|---|)
-  const sepIdx = cells.findIndex((_, i) => i > 0 && cells[i].every(c => /^-+$/.test(c)));
+  const sepIdx = cells.findIndex((_, i) => i > 0 && cells[i].every(c => /^:?-+:?$/.test(c)));
   const dataRows = sepIdx > 0 ? cells.slice(sepIdx + 1) : cells.slice(1);
   return { headers, rows: dataRows };
 }
