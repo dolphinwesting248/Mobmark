@@ -86,7 +86,7 @@ export default function EditorScreen() {
   const previewPageRef = useRef(0);
   const pendingPageRestoreRef = useRef<number | null>(null);
   const fileNavOpacity = useRef(new Animated.Value(1)).current;
-  const fileNavLock = useRef(false);
+  const pendingFileNavFadeIn = useRef(false);
 
   const feedTypewriter = useCallback((chunk: string) => {
     if (!chunk || typeof chunk !== 'string') return;
@@ -248,7 +248,7 @@ export default function EditorScreen() {
     } catch {}
   }, []);
 
-  // Restore preview scroll
+  // Restore preview scroll + file nav fade-in
   const handlePreviewLoadEnd = useCallback(() => {
     if (webViewScrollYRef.current > 0) {
       previewRef.current?.injectJavaScript(
@@ -261,6 +261,18 @@ export default function EditorScreen() {
       previewRef.current?.injectJavaScript(
         `if(window.__showPage)window.__showPage(${restorePage});true;`
       );
+    }
+    if (pendingFileNavFadeIn.current) {
+      pendingFileNavFadeIn.current = false;
+      Animated.timing(fileNavOpacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+    }
+  }, []);
+
+  // File nav fade-in for editor mode
+  const handleEditorLoadEnd = useCallback(() => {
+    if (pendingFileNavFadeIn.current) {
+      pendingFileNavFadeIn.current = false;
+      Animated.timing(fileNavOpacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
     }
   }, []);
 
@@ -346,8 +358,8 @@ export default function EditorScreen() {
   }, [tableRows, tableCols, editorRef]);
 
   const navigateFile = useCallback((content: string, uri: string, name: string) => {
-    if (fileNavLock.current) return;
-    fileNavLock.current = true;
+    if (pendingFileNavFadeIn.current) return;
+    pendingFileNavFadeIn.current = true;
     Animated.timing(fileNavOpacity, { toValue: 0, duration: 100, useNativeDriver: true }).start(() => {
       contentRef.current = content;
       lastSavedRef.current = content;
@@ -360,8 +372,13 @@ export default function EditorScreen() {
       } else {
         setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       }
-      Animated.timing(fileNavOpacity, { toValue: 1, duration: 180, useNativeDriver: true })
-        .start(() => { fileNavLock.current = false; });
+      // Fallback: fade in after 1.5s if onLoadEnd doesn't fire
+      setTimeout(() => {
+        if (pendingFileNavFadeIn.current) {
+          pendingFileNavFadeIn.current = false;
+          Animated.timing(fileNavOpacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+        }
+      }, 1500);
     });
   }, [isPreview, css, theme, state.preferences.fontSize, actions]);
 
@@ -749,6 +766,7 @@ export default function EditorScreen() {
               scrollEnabled
               showsVerticalScrollIndicator
               onMessage={handleEditorMessage}
+              onLoadEnd={handleEditorLoadEnd}
               hideKeyboardAccessoryView
             />
           )}
