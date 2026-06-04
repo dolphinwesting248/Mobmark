@@ -130,7 +130,6 @@ export default function FileListScreen() {
   const goToParent = useCallback(() => {
     const parent = currentDir.replace(/\/$/, '').replace(/\/[^/]+$/, '') + '/';
     if (parent.length >= mobmarkRootRef.current.length) {
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       navigateToFolder(parent);
     }
   }, [currentDir, navigateToFolder]);
