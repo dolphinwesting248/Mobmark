@@ -369,6 +369,7 @@ export default function EditorScreen() {
     ? [
         { key: "copy", label: "Copy", icon: "copy-outline" },
         { key: "cut", label: "Cut", icon: "cut-outline" },
+        { key: "delete", label: "Delete", icon: "trash-outline" },
         { key: "selectAll", label: "Select All", icon: "checkbox-outline" },
         ...(hasTaskItems
           ? [
@@ -409,6 +410,11 @@ export default function EditorScreen() {
         break;
       case 'copy':
         ref.current?.injectJavaScript('document.execCommand("copy");true;');
+        break;
+      case 'delete':
+        ref.current?.injectJavaScript(
+          `(function(){var el=document.getElementById('editor');el.focus();document.execCommand('delete');el.dispatchEvent(new Event('input',{bubbles:true}));})();true;`
+        );
         break;
       case 'selectAll':
         if (isPreview) {
