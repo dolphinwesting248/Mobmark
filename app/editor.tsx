@@ -62,6 +62,8 @@ export default function EditorScreen() {
   const [tableError, setTableError] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
   const [ctxMenuVisible, setCtxMenuVisible] = useState(false);
   const ctxMenuStateRef = useRef<{ hasSelection: boolean; selectedText?: string }>({ hasSelection: false });
   const [translateVisible, setTranslateVisible] = useState(false);
@@ -238,6 +240,9 @@ export default function EditorScreen() {
         editorScrollYRef.current = data.scrollY;
       } else if (data.type === 'selection') {
         setHasSelection(data.hasSelection);
+      } else if (data.type === 'undostate') {
+        setCanUndo(data.canUndo);
+        setCanRedo(data.canRedo);
       } else if (data.type === 'contextmenu') {
         ctxMenuStateRef.current = data;
         setCtxMenuVisible(true);
@@ -581,25 +586,35 @@ export default function EditorScreen() {
         <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={theme.accentColor} />
         </TouchableOpacity>
-        {!isPreview && (
-          <>
+        <View style={styles.fileNameRow}>
+          {!isPreview && (
             <TouchableOpacity
-              style={styles.modeBtn}
               onPress={() => editorRef.current?.injectJavaScript('document.execCommand("undo");true;')}
+              style={{ paddingHorizontal: 6 }}
             >
-              <Ionicons name="arrow-undo-outline" size={22} color={theme.accentColor} />
+              <Ionicons
+                name={canUndo ? 'arrow-undo' : 'arrow-undo-outline'}
+                size={20}
+                color={canUndo ? theme.accentColor : theme.mutedColor}
+              />
             </TouchableOpacity>
+          )}
+          <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
+            {state.currentFile.name}
+          </Text>
+          {!isPreview && (
             <TouchableOpacity
-              style={styles.modeBtn}
               onPress={() => editorRef.current?.injectJavaScript('document.execCommand("redo");true;')}
+              style={{ paddingHorizontal: 6 }}
             >
-              <Ionicons name="arrow-redo-outline" size={22} color={theme.accentColor} />
+              <Ionicons
+                name={canRedo ? 'arrow-redo' : 'arrow-redo-outline'}
+                size={20}
+                color={canRedo ? theme.accentColor : theme.mutedColor}
+              />
             </TouchableOpacity>
-          </>
-        )}
-        <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
-          {state.currentFile.name}
-        </Text>
+          )}
+        </View>
         <TouchableOpacity onPress={() => setFindVisible(!findVisible)} style={styles.modeBtn}>
           <Ionicons name="search-outline" size={22} color={theme.accentColor} />
         </TouchableOpacity>
@@ -995,7 +1010,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   backBtn: { paddingRight: 12 },
-  fileName: { flex: 1, fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  fileNameRow: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  fileName: { fontSize: 16, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
   modeBtn: { paddingLeft: 12 },
   contentArea: { flex: 1, position: 'relative' },
   panel: {

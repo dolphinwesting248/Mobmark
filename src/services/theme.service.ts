@@ -390,6 +390,9 @@ el.addEventListener('input', function() {
   debounce = setTimeout(function() {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'content', text: el.innerText}));
   }, 250);
+  var u=document.queryCommandEnabled('undo');
+  var r=document.queryCommandEnabled('redo');
+  window.ReactNativeWebView.postMessage(JSON.stringify({type:'undostate',canUndo:!!u,canRedo:!!r}));
 });
 var scrollDebounce;
 window.addEventListener('scroll', function() {
