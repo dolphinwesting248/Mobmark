@@ -64,7 +64,7 @@ export default function EditorScreen() {
   const [hasSelection, setHasSelection] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
-  const [eyeCare, setEyeCare] = useState(false);
+  const eyeCare = state.preferences.eyeCare;
   const [ctxMenuVisible, setCtxMenuVisible] = useState(false);
   const ctxMenuStateRef = useRef<{ hasSelection: boolean; selectedText?: string }>({ hasSelection: false });
   const [translateVisible, setTranslateVisible] = useState(false);
@@ -640,13 +640,6 @@ export default function EditorScreen() {
         </TouchableOpacity>
         <TouchableOpacity onPress={() => setOutlineVisible(true)} style={styles.modeBtn}>
           <Ionicons name="list-outline" size={24} color={theme.accentColor} />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => setEyeCare(!eyeCare)} style={styles.modeBtn}>
-          <Ionicons
-            name={eyeCare ? 'eye' : 'eye-outline'}
-            size={22}
-            color={eyeCare ? theme.accentColor : theme.mutedColor}
-          />
         </TouchableOpacity>
         <TouchableOpacity onPress={handleToggleMode} style={styles.modeBtn}>
           <Ionicons

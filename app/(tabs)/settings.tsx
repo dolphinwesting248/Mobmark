@@ -234,6 +234,23 @@ export default function SettingsScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* OTHER section */}
+        <Text style={[styles.sectionTitle, { color: theme.mutedColor, marginTop: 20 }]}>Other</Text>
+        <View style={[styles.sectionCard, { borderColor: theme.borderColor }]}>
+          <View style={styles.fieldRowHorizontal}>
+            <Text style={[styles.fieldLabel, { color: theme.mutedColor, marginBottom: 0 }]}>Eye Care</Text>
+            <TouchableOpacity
+              style={[styles.toolToggle, { backgroundColor: state.preferences.eyeCare ? theme.accentColor : theme.borderColor, borderColor: state.preferences.eyeCare ? theme.accentColor : theme.borderColor, alignItems: state.preferences.eyeCare ? 'flex-end' as const : 'flex-start' as const }]}
+              onPress={() => {
+                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                actions.updatePreferences({ eyeCare: !state.preferences.eyeCare });
+              }}
+            >
+              <View style={[styles.toggleDot, { backgroundColor: '#fff' }]} />
+            </TouchableOpacity>
+          </View>
+        </View>
       </ScrollView>
 
       {/* Theme picker modal */}
@@ -467,6 +484,8 @@ const styles = StyleSheet.create({
   fontInput: { width: 56, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6, fontSize: 16, textAlign: 'center', fontWeight: '600' },
   toolbarBtn: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },
   translateModalCard: { width: 340, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
+  toolToggle: { width: 44, height: 26, borderRadius: 13, borderWidth: 1.5, justifyContent: 'center', paddingHorizontal: 3 },
+  toggleDot: { width: 18, height: 18, borderRadius: 9 },
   toolbarModalCard: { width: 340, maxHeight: '75%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   toolSectionLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 6 },
   toolChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
