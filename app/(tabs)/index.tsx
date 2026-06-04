@@ -3,7 +3,6 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   FlatList,
-  LayoutAnimation,
   ScrollView,
   TouchableOpacity,
   Pressable,
@@ -14,6 +13,7 @@ import {
   ActivityIndicator,
   Animated,
   BackHandler,
+  Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -69,6 +69,9 @@ export default function FileListScreen() {
   const [fabOpen, setFabOpen] = useState(false);
   const fabAnimY = useRef(new Animated.Value(40)).current;
   const fabAnimOpacity = useRef(new Animated.Value(0)).current;
+  const folderSlideAnim = useRef(new Animated.Value(0)).current;
+  const folderAnimLock = useRef(false);
+  const { width: screenW } = Dimensions.get('window');
   const [loadingFile, setLoadingFile] = useState(false);
   const [initializing, setInitializing] = useState(true);
   const [recentFiles, setRecentFiles] = useState<Array<{uri:string;name:string;time:number}>>([]);
@@ -121,18 +124,39 @@ export default function FileListScreen() {
   }, [currentDir]);
 
   const navigateToFolder = useCallback((dirUri: string) => {
+    if (folderAnimLock.current) return;
     const dir = dirUri.endsWith('/') ? dirUri : dirUri + '/';
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setCurrentDir(dir);
-    scanDirectory(dir).then(setFiles).catch(() => {});
-  }, []);
+    folderAnimLock.current = true;
+    folderSlideAnim.setValue(0);
+    Animated.timing(folderSlideAnim, {
+      toValue: -screenW, duration: 180, useNativeDriver: true,
+    }).start(() => {
+      setCurrentDir(dir);
+      scanDirectory(dir).then(setFiles).catch(() => {});
+      folderSlideAnim.setValue(screenW);
+      Animated.timing(folderSlideAnim, {
+        toValue: 0, duration: 200, useNativeDriver: true,
+      }).start(() => { folderAnimLock.current = false; });
+    });
+  }, [screenW]);
 
   const goToParent = useCallback(() => {
+    if (folderAnimLock.current) return;
     const parent = currentDir.replace(/\/$/, '').replace(/\/[^/]+$/, '') + '/';
-    if (parent.length >= mobmarkRootRef.current.length) {
-      navigateToFolder(parent);
-    }
-  }, [currentDir, navigateToFolder]);
+    if (parent.length < mobmarkRootRef.current.length) return;
+    folderAnimLock.current = true;
+    folderSlideAnim.setValue(0);
+    Animated.timing(folderSlideAnim, {
+      toValue: screenW, duration: 180, useNativeDriver: true,
+    }).start(() => {
+      setCurrentDir(parent);
+      scanDirectory(parent).then(setFiles).catch(() => {});
+      folderSlideAnim.setValue(-screenW);
+      Animated.timing(folderSlideAnim, {
+        toValue: 0, duration: 200, useNativeDriver: true,
+      }).start(() => { folderAnimLock.current = false; });
+    });
+  }, [currentDir, screenW]);
 
   const isRoot = currentDir === mobmarkRootRef.current;
 
@@ -306,8 +330,23 @@ export default function FileListScreen() {
     );
   }
 
+  const touchStartRef = useRef({ x: 0, y: 0 });
+
   return (
     <Animated.View style={{ flex: 1, opacity: screenFade }}>
+    <Animated.View
+      style={{ flex: 1, transform: [{ translateX: folderSlideAnim }] }}
+      onTouchStart={e => {
+        if (e.nativeEvent.touches.length === 1) {
+          touchStartRef.current = { x: e.nativeEvent.touches[0].pageX, y: e.nativeEvent.touches[0].pageY };
+        }
+      }}
+      onTouchEnd={e => {
+        const dx = e.nativeEvent.changedTouches[0].pageX - touchStartRef.current.x;
+        const dy = e.nativeEvent.changedTouches[0].pageY - touchStartRef.current.y;
+        if (Math.abs(dx) > Math.abs(dy) && dx > 60 && !isRoot) goToParent();
+      }}
+    >
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <View style={[styles.dirBar, { paddingTop: insets.top + 8, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         {!isRoot && (
@@ -514,6 +553,7 @@ export default function FileListScreen() {
         </View>
       </Modal>
     </View>
+    </Animated.View>
     </Animated.View>
   );
 }
