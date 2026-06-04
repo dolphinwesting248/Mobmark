@@ -385,18 +385,24 @@ html, body { height: 100%; background: ${bgColor}; }
 <script>
 var el = document.getElementById('editor');
 var debounce;
-// Auto-continue lists on Enter
-el.addEventListener('keydown', function(e) {
-  if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey) return;
+function getCursorTextPos() {
   var sel = window.getSelection();
-  if (!sel.rangeCount) return;
-  // Get text before cursor within the editor
+  if (!sel.rangeCount) return -1;
   var range = document.createRange();
   range.setStart(el, 0);
   range.setEnd(sel.anchorNode, sel.anchorOffset);
-  var before = range.toString();
-  var lineStart = before.lastIndexOf('\\n');
-  var line = (lineStart === -1 ? before : before.substring(lineStart + 1)).trimEnd();
+  return range.toString().length;
+}
+// Auto-continue lists on Enter
+el.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey) return;
+  var pos = getCursorTextPos();
+  if (pos < 0) return;
+  var full = el.innerText;
+  var lineStart = full.lastIndexOf('\\n', pos - 1);
+  var lineEnd = full.indexOf('\\n', pos);
+  if (lineEnd === -1) lineEnd = full.length;
+  var line = (lineStart === -1 ? full.substring(0, lineEnd) : full.substring(lineStart + 1, lineEnd)).trimEnd();
   // Task list: - [ ] or - [x]
   var taskMatch = line.match(/^(\\s*)([-\\*\\+])\\s+\\[([ xX])\\]\\s+(.*)/);
   // Ordered list: 1. or 1)
@@ -411,7 +417,6 @@ el.addEventListener('keydown', function(e) {
   } else if (ulMatch && ulMatch[3].trim()) {
     insert = ulMatch[1] + ulMatch[2] + ' ';
   }
-  // Empty item (only prefix, no text): just let Enter work normally to end the list
   if (insert !== null) {
     e.preventDefault();
     document.execCommand('insertText', false, '\\n' + insert);
