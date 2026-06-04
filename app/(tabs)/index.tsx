@@ -13,7 +13,7 @@ import {
   ActivityIndicator,
   Animated,
   BackHandler,
-  Dimensions,
+  LayoutAnimation,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -69,9 +69,6 @@ export default function FileListScreen() {
   const [fabOpen, setFabOpen] = useState(false);
   const fabAnimY = useRef(new Animated.Value(40)).current;
   const fabAnimOpacity = useRef(new Animated.Value(0)).current;
-  const folderSlideAnim = useRef(new Animated.Value(0)).current;
-  const folderAnimLock = useRef(false);
-  const { width: screenW } = Dimensions.get('window');
   const [loadingFile, setLoadingFile] = useState(false);
   const [initializing, setInitializing] = useState(true);
   const [recentFiles, setRecentFiles] = useState<Array<{uri:string;name:string;time:number}>>([]);
@@ -125,39 +122,19 @@ export default function FileListScreen() {
   }, [currentDir]);
 
   const navigateToFolder = useCallback((dirUri: string) => {
-    if (folderAnimLock.current) return;
     const dir = dirUri.endsWith('/') ? dirUri : dirUri + '/';
-    folderAnimLock.current = true;
-    folderSlideAnim.setValue(0);
-    Animated.timing(folderSlideAnim, {
-      toValue: -screenW, duration: 180, useNativeDriver: true,
-    }).start(() => {
-      setCurrentDir(dir);
-      scanDirectory(dir).then(setFiles).catch(() => {});
-      folderSlideAnim.setValue(screenW);
-      Animated.timing(folderSlideAnim, {
-        toValue: 0, duration: 200, useNativeDriver: true,
-      }).start(() => { folderAnimLock.current = false; });
-    });
-  }, [screenW]);
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setCurrentDir(dir);
+    scanDirectory(dir).then(setFiles).catch(() => {});
+  }, []);
 
   const goToParent = useCallback(() => {
-    if (folderAnimLock.current) return;
     const parent = currentDir.replace(/\/$/, '').replace(/\/[^/]+$/, '') + '/';
     if (parent.length < mobmarkRootRef.current.length) return;
-    folderAnimLock.current = true;
-    folderSlideAnim.setValue(0);
-    Animated.timing(folderSlideAnim, {
-      toValue: screenW, duration: 180, useNativeDriver: true,
-    }).start(() => {
-      setCurrentDir(parent);
-      scanDirectory(parent).then(setFiles).catch(() => {});
-      folderSlideAnim.setValue(-screenW);
-      Animated.timing(folderSlideAnim, {
-        toValue: 0, duration: 200, useNativeDriver: true,
-      }).start(() => { folderAnimLock.current = false; });
-    });
-  }, [currentDir, screenW]);
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setCurrentDir(parent);
+    scanDirectory(parent).then(setFiles).catch(() => {});
+  }, [currentDir]);
 
   const isRoot = currentDir === mobmarkRootRef.current;
 
@@ -333,8 +310,8 @@ export default function FileListScreen() {
 
   return (
     <Animated.View style={{ flex: 1, opacity: screenFade }}>
-    <Animated.View
-      style={{ flex: 1, transform: [{ translateX: folderSlideAnim }] }}
+    <View
+      style={{ flex: 1 }}
       onTouchStart={e => {
         if (e.nativeEvent.touches.length === 1) {
           touchStartRef.current = { x: e.nativeEvent.touches[0].pageX, y: e.nativeEvent.touches[0].pageY };
@@ -552,7 +529,7 @@ export default function FileListScreen() {
         </View>
       </Modal>
     </View>
-    </Animated.View>
+    </View>
     </Animated.View>
   );
 }
