@@ -1,7 +1,7 @@
 // src/components/TableEditorModal.tsx
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, Modal, StyleSheet, TextInput, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, TextInput, ScrollView, Pressable, Keyboard } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
 
@@ -112,8 +112,9 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
               No table data found in selection.
             </Text>
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator>
-              <View>
+            <Pressable onPress={() => { if (editingCell) { commitEdit(editingCell.r, editingCell.c, editingCell.isHeader, editValue); Keyboard.dismiss(); } }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator scrollEnabled={!editingCell} keyboardShouldPersistTaps="handled">
+              <View pointerEvents="box-none">
                 <View style={styles.colControls}>
                   {headers.map((_, ci) => (
                     <TouchableOpacity key={ci} style={[styles.colBtn, { borderColor: theme.borderColor, borderWidth: StyleSheet.hairlineWidth }]} onPress={() => delCol(ci)}>
@@ -202,6 +203,7 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                 </TouchableOpacity>
               </View>
             </ScrollView>
+            </Pressable>
           )}
         </View>
       </View>
