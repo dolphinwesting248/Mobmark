@@ -353,7 +353,7 @@ export default function SettingsScreen() {
                       {tool.label}
                     </Text>
                     <TouchableOpacity
-                      style={[styles.toolToggle, { backgroundColor: isDisabled ? theme.borderColor : theme.accentColor, alignItems: isDisabled ? 'flex-start' as const : 'flex-end' as const }]}
+                      style={[styles.toolToggle, { backgroundColor: isDisabled ? theme.borderColor : theme.accentColor, borderColor: isDisabled ? theme.borderColor : theme.accentColor, alignItems: isDisabled ? 'flex-start' as const : 'flex-end' as const }]}
                       onPress={() => {
                         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                         setLocalToolbarDisabled(
