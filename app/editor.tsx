@@ -266,7 +266,7 @@ export default function EditorScreen() {
     if (isPreview) {
       const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       previewRef.current?.injectJavaScript(
-        `(function(){var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){var page=hs[i].closest('.page-section');if(page&&window.__showPage){var pn=parseInt(page.getAttribute('data-page'));window.__showPage(pn);setTimeout(function(){hs[i].scrollIntoView({behavior:'smooth',block:'start'});},400);}else if(page){{var pages=document.querySelectorAll('.page-section');for(var j=0;j<pages.length;j++)pages[j].style.display='none';page.style.display='block';}hs[i].scrollIntoView({behavior:'smooth',block:'start'});}break;}})();true;`
+        `(function(){var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){(function(h){var page=h.closest('.page-section');if(page&&window.__showPage){var pn=parseInt(page.getAttribute('data-page'));window.__showPage(pn);setTimeout(function(){h.scrollIntoView({behavior:'smooth',block:'start'});},400);}else{h.scrollIntoView({behavior:'smooth',block:'start'});}})(hs[i]);break;}})();true;`
       );
     } else {
       // Edit mode: heading lines have span#id from buildEditorHTML
