@@ -5,12 +5,22 @@ import { View, Text, TouchableOpacity, Modal, StyleSheet, TextInput, ScrollView 
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
 
+const CELL_RE = /\|\s*([^|]*?)\s*(?=\|)/g;
+
+function parseRow(line: string): string[] {
+  const cells: string[] = [];
+  let m: RegExpExecArray | null;
+  CELL_RE.lastIndex = 0;
+  while ((m = CELL_RE.exec(line)) !== null) {
+    cells.push(m[1].trim());
+  }
+  return cells;
+}
+
 function parseTable(md: string): { headers: string[]; rows: string[][] } {
   const lines = md.split('\n').map(l => l.trim()).filter(l => l.includes('|'));
   if (lines.length === 0) return { headers: [], rows: [] };
-  const cells = lines.map(l =>
-    l.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim())
-  );
+  const cells = lines.map(parseRow);
   const headers = cells[0];
   const sepIdx = cells.findIndex((_, i) => i > 0 && cells[i].every(c => /^:?-+:?$/.test(c)));
   const dataRows = sepIdx > 0 ? cells.slice(sepIdx + 1) : cells.slice(1);
