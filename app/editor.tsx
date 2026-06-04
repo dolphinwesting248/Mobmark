@@ -264,12 +264,11 @@ export default function EditorScreen() {
   // Scroll to heading — cross-page aware in preview mode
   const scrollToHeading = useCallback((id: string, text: string) => {
     if (isPreview) {
-      const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
       previewRef.current?.injectJavaScript(
-        `(function(){var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){(function(h){var page=h.closest('.page-section');if(page&&window.__showPage){var pn=parseInt(page.getAttribute('data-page'));window.__showPage(pn);setTimeout(function(){h.scrollIntoView({behavior:'smooth',block:'start'});},400);}else{h.scrollIntoView({behavior:'smooth',block:'start'});}})(hs[i]);break;}})();true;`
+        `(function(){var el=document.getElementById('${id}');if(!el){var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){var t=(hs[i].textContent||'').replace(/\\s+/g,' ').trim();var q='${escaped}'.replace(/\\s+/g,' ').trim();if(t===q){el=hs[i];break;}}}if(el){var page=el.closest('.page-section');if(page&&window.__showPage){var pn=parseInt(page.getAttribute('data-page'));window.__showPage(pn);setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'start'});},400);}else if(page){var pages=document.querySelectorAll('.page-section');for(var j=0;j<pages.length;j++)pages[j].style.display='none';page.style.display='block';el.scrollIntoView({behavior:'smooth',block:'start'});}else{el.scrollIntoView({behavior:'smooth',block:'start'});}}})();true;`
       );
     } else {
-      // Edit mode: heading lines have span#id from buildEditorHTML
       editorRef.current?.injectJavaScript(
         `var el=document.getElementById('${id}');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});true;`
       );
