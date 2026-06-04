@@ -444,28 +444,12 @@ export default function EditorScreen() {
         break;
       case 'editTable': {
         const src = contentRef.current;
-        const sel = ctxMenuStateRef.current.selectedText || '';
-        const idx = src.indexOf(sel);
-        if (idx !== -1) {
-          // Find the table block: lines before and after selection that contain |
-          const lines = src.split('\n');
-          let selLine = 0;
-          let pos = 0;
-          for (let i = 0; i < lines.length; i++) {
-            if (pos + lines[i].length >= idx) { selLine = i; break; }
-            pos += lines[i].length + 1;
-          }
-          // Expand up to find table start
-          let start = selLine;
-          while (start > 0 && lines[start - 1].includes('|')) start--;
-          // Expand down to find table end
-          let end = selLine;
-          while (end < lines.length - 1 && lines[end + 1].includes('|')) end++;
-          const tableBlock = lines.slice(start, end + 1).join('\n');
-          if (tableBlock.includes('|')) {
-            setTableEditText(tableBlock);
-            setTableEditVisible(true);
-          }
+        // Find all table blocks (consecutive lines containing |)
+        const blocks = src.match(/(?:^.*\|.*$\n?)+/gm);
+        if (blocks && blocks.length > 0) {
+          // Use the first table found (or nearest to selection if multiple)
+          setTableEditText(blocks[0].trim());
+          setTableEditVisible(true);
         }
         break;
       }

@@ -6,14 +6,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
 
 function parseTable(md: string): { headers: string[]; rows: string[][] } {
-  // Accept any line containing | as a table row
   const lines = md.split('\n').map(l => l.trim()).filter(l => l.includes('|'));
   if (lines.length === 0) return { headers: [], rows: [] };
   const cells = lines.map(l =>
     l.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim())
   );
   const headers = cells[0];
-  // Skip separator line (e.g. |---|---|)
   const sepIdx = cells.findIndex((_, i) => i > 0 && cells[i].every(c => /^:?-+:?$/.test(c)));
   const dataRows = sepIdx > 0 ? cells.slice(sepIdx + 1) : cells.slice(1);
   return { headers, rows: dataRows };
@@ -41,8 +39,6 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
   const [rows, setRows] = useState(parsed.rows);
   const [editingCell, setEditingCell] = useState<{ r: number; c: number; isHeader: boolean } | null>(null);
   const [editValue, setEditValue] = useState('');
-
-  const colCount = headers.length;
 
   const startEdit = useCallback((r: number, c: number, isHeader: boolean) => {
     const val = isHeader ? headers[c] : rows[r][c];
@@ -83,6 +79,9 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
 
   if (!visible) return null;
 
+  const colCount = headers.length;
+  const hasData = colCount > 0;
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
@@ -93,65 +92,67 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
               <Text style={[styles.close, { color: theme.mutedColor }]}>✕</Text>
             </TouchableOpacity>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator>
-            <View>
-              {/* Column controls */}
-              <View style={styles.colControls}>
-                {headers.map((_, ci) => (
-                  <TouchableOpacity
-                    key={ci}
-                    style={[styles.delBtn, { borderColor: theme.borderColor }]}
-                    onPress={() => delCol(ci)}
-                  >
-                    <Ionicons name="remove-circle-outline" size={16} color="#c0392b" />
+          {!hasData ? (
+            <Text style={{ color: theme.mutedColor, padding: 24, textAlign: 'center' }}>
+              No table data found in selection.
+            </Text>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator>
+              <View>
+                {/* Column controls */}
+                <View style={styles.colControls}>
+                  {headers.map((_, ci) => (
+                    <TouchableOpacity key={ci} style={[styles.delBtn, { borderColor: theme.borderColor }]} onPress={() => delCol(ci)}>
+                      <Ionicons name="remove-circle-outline" size={16} color="#c0392b" />
+                    </TouchableOpacity>
+                  ))}
+                  <TouchableOpacity style={[styles.addBtn, { borderColor: theme.accentColor }]} onPress={addCol}>
+                    <Ionicons name="add-circle-outline" size={16} color={theme.accentColor} />
                   </TouchableOpacity>
-                ))}
-                <TouchableOpacity style={[styles.addBtn, { borderColor: theme.accentColor }]} onPress={addCol}>
-                  <Ionicons name="add-circle-outline" size={16} color={theme.accentColor} />
-                </TouchableOpacity>
-              </View>
-              {/* Header row */}
-              <View style={styles.row}>
-                {headers.map((cell, ci) => (
-                  <TouchableOpacity
-                    key={ci}
-                    style={[styles.cell, styles.headerCell, { borderColor: theme.borderColor, backgroundColor: theme.codeBgColor }]}
-                    onPress={() => startEdit(0, ci, true)}
-                  >
-                    <Text style={[styles.cellText, { color: theme.headingColor, fontWeight: '700' }]} numberOfLines={1}>
-                      {cell || ' '}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-                <View style={[styles.rowDel, { borderColor: theme.borderColor }]} />
-              </View>
-              {/* Data rows */}
-              {rows.map((row, ri) => (
-                <View key={ri} style={styles.row}>
-                  {row.map((cell, ci) => (
+                </View>
+                {/* Header row */}
+                <View style={styles.row}>
+                  {headers.map((cell, ci) => (
                     <TouchableOpacity
                       key={ci}
-                      style={[styles.cell, { borderColor: theme.borderColor }]}
-                      onPress={() => startEdit(ri, ci, false)}
+                      style={[styles.cell, styles.headerCell, { borderColor: theme.borderColor, backgroundColor: theme.codeBgColor }]}
+                      onPress={() => startEdit(0, ci, true)}
                     >
-                      <Text style={[styles.cellText, { color: theme.textColor }]} numberOfLines={1}>
-                        {cell || ' '}
+                      <Text style={[styles.cellText, { color: theme.headingColor, fontWeight: '700' }]} numberOfLines={2}>
+                        {cell || ' '}
                       </Text>
                     </TouchableOpacity>
                   ))}
-                  <TouchableOpacity style={[styles.rowDel, { borderColor: theme.borderColor }]} onPress={() => delRow(ri)}>
-                    <Ionicons name="close" size={14} color={theme.mutedColor} />
-                  </TouchableOpacity>
+                  <View style={[styles.rowDel, { borderColor: theme.borderColor }]} />
                 </View>
-              ))}
-              {/* Add row button */}
-              <TouchableOpacity style={[styles.addRow, { borderColor: theme.accentColor }]} onPress={addRow}>
-                <Ionicons name="add-circle-outline" size={18} color={theme.accentColor} />
-                <Text style={{ color: theme.accentColor, fontSize: 13, marginLeft: 4 }}>Add row</Text>
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-          {/* Cell edit input */}
+                {/* Data rows */}
+                {rows.map((row, ri) => (
+                  <View key={ri} style={styles.row}>
+                    {row.map((cell, ci) => (
+                      <TouchableOpacity
+                        key={ci}
+                        style={[styles.cell, { borderColor: theme.borderColor }]}
+                        onPress={() => startEdit(ri, ci, false)}
+                      >
+                        <Text style={[styles.cellText, { color: theme.textColor }]} numberOfLines={2}>
+                          {cell || ' '}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                    <TouchableOpacity style={[styles.rowDel, { borderColor: theme.borderColor }]} onPress={() => delRow(ri)}>
+                      <Ionicons name="close" size={14} color={theme.mutedColor} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+                {/* Add row */}
+                <TouchableOpacity style={[styles.addRow, { borderColor: theme.accentColor }]} onPress={addRow}>
+                  <Ionicons name="add-circle-outline" size={18} color={theme.accentColor} />
+                  <Text style={{ color: theme.accentColor, fontSize: 13, marginLeft: 4 }}>Add row</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          )}
+          {/* Cell edit bar */}
           {editingCell && (
             <View style={[styles.editRow, { borderTopColor: theme.borderColor }]}>
               <TextInput
@@ -162,14 +163,14 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                 autoFocus
                 selectTextOnFocus
               />
-              <TouchableOpacity style={[styles.saveBtn, { backgroundColor: theme.accentColor }]} onPress={commitEdit}>
+              <TouchableOpacity style={[styles.saveBtnSmall, { backgroundColor: theme.accentColor }]} onPress={commitEdit}>
                 <Text style={styles.saveBtnText}>OK</Text>
               </TouchableOpacity>
             </View>
           )}
-          {/* Bottom save */}
+          {/* Save */}
           {!editingCell && (
-            <TouchableOpacity style={[styles.saveBtn, { backgroundColor: theme.accentColor, marginTop: 8, marginHorizontal: 16 }]} onPress={handleSave}>
+            <TouchableOpacity style={[styles.saveBtn, { backgroundColor: theme.accentColor }]} onPress={handleSave}>
               <Text style={styles.saveBtnText}>Save Table</Text>
             </TouchableOpacity>
           )}
@@ -196,6 +197,7 @@ const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, marginHorizontal: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 6, marginTop: 4 },
   editRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, gap: 10 },
   editInput: { flex: 1, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15 },
-  saveBtn: { paddingVertical: 10, borderRadius: 8, alignItems: 'center', paddingHorizontal: 24 },
+  saveBtnSmall: { paddingVertical: 8, borderRadius: 8, alignItems: 'center', paddingHorizontal: 18 },
+  saveBtn: { paddingVertical: 10, borderRadius: 8, alignItems: 'center', marginHorizontal: 16, marginVertical: 10 },
   saveBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
 });
