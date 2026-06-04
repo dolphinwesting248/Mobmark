@@ -162,22 +162,22 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <style>${css}</style>
 <style>${FORCED_CSS}</style>
 <style>
-#write { padding-bottom: 64px; }
+#write { padding-bottom: 48px; }
 .page-section { display: none; }
 .page-section.active { display: block; }
 #page-nav {
-  display: none; position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
-  align-items: center; justify-content: center; gap: 10px;
-  padding: 6px 18px; z-index: 100;
+  display: none; position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+  align-items: center; justify-content: center; gap: 8px;
+  padding: 4px 14px; z-index: 100;
   background: var(--bg-color, #fff);
   border: 1px solid var(--border-color, #ddd);
   border-radius: 20px;
-  box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
 }
 #page-nav button {
-  width: 34px; height: 34px; border: none; border-radius: 50%;
+  width: 28px; height: 28px; border: none; border-radius: 50%;
   background: var(--accent-color,var(--link-color,#06c));
-  color: #fff; font-size: 13px;
+  color: #fff; font-size: 12px;
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: opacity 0.2s, transform 0.15s;
@@ -185,8 +185,8 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 #page-nav button:active { transform: scale(0.92); }
 #page-nav button:disabled { opacity: 0.25; pointer-events: none; }
 #page-indicator {
-  color: var(--text-color,#333); font-size: 13px; font-weight: 600;
-  min-width: 60px; text-align: center; letter-spacing: 0.3px;
+  color: var(--text-color,#333); font-size: 12px; font-weight: 600;
+  min-width: 50px; text-align: center; letter-spacing: 0.3px;
   font-variant-numeric: tabular-nums; font-family: -apple-system, system-ui, sans-serif;
 }
 /* Code block copy button */
@@ -385,7 +385,7 @@ document.addEventListener('click', function(e) {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'note', notes: notes, text: m.getAttribute('data-text')}));
   }
 });
-var ctxRange = null, ctxTapOnSel = false;
+var ctxRange = null, ctxTapOnSel = false, lastTapTime = 0;
 document.addEventListener('selectionchange', function() {
   var sel = window.getSelection();
   if (sel && !sel.isCollapsed) ctxRange = sel.getRangeAt(0).cloneRange();
@@ -412,6 +412,16 @@ document.addEventListener('touchend', function(e) {
     sel.removeAllRanges();
     sel.addRange(ctxRange);
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString()}));
+  } else {
+    var now = Date.now();
+    if (now - lastTapTime < 300) {
+      var s = window.getSelection();
+      s.removeAllRanges();
+      var r = document.createRange();
+      r.selectNodeContents(document.getElementById('write') || document.body);
+      s.addRange(r);
+    }
+    lastTapTime = now;
   }
 });
 </script>
@@ -476,13 +486,12 @@ window.addEventListener('scroll', function() {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: window.scrollY || 0}));
   }, 150);
 }, {passive: true});
-var ctxRange = null, ctxTapOnSel = false;
+var ctxRange = null, ctxTapOnSel = false, lastTapTime = 0;
 document.addEventListener('selectionchange', function() {
   var sel = window.getSelection();
   var has = sel && !sel.isCollapsed;
   window.ReactNativeWebView.postMessage(JSON.stringify({type:'selection', hasSelection: has}));
   if (has) ctxRange = sel.getRangeAt(0).cloneRange();
-  // keep ctxRange when selection collapses — tap on prev selection area still triggers menu
 });
 document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 document.addEventListener('touchstart', function(e) {
@@ -506,6 +515,12 @@ document.addEventListener('touchend', function(e) {
     sel.removeAllRanges();
     sel.addRange(ctxRange);
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString()}));
+  } else {
+    var now = Date.now();
+    if (now - lastTapTime < 300) {
+      document.execCommand('selectAll');
+    }
+    lastTapTime = now;
   }
 });
 </script>
