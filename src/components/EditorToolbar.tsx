@@ -82,12 +82,7 @@ export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelec
   return (
     <View style={[styles.container, { borderTopColor: borderColor, backgroundColor: bgColor }]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {tools.length === 0 ? (
-          <Text style={[styles.buttonText, { color: mutedColor, paddingHorizontal: 12 }]}>
-            All shortcuts disabled — configure in Settings
-          </Text>
-        ) : (
-          tools.map((tool, i) => {
+        {tools.map((tool, i) => {
             const isTable = tool.key === 'table';
             const isImage = tool.key === 'image';
             const active = hasSelection && tool.selectionAware;
@@ -112,8 +107,7 @@ export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelec
                 )}
               </TouchableOpacity>
             );
-          })
-        )}
+          })}
       </ScrollView>
     </View>
   );

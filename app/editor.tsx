@@ -628,7 +628,7 @@ export default function EditorScreen() {
         </View>
       )}
 
-      {!isPreview && !findVisible && (
+      {!isPreview && (
         <EditorToolbar
           onInsert={handleInsert}
           onTableInsert={() => setTableDimsVisible(true)}
