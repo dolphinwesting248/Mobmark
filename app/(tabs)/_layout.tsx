@@ -23,6 +23,8 @@ export default function TabLayout() {
           right: 32,
           backgroundColor: theme.bgColor + 'e6',
           borderTopWidth: 0,
+          borderWidth: 1,
+          borderColor: theme.borderColor,
           borderRadius: 20,
           elevation: 8,
           shadowColor: '#000',

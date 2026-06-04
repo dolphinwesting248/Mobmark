@@ -165,13 +165,12 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 .page-section { display: none; }
 .page-section.active { display: block; }
 #page-nav {
-  display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  display: none; position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
   align-items: center; justify-content: center; gap: 10px;
   padding: 6px 18px; z-index: 100;
-  background: rgba(128,128,128,0.12);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(128,128,128,0.15);
-  border-radius: 24px;
+  background: var(--bg-color, #fff);
+  border: 1px solid var(--border-color, #ddd);
+  border-radius: 20px;
   box-shadow: 0 2px 16px rgba(0,0,0,0.07);
 }
 #page-nav button {
