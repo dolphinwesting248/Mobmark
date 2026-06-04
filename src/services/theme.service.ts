@@ -395,7 +395,7 @@ el.addEventListener('keydown', function(e) {
   range.setStart(el, 0);
   range.setEnd(sel.anchorNode, sel.anchorOffset);
   var before = range.toString();
-  var lineStart = before.lastIndexOf('\n');
+  var lineStart = before.lastIndexOf('\\n');
   var line = (lineStart === -1 ? before : before.substring(lineStart + 1)).trimEnd();
   // Task list: - [ ] or - [x]
   var taskMatch = line.match(/^(\\s*)([-\\*\\+])\\s+\\[([ xX])\\]\\s+(.*)/);
@@ -414,7 +414,7 @@ el.addEventListener('keydown', function(e) {
   // Empty item (only prefix, no text): just let Enter work normally to end the list
   if (insert !== null) {
     e.preventDefault();
-    document.execCommand('insertText', false, '\n' + insert);
+    document.execCommand('insertText', false, '\\n' + insert);
     el.dispatchEvent(new Event('input', {bubbles: true}));
   }
 });
