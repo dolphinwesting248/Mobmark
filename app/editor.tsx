@@ -78,6 +78,7 @@ export default function EditorScreen() {
   const [noteView, setNoteView] = useState<'list' | 'detail'>('list');
   const [selectedNoteIdx, setSelectedNoteIdx] = useState(0);
   const [noteShowText, setNoteShowText] = useState(true);
+  const [noteEditing, setNoteEditing] = useState(false);
   const [noteInputVisible, setNoteInputVisible] = useState(false);
   const [noteInput, setNoteInput] = useState('');
   const [noteEditText, setNoteEditText] = useState('');
@@ -925,23 +926,49 @@ export default function EditorScreen() {
         </View>
       </Modal>
 
-      <Modal visible={noteModalVisible} transparent animationType="fade" onRequestClose={() => setNoteModalVisible(false)}>
+      <Modal visible={noteModalVisible} transparent animationType="fade" onRequestClose={() => { setNoteEditing(false); setNoteModalVisible(false); }}>
         <View style={styles.modalOverlay}>
           <View style={[styles.translateCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
             {noteView === 'detail' ? (
               <>
                 <View style={[styles.translateHeader, { borderBottomColor: theme.borderColor }]}>
-                  <TouchableOpacity onPress={() => setNoteView('list')}>
+                  <TouchableOpacity onPress={() => { setNoteEditing(false); setNoteView('list'); }}>
                     <Ionicons name="chevron-back" size={22} color={theme.accentColor} />
                   </TouchableOpacity>
                   <Text style={[styles.translateTitle, { color: theme.headingColor, flex: 1, textAlign: 'center' }]}>Note</Text>
-                  <TouchableOpacity onPress={() => setNoteModalVisible(false)}>
+                  <TouchableOpacity onPress={() => { setNoteEditing(false); setNoteModalVisible(false); }}>
                     <Ionicons name="close" size={22} color={theme.mutedColor} />
                   </TouchableOpacity>
                 </View>
                 <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator>
+                  {/* Note section with edit */}
+                  <View style={[styles.noteSectionHeader, { marginTop: 12 }]}>
+                    <Text style={[styles.translateLabel, { color: theme.mutedColor }]}>Note</Text>
+                    {!noteEditing && (
+                      <TouchableOpacity onPress={() => { setNoteEditing(true); setNoteEditText(noteNotes[selectedNoteIdx]?.c || ''); }}>
+                        <Ionicons name="pencil-outline" size={16} color={theme.accentColor} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                  {noteEditing ? (
+                    <View style={[styles.noteContentCard, { backgroundColor: theme.borderColor + '10', borderColor: theme.accentColor, borderWidth: 1.5 }]}>
+                      <TextInput
+                        style={[styles.translateText, { color: theme.textColor, paddingVertical: 8, paddingHorizontal: 10 }]}
+                        value={noteEditText}
+                        onChangeText={setNoteEditText}
+                        onBlur={() => { handleEditNote(selectedNoteIdx, noteEditText); setNoteEditing(false); }}
+                        autoFocus
+                        multiline
+                        selectTextOnFocus
+                      />
+                    </View>
+                  ) : (
+                    <View style={[styles.noteContentCard, { backgroundColor: theme.borderColor + '10', borderColor: theme.borderColor }]}>
+                      <Text style={[styles.translateText, { color: theme.textColor }]}>{noteNotes[selectedNoteIdx]?.c || ''}</Text>
+                    </View>
+                  )}
                   {/* Text section with toggle */}
-                  <View style={styles.noteSectionHeader}>
+                  <View style={[styles.noteSectionHeader, { marginTop: 12 }]}>
                     <Text style={[styles.translateLabel, { color: theme.mutedColor }]}>Text</Text>
                     <TouchableOpacity onPress={() => setNoteShowText(!noteShowText)}>
                       <Ionicons name={noteShowText ? 'eye-outline' : 'eye-off-outline'} size={18} color={theme.mutedColor} />
@@ -952,18 +979,8 @@ export default function EditorScreen() {
                       <Text style={[styles.translateText, { color: theme.headingColor }]}>{noteNotes[selectedNoteIdx]?.s || noteText}</Text>
                     </View>
                   )}
-                  {/* Note section */}
-                  <View style={[styles.noteSectionHeader, { marginTop: 12 }]}>
-                    <Text style={[styles.translateLabel, { color: theme.mutedColor }]}>Note</Text>
-                  </View>
-                  <View style={[styles.noteContentCard, { backgroundColor: theme.borderColor + '10', borderColor: theme.borderColor }]}>
-                    <Text style={[styles.translateText, { color: theme.textColor }]}>{noteNotes[selectedNoteIdx]?.c || ''}</Text>
-                  </View>
                 </ScrollView>
                 <View style={[styles.translateFooter, { borderTopColor: theme.borderColor }]}>
-                  <TouchableOpacity onPress={() => { setNoteEditText(noteNotes[selectedNoteIdx]?.c || ''); }}>
-                    <Text style={{ color: theme.accentColor, fontSize: 14, fontWeight: '600' }}>Edit</Text>
-                  </TouchableOpacity>
                   <TouchableOpacity onPress={() => handleDeleteNote(selectedNoteIdx)}>
                     <Text style={{ color: '#d32f2f', fontSize: 14, fontWeight: '600' }}>Delete</Text>
                   </TouchableOpacity>
@@ -982,7 +999,7 @@ export default function EditorScreen() {
                     <TouchableOpacity
                       key={i}
                       style={[styles.noteItem, { borderBottomColor: theme.borderColor }]}
-                      onPress={() => { setSelectedNoteIdx(i); setNoteShowText(true); setNoteView('detail'); }}
+                      onPress={() => { setSelectedNoteIdx(i); setNoteShowText(true); setNoteEditing(false); setNoteView('detail'); }}
                     >
                       <Text style={[styles.noteItemText, { color: theme.textColor }]} numberOfLines={2}>{n.c}</Text>
                       <Ionicons name="arrow-forward" size={16} color={theme.mutedColor} />
@@ -997,33 +1014,6 @@ export default function EditorScreen() {
                 </TouchableOpacity>
               </>
             )}
-          </View>
-        </View>
-      </Modal>
-
-      {/* Note edit modal — shown when edit tapped in detail view */}
-      <Modal visible={!!noteEditText} transparent animationType="fade" onRequestClose={() => setNoteEditText('')}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.translateCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
-            <View style={[styles.translateHeader, { borderBottomColor: theme.borderColor }]}>
-              <Text style={[styles.translateTitle, { color: theme.headingColor }]}>Edit Note</Text>
-              <TouchableOpacity onPress={() => setNoteEditText('')}>
-                <Ionicons name="close" size={22} color={theme.mutedColor} />
-              </TouchableOpacity>
-            </View>
-            <TextInput
-              style={[styles.noteInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-              value={noteEditText}
-              onChangeText={setNoteEditText}
-              multiline
-              autoFocus
-            />
-            <TouchableOpacity
-              style={[styles.saveBtn, { backgroundColor: theme.accentColor, marginHorizontal: 18, marginBottom: 12 }]}
-              onPress={() => handleEditNote(selectedNoteIdx, noteEditText)}
-            >
-              <Text style={styles.saveBtnText}>Save</Text>
-            </TouchableOpacity>
           </View>
         </View>
       </Modal>
