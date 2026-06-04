@@ -1,6 +1,6 @@
 // src/components/TableEditorModal.tsx
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, Modal, StyleSheet, TextInput, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
@@ -43,16 +43,11 @@ interface Props {
 
 export function TableEditorModal({ visible, tableText, onSave, onClose }: Props) {
   const { theme } = useTheme();
-  const [headers, setHeaders] = useState<string[]>([]);
-  const [rows, setRows] = useState<string[][]>([]);
+  const parsed = parseTable(tableText);
+  const [headers, setHeaders] = useState(parsed.headers);
+  const [rows, setRows] = useState(parsed.rows);
   const [editingCell, setEditingCell] = useState<{ r: number; c: number; isHeader: boolean } | null>(null);
   const [editValue, setEditValue] = useState('');
-
-  useEffect(() => {
-    const p = parseTable(tableText);
-    setHeaders(p.headers);
-    setRows(p.rows);
-  }, [tableText]);
 
   const startEdit = useCallback((r: number, c: number, isHeader: boolean) => {
     const val = isHeader ? headers[c] : rows[r][c];
@@ -115,7 +110,7 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
               <View>
                 <View style={styles.colControls}>
                   {headers.map((_, ci) => (
-                    <TouchableOpacity key={ci} style={[styles.delBtn, { borderColor: theme.borderColor }]} onPress={() => delCol(ci)}>
+                    <TouchableOpacity key={ci} style={[styles.colBtn, { borderColor: theme.borderColor, borderWidth: StyleSheet.hairlineWidth }]} onPress={() => delCol(ci)}>
                       <Ionicons name="remove-circle-outline" size={16} color="#c0392b" />
                     </TouchableOpacity>
                   ))}
@@ -194,15 +189,15 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   title: { fontSize: 17, fontWeight: '600' },
   close: { fontSize: 20, padding: 4 },
-  colControls: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 10, gap: 4 },
+  colControls: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 10, alignItems: 'flex-end' },
   row: { flexDirection: 'row', paddingHorizontal: 12 },
   cell: { width: 100, paddingVertical: 8, paddingHorizontal: 8, borderWidth: StyleSheet.hairlineWidth, justifyContent: 'center' },
   headerCell: {},
   cellText: { fontSize: 13, textAlign: 'center' },
   rowDel: { width: 32, justifyContent: 'center', alignItems: 'center', borderWidth: StyleSheet.hairlineWidth },
-  delBtn: { width: 100, height: 24, justifyContent: 'center', alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderRadius: 4 },
-  addBtn: { width: 32, height: 24, justifyContent: 'center', alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderRadius: 4 },
-  addRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, marginHorizontal: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 6, marginTop: 4 },
+  colBtn: { width: 100, height: 24, justifyContent: 'center', alignItems: 'center', borderRadius: 4 },
+  addBtn: { width: 32, height: 24, justifyContent: 'center', alignItems: 'center', borderRadius: 4 },
+  addRow: { paddingVertical: 10, marginLeft: 12, marginRight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: 6, marginTop: 4, alignItems: 'center' },
   editRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, gap: 10 },
   editInput: { flex: 1, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15 },
   saveBtnSmall: { paddingVertical: 8, borderRadius: 8, alignItems: 'center', paddingHorizontal: 18 },
