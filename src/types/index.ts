@@ -60,7 +60,6 @@ export interface AppPreferences {
   fontSize: number;
   toolbarOrder: ToolbarKey[];
   toolbarDisabled: ToolbarKey[];
-  eyeCare: boolean;
 }
 
 /** Global app state */
@@ -105,7 +104,6 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   fontSize: 15,
   toolbarOrder: DEFAULT_TOOLBAR_ORDER,
   toolbarDisabled: [],
-  eyeCare: false,
 };
 
 /** Initial app state */

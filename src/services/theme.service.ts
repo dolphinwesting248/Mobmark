@@ -207,11 +207,6 @@ pre:hover .copy-btn { opacity: 1; }
   position: relative; overflow-x: auto; max-width: 100%;
   -webkit-overflow-scrolling: touch;
 }
-/* Eye-care warm mode */
-body.eye-care {
-  filter: sepia(0.2) hue-rotate(-10deg);
-  transition: filter 0.4s ease;
-}
 </style>
 </head>
 <body>
@@ -458,7 +453,6 @@ html, body { height: 100%; background: ${bgColor}; }
   -webkit-text-size-adjust: none; -webkit-user-select: text;
 }
 #editor span { display: inline; }
-#editor.eye-care { filter: sepia(0.2) hue-rotate(-10deg); transition: filter 0.4s ease; }
 </style>
 </head>
 <body>
