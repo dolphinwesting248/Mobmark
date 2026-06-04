@@ -131,15 +131,14 @@ export default function FileListScreen() {
     const dir = dirUri.endsWith('/') ? dirUri : dirUri + '/';
     dirAnimLock.current = true;
     Animated.parallel([
-      Animated.timing(dirSlideX, { toValue: -screenW * 0.35, duration: 180, useNativeDriver: true }),
-      Animated.timing(dirSlideOpacity, { toValue: 0.4, duration: 150, useNativeDriver: true }),
+      Animated.timing(dirSlideX, { toValue: -screenW * 0.3, duration: 180, useNativeDriver: true }),
+      Animated.timing(dirSlideOpacity, { toValue: 0, duration: 120, useNativeDriver: true }),
     ]).start(() => {
       setCurrentDir(dir);
       scanDirectory(dir).then(setFiles).catch(() => {});
-      dirSlideX.setValue(screenW * 0.35);
       Animated.parallel([
         Animated.timing(dirSlideX, { toValue: 0, duration: 220, useNativeDriver: true }),
-        Animated.timing(dirSlideOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.timing(dirSlideOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
       ]).start(() => { dirAnimLock.current = false; });
     });
   }, [screenW]);
@@ -150,15 +149,14 @@ export default function FileListScreen() {
     if (parent.length < mobmarkRootRef.current.length) return;
     dirAnimLock.current = true;
     Animated.parallel([
-      Animated.timing(dirSlideX, { toValue: screenW * 0.35, duration: 180, useNativeDriver: true }),
-      Animated.timing(dirSlideOpacity, { toValue: 0.4, duration: 150, useNativeDriver: true }),
+      Animated.timing(dirSlideX, { toValue: screenW * 0.3, duration: 180, useNativeDriver: true }),
+      Animated.timing(dirSlideOpacity, { toValue: 0, duration: 120, useNativeDriver: true }),
     ]).start(() => {
       setCurrentDir(parent);
       scanDirectory(parent).then(setFiles).catch(() => {});
-      dirSlideX.setValue(-screenW * 0.35);
       Animated.parallel([
         Animated.timing(dirSlideX, { toValue: 0, duration: 220, useNativeDriver: true }),
-        Animated.timing(dirSlideOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.timing(dirSlideOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
       ]).start(() => { dirAnimLock.current = false; });
     });
   }, [currentDir, screenW]);
