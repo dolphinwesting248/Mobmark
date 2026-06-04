@@ -44,7 +44,6 @@ export interface CurrentFile {
 
 /** Toolbar item key identifiers */
 export const TOOLBAR_KEYS = [
-  'undo', 'redo',
   'h2', 'h3', 'bold', 'italic', 'strikethrough', 'highlight',
   'sup', 'sub', 'inlineMath', 'blockMath',
   'inlineCode', 'codeBlock', 'blockquote', 'emoji',

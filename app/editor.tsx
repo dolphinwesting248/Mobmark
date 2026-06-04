@@ -581,6 +581,22 @@ export default function EditorScreen() {
         <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={theme.accentColor} />
         </TouchableOpacity>
+        {!isPreview && (
+          <>
+            <TouchableOpacity
+              style={styles.modeBtn}
+              onPress={() => editorRef.current?.injectJavaScript('document.execCommand("undo");true;')}
+            >
+              <Ionicons name="arrow-undo-outline" size={22} color={theme.accentColor} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.modeBtn}
+              onPress={() => editorRef.current?.injectJavaScript('document.execCommand("redo");true;')}
+            >
+              <Ionicons name="arrow-redo-outline" size={22} color={theme.accentColor} />
+            </TouchableOpacity>
+          </>
+        )}
         <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
           {state.currentFile.name}
         </Text>
@@ -637,8 +653,6 @@ export default function EditorScreen() {
       {!isPreview && (
         <EditorToolbar
           onInsert={handleInsert}
-          onUndo={() => editorRef.current?.injectJavaScript('document.execCommand("undo");true;')}
-          onRedo={() => editorRef.current?.injectJavaScript('document.execCommand("redo");true;')}
           onTableInsert={() => setTableDimsVisible(true)}
           onImageInsert={handleImageInsert}
           hasSelection={hasSelection}

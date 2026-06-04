@@ -15,8 +15,6 @@ interface ToolbarButton {
 }
 
 const ALL_TOOLS: ToolbarButton[] = [
-  { key: 'undo', icon: 'arrow-undo-outline', prefix: '', suffix: '' },
-  { key: 'redo', icon: 'arrow-redo-outline', prefix: '', suffix: '' },
   { key: 'h2', textOnly: 'H2', prefix: '## ', suffix: '', selectionAware: true },
   { key: 'h3', textOnly: 'H3', prefix: '### ', suffix: '', selectionAware: true },
   { key: 'bold', textOnly: 'B', prefix: '**', suffix: '**', selectionAware: true },
@@ -46,8 +44,6 @@ ALL_TOOLS.forEach(t => TOOL_MAP.set(t.key, t));
 
 interface Props {
   onInsert: (prefix: string, suffix: string) => void;
-  onUndo: () => void;
-  onRedo: () => void;
   onTableInsert: () => void;
   onImageInsert: () => void;
   hasSelection: boolean;
@@ -74,7 +70,7 @@ function lighten(hex: string, factor: number): string {
   return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
 }
 
-export function EditorToolbar({ onInsert, onUndo, onRedo, onTableInsert, onImageInsert, hasSelection, textColor, mutedColor, accentColor, borderColor, bgColor, toolbarOrder, toolbarDisabled }: Props) {
+export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelection, textColor, mutedColor, accentColor, borderColor, bgColor, toolbarOrder, toolbarDisabled }: Props) {
   const buttonBg = lighten(bgColor, 0.96);
   const buttonBorder = lighten(borderColor, 0.5);
   const disabledSet = new Set(toolbarDisabled || []);
@@ -89,8 +85,6 @@ export function EditorToolbar({ onInsert, onUndo, onRedo, onTableInsert, onImage
         {tools.map((tool, i) => {
             const isTable = tool.key === 'table';
             const isImage = tool.key === 'image';
-            const isUndo = tool.key === 'undo';
-            const isRedo = tool.key === 'redo';
             const active = hasSelection && tool.selectionAware;
             return (
               <TouchableOpacity
@@ -103,8 +97,6 @@ export function EditorToolbar({ onInsert, onUndo, onRedo, onTableInsert, onImage
                 onPress={() => {
                   if (isTable) onTableInsert();
                   else if (isImage) onImageInsert();
-                  else if (isUndo) onUndo();
-                  else if (isRedo) onRedo();
                   else onInsert(tool.prefix, tool.suffix);
                 }}
               >
