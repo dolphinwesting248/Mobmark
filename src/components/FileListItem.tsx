@@ -19,7 +19,7 @@ export function FileListItem({ file, isPinned, onPress, onLongPress }: Props) {
 
   return (
     <TouchableOpacity
-      style={[styles.container, { borderBottomColor: theme.borderColor }]}
+      style={[styles.container, { borderBottomColor: theme.borderColor, backgroundColor: isPinned ? (theme.accentColor + '0c') : 'transparent' }]}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={500}

@@ -12,7 +12,6 @@ import {
   Modal,
   ScrollView,
   ActivityIndicator,
-  Animated,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -85,8 +84,6 @@ export default function EditorScreen() {
   const toggleEditModeRef = useRef<() => void>(() => {});
   const previewPageRef = useRef(0);
   const pendingPageRestoreRef = useRef<number | null>(null);
-  const fileNavOpacity = useRef(new Animated.Value(1)).current;
-  const pendingFileNavFadeIn = useRef(false);
 
   const feedTypewriter = useCallback((chunk: string) => {
     if (!chunk || typeof chunk !== 'string') return;
@@ -248,7 +245,7 @@ export default function EditorScreen() {
     } catch {}
   }, []);
 
-  // Restore preview scroll + file nav fade-in
+  // Restore preview scroll
   const handlePreviewLoadEnd = useCallback(() => {
     if (webViewScrollYRef.current > 0) {
       previewRef.current?.injectJavaScript(
@@ -261,18 +258,6 @@ export default function EditorScreen() {
       previewRef.current?.injectJavaScript(
         `if(window.__showPage)window.__showPage(${restorePage});true;`
       );
-    }
-    if (pendingFileNavFadeIn.current) {
-      pendingFileNavFadeIn.current = false;
-      Animated.timing(fileNavOpacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
-    }
-  }, []);
-
-  // File nav fade-in for editor mode
-  const handleEditorLoadEnd = useCallback(() => {
-    if (pendingFileNavFadeIn.current) {
-      pendingFileNavFadeIn.current = false;
-      Animated.timing(fileNavOpacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
     }
   }, []);
 
@@ -357,41 +342,26 @@ export default function EditorScreen() {
     setTableDimsVisible(false);
   }, [tableRows, tableCols, editorRef]);
 
-  const navigateFile = useCallback((content: string, uri: string, name: string) => {
-    if (pendingFileNavFadeIn.current) return;
-    pendingFileNavFadeIn.current = true;
-    Animated.timing(fileNavOpacity, { toValue: 0, duration: 100, useNativeDriver: true }).start(() => {
-      contentRef.current = content;
-      lastSavedRef.current = content;
-      actions.openFile({ uri, name, content });
-      updateStats(content);
-      setHeadings(extractHeadings(content));
-      if (isPreview) {
-        const body = markdownToHTML(content);
-        refreshPreview(buildPreviewHTML(body, css));
-      } else {
-        setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-      }
-      // Fallback: fade in after 1.5s if onLoadEnd doesn't fire
-      setTimeout(() => {
-        if (pendingFileNavFadeIn.current) {
-          pendingFileNavFadeIn.current = false;
-          Animated.timing(fileNavOpacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
-        }
-      }, 1500);
-    });
-  }, [isPreview, css, theme, state.preferences.fontSize, actions]);
-
   const handleBack = useCallback(() => {
     const prev = historyRef.current.pop();
     if (prev) {
       persist();
-      navigateFile(prev.content, prev.uri, prev.name);
+      contentRef.current = prev.content;
+      lastSavedRef.current = prev.content;
+      actions.openFile({ uri: prev.uri, name: prev.name, content: prev.content });
+      updateStats(prev.content);
+      setHeadings(extractHeadings(prev.content));
+      if (isPreview) {
+        const body = markdownToHTML(prev.content);
+        refreshPreview(buildPreviewHTML(body, css));
+      } else {
+        setEditorHTML(buildEditorHTML(prev.content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+      }
     } else {
       persist();
       router.back();
     }
-  }, [persist, navigateFile, actions]);
+  }, [persist, isPreview, css, theme, state.preferences.fontSize, actions]);
 
   const hasTaskItems = ctxMenuStateRef.current.selectedText && /\[[ x]\]/i.test(ctxMenuStateRef.current.selectedText);
 
@@ -405,7 +375,7 @@ export default function EditorScreen() {
               {
                 key: "toggleTask",
                 label: "Toggle Check",
-                icon: "checkbox-outline" as const,
+                icon: "checkmark-done-outline" as const,
               },
             ]
           : []),
@@ -717,7 +687,6 @@ export default function EditorScreen() {
       </Modal>
 
       <View style={styles.contentArea}>
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fileNavOpacity }]}>
         {/* Preview WebView — mounted only in preview mode */}
           {isPreview && (
             <WebView
@@ -746,7 +715,17 @@ export default function EditorScreen() {
                   }
                   readFile(uri).then(content => {
                     const name = uri.split('/').pop() || 'file.md';
-                    navigateFile(content, uri, name);
+                    contentRef.current = content;
+                    lastSavedRef.current = content;
+                    actions.openFile({ uri, name, content });
+                    updateStats(content);
+                    setHeadings(extractHeadings(content));
+                    if (isPreview) {
+                      const body = markdownToHTML(content);
+                      refreshPreview(buildPreviewHTML(body, css));
+                    } else {
+                      setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+                    }
                   }).catch(() => {});
                   return false;
                 }
@@ -766,11 +745,9 @@ export default function EditorScreen() {
               scrollEnabled
               showsVerticalScrollIndicator
               onMessage={handleEditorMessage}
-              onLoadEnd={handleEditorLoadEnd}
               hideKeyboardAccessoryView
             />
           )}
-        </Animated.View>
       </View>
 
       <OutlineModal
