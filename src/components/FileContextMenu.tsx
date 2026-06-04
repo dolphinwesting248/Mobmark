@@ -9,14 +9,16 @@ interface Props {
   visible: boolean;
   fileName: string;
   isDirectory?: boolean;
+  isPinned?: boolean;
   onRename: () => void;
   onMove: () => void;
   onShare: () => void;
   onDelete: () => void;
+  onTogglePin: () => void;
   onClose: () => void;
 }
 
-export function FileContextMenu({ visible, fileName, isDirectory, onRename, onMove, onShare, onDelete, onClose }: Props) {
+export function FileContextMenu({ visible, fileName, isDirectory, isPinned, onRename, onMove, onShare, onDelete, onTogglePin, onClose }: Props) {
   const { theme } = useTheme();
 
   return (
@@ -26,6 +28,11 @@ export function FileContextMenu({ visible, fileName, isDirectory, onRename, onMo
           <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
             {fileName}
           </Text>
+
+          <TouchableOpacity style={styles.row} onPress={onTogglePin}>
+            <Ionicons name={isPinned ? 'pin' : 'pin-outline'} size={20} color={isPinned ? theme.accentColor : theme.mutedColor} style={styles.icon} />
+            <Text style={[styles.rowText, { color: isPinned ? theme.accentColor : theme.textColor }]}>{isPinned ? 'Unpin' : 'Pin to top'}</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity style={styles.row} onPress={onRename}>
             <Ionicons name="pencil-outline" size={20} color={theme.mutedColor} style={styles.icon} />

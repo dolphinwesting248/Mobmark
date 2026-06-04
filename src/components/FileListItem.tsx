@@ -9,11 +9,12 @@ import { useTheme } from '../hooks/useTheme';
 
 interface Props {
   file: FileInfo;
+  isPinned?: boolean;
   onPress: () => void;
   onLongPress: () => void;
 }
 
-export function FileListItem({ file, onPress, onLongPress }: Props) {
+export function FileListItem({ file, isPinned, onPress, onLongPress }: Props) {
   const { theme } = useTheme();
 
   return (
@@ -41,6 +42,9 @@ export function FileListItem({ file, onPress, onLongPress }: Props) {
           </Text>
         )}
       </View>
+      {isPinned && (
+        <Ionicons name="pin" size={14} color={theme.accentColor} style={{ marginLeft: 8 }} />
+      )}
     </TouchableOpacity>
   );
 }

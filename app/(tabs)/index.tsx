@@ -26,9 +26,12 @@ import { PromptModal } from '../../src/components/PromptModal';
 import { SearchModal } from '../../src/components/SearchModal';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir, addRecentFile, removeRecentFile, clearRecentFiles, loadRecentFiles, updateRenamedFile } from '../../src/services/file.service';
 import { MoveFileModal } from '../../src/components/MoveFileModal';
 import { FileInfo, CurrentFile } from '../../src/types';
+
+const PINNED_KEY = 'mobmark_pinned_files';
 
 export default function FileListScreen() {
   const { state, actions } = useApp();
@@ -73,6 +76,7 @@ export default function FileListScreen() {
   const [loadingFile, setLoadingFile] = useState(false);
   const [initializing, setInitializing] = useState(true);
   const [recentFiles, setRecentFiles] = useState<Array<{uri:string;name:string;time:number}>>([]);
+  const [pinnedUris, setPinnedUris] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     Animated.parallel([
@@ -192,6 +196,22 @@ export default function FileListScreen() {
     }
   };
 
+  const loadPinned = useCallback(async () => {
+    try {
+      const raw = await AsyncStorage.getItem(PINNED_KEY);
+      setPinnedUris(raw ? new Set(JSON.parse(raw)) : new Set());
+    } catch { setPinnedUris(new Set()); }
+  }, []);
+
+  useEffect(() => { loadPinned(); }, []);
+
+  const togglePin = useCallback(async (uri: string) => {
+    const next = new Set(pinnedUris);
+    if (next.has(uri)) next.delete(uri); else next.add(uri);
+    setPinnedUris(next);
+    await AsyncStorage.setItem(PINNED_KEY, JSON.stringify([...next]));
+  }, [pinnedUris]);
+
   const handleLongPress = (file: FileInfo) => {
     setContextMenuTarget(file);
   };
@@ -241,6 +261,13 @@ export default function FileListScreen() {
     }
   };
 
+  const handleContextPin = () => {
+    const file = contextMenuTarget;
+    if (!file) return;
+    togglePin(file.uri);
+    setContextMenuTarget(null);
+  };
+
   const handleContextShare = async () => {
     const file = contextMenuTarget;
     if (!file) return;
@@ -252,6 +279,15 @@ export default function FileListScreen() {
       setPrompt({ title: 'Error', message: 'Failed to share file.', level: 'error' });
     }
   };
+
+  // Sort: pinned folders → pinned files → unpinned folders → unpinned files
+  const sortedFiles = [...files].sort((a, b) => {
+    const aPin = pinnedUris.has(a.uri) ? 0 : 1;
+    const bPin = pinnedUris.has(b.uri) ? 0 : 1;
+    if (aPin !== bPin) return aPin - bPin;
+    if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
 
   const handleImport = async () => {
     setFabOpen(false);
@@ -366,11 +402,12 @@ export default function FileListScreen() {
       </View>
 
       <FlatList
-        data={files}
+        data={sortedFiles}
         keyExtractor={(item) => item.uri}
         renderItem={({ item }) => (
           <FileListItem
             file={item}
+            isPinned={pinnedUris.has(item.uri)}
             onPress={() => handleOpenFile(item)}
             onLongPress={() => handleLongPress(item)}
           />
@@ -378,7 +415,7 @@ export default function FileListScreen() {
         ListEmptyComponent={<EmptyState />}
         refreshing={refreshing}
         onRefresh={onRefresh}
-        contentContainerStyle={files.length === 0 ? { flex: 1 } : { paddingBottom: insets.bottom + 80 }}
+        contentContainerStyle={sortedFiles.length === 0 ? { flex: 1 } : { paddingBottom: insets.bottom + 80 }}
       />
 
       {/* Speed Dial FAB */}
@@ -487,10 +524,12 @@ export default function FileListScreen() {
         visible={!!contextMenuTarget}
         fileName={contextMenuTarget?.name ?? ''}
         isDirectory={contextMenuTarget?.isDirectory}
+        isPinned={contextMenuTarget ? pinnedUris.has(contextMenuTarget.uri) : false}
         onRename={handleContextRename}
         onMove={handleContextMove}
         onShare={handleContextShare}
         onDelete={handleContextDelete}
+        onTogglePin={handleContextPin}
         onClose={() => setContextMenuTarget(null)}
       />
 
