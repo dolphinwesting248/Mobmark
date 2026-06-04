@@ -65,26 +65,20 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
     onSave(buildTable(headers, rows));
   }, [headers, rows]);
 
-  const startEdit = useCallback((r: number, c: number, isHeader: boolean) => {
-    const val = isHeader ? headers[c] : rows[r][c];
-    setEditingCell({ r, c, isHeader });
-    setEditValue(val);
-  }, [headers, rows]);
-
-  const commitEdit = useCallback(() => {
-    if (!editingCell) return;
-    const { r, c, isHeader } = editingCell;
+  const commitEdit = useCallback((r: number, c: number, isHeader: boolean, val: string) => {
+    const cur = isHeader ? headers[c] : rows[r][c];
+    if (val === cur) { setEditingCell(null); return; }
     if (isHeader) {
       const h = [...headers];
-      h[c] = editValue;
+      h[c] = val;
       setHeaders(h);
     } else {
       const newRows = rows.map(row => [...row]);
-      newRows[r][c] = editValue;
+      newRows[r][c] = val;
       setRows(newRows);
     }
     setEditingCell(null);
-  }, [editingCell, editValue, headers, rows]);
+  }, [headers, rows]);
 
   const addRow = () => setRows([...rows, headers.map(() => '')]);
   const delRow = (idx: number) => setRows(rows.filter((_, i) => i !== idx));
@@ -130,32 +124,58 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                   </TouchableOpacity>
                 </View>
                 <View style={styles.row}>
-                  {headers.map((cell, ci) => (
-                    <TouchableOpacity
-                      key={ci}
-                      style={[styles.cell, styles.headerCell, { borderColor: theme.borderColor, backgroundColor: theme.codeBgColor }]}
-                      onPress={() => startEdit(0, ci, true)}
-                    >
-                      <Text style={[styles.cellText, { color: theme.headingColor, fontWeight: '700' }]} numberOfLines={2}>
-                        {cell || ' '}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+                  {headers.map((cell, ci) => {
+                    const isEditing = editingCell?.r === 0 && editingCell?.c === ci && editingCell?.isHeader;
+                    return isEditing ? (
+                      <TextInput
+                        key={ci}
+                        style={[styles.cell, styles.headerCell, styles.cellInput, { color: theme.headingColor, borderColor: theme.accentColor, backgroundColor: theme.codeBgColor }]}
+                        value={editValue}
+                        onChangeText={setEditValue}
+                        onBlur={() => commitEdit(0, ci, true, editValue)}
+                        autoFocus
+                        selectTextOnFocus
+                      />
+                    ) : (
+                      <TouchableOpacity
+                        key={ci}
+                        style={[styles.cell, styles.headerCell, { borderColor: theme.borderColor, backgroundColor: theme.codeBgColor }]}
+                        onPress={() => { setEditingCell({ r: 0, c: ci, isHeader: true }); setEditValue(cell); }}
+                      >
+                        <Text style={[styles.cellText, { color: theme.headingColor, fontWeight: '700' }]} numberOfLines={2}>
+                          {cell || ' '}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                   <View style={[styles.rowDel, { borderColor: theme.borderColor }]} />
                 </View>
                 {rows.map((row, ri) => (
                   <View key={ri} style={styles.row}>
-                    {row.map((cell, ci) => (
-                      <TouchableOpacity
-                        key={ci}
-                        style={[styles.cell, { borderColor: theme.borderColor }]}
-                        onPress={() => startEdit(ri, ci, false)}
-                      >
-                        <Text style={[styles.cellText, { color: theme.textColor }]} numberOfLines={2}>
-                          {cell || ' '}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
+                    {row.map((cell, ci) => {
+                      const isEditing = editingCell?.r === ri && editingCell?.c === ci && !editingCell?.isHeader;
+                      return isEditing ? (
+                        <TextInput
+                          key={ci}
+                          style={[styles.cell, styles.cellInput, { color: theme.textColor, borderColor: theme.accentColor }]}
+                          value={editValue}
+                          onChangeText={setEditValue}
+                          onBlur={() => commitEdit(ri, ci, false, editValue)}
+                          autoFocus
+                          selectTextOnFocus
+                        />
+                      ) : (
+                        <TouchableOpacity
+                          key={ci}
+                          style={[styles.cell, { borderColor: theme.borderColor }]}
+                          onPress={() => { setEditingCell({ r: ri, c: ci, isHeader: false }); setEditValue(cell); }}
+                        >
+                          <Text style={[styles.cellText, { color: theme.textColor }]} numberOfLines={2}>
+                            {cell || ' '}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
                     <TouchableOpacity style={[styles.rowDel, { borderColor: theme.borderColor }]} onPress={() => delRow(ri)}>
                       <Ionicons name="close" size={14} color={theme.mutedColor} />
                     </TouchableOpacity>
@@ -167,21 +187,6 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                 </TouchableOpacity>
               </View>
             </ScrollView>
-          )}
-          {editingCell && (
-            <View style={[styles.editRow, { borderTopColor: theme.borderColor }]}>
-              <TextInput
-                style={[styles.editInput, { color: theme.textColor, borderColor: theme.accentColor }]}
-                value={editValue}
-                onChangeText={setEditValue}
-                onSubmitEditing={commitEdit}
-                autoFocus
-                selectTextOnFocus
-              />
-              <TouchableOpacity style={[styles.saveBtnSmall, { backgroundColor: theme.accentColor }]} onPress={commitEdit}>
-                <Text style={styles.saveBtnText}>OK</Text>
-              </TouchableOpacity>
-            </View>
           )}
         </View>
       </View>
@@ -200,6 +205,7 @@ const styles = StyleSheet.create({
   cell: { width: 100, paddingVertical: 8, paddingHorizontal: 8, borderWidth: StyleSheet.hairlineWidth, justifyContent: 'center' },
   headerCell: {},
   cellText: { fontSize: 13, textAlign: 'center' },
+  cellInput: { fontSize: 13, textAlign: 'center', paddingVertical: 0, paddingHorizontal: 4, borderWidth: 1.5 },
   rowDel: { width: 32, justifyContent: 'center', alignItems: 'center', borderWidth: StyleSheet.hairlineWidth },
   colBtn: { width: 100, height: 24, justifyContent: 'center', alignItems: 'center', borderRadius: 4 },
   addBtn: { width: 32, height: 24, justifyContent: 'center', alignItems: 'center', borderRadius: 4 },
