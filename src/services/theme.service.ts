@@ -47,9 +47,10 @@ pre code,pre tt{border:0!important;background:transparent!important;padding:0!im
 .hljs-function .hljs-title,.hljs-title.function_{color:#6f42c1!important}
 .hljs-tag{color:#22863a!important}.hljs-emphasis{font-style:italic!important}.hljs-strong{font-weight:bold!important}
 .hljs-symbol,.hljs-bullet,.hljs-link,.hljs-subst,.hljs-params{color:#e36209!important}
-/* Tables */
-table{display:block!important;overflow-x:auto!important;max-width:100%!important;}
-th,td{word-break:break-word!important;white-space:normal!important;}
+/* Tables — wrapped by .table-wrap for horizontal scroll, columns auto-width */
+table{table-layout:auto!important;width:max-content;}
+th,td{padding:8px 14px;white-space:nowrap;}
+td:last-child,th:last-child{white-space:normal;min-width:100px;}
 /* Images */
 img{max-width:100%!important;height:auto!important;}
 /* Task list items — ☐/☑ replace native bullets */
