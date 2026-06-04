@@ -443,6 +443,15 @@ export default function EditorScreen() {
         );
         break;
       case 'editTable': {
+        // Use selected text first, fall back to content search
+        const sel = ctxMenuStateRef.current.selectedText || '';
+        const selLines = sel.split(/\r?\n/).filter(l => l.includes('|'));
+        if (selLines.length >= 2) {
+          setTableEditText(selLines.join('\n'));
+          setTableEditVisible(true);
+          break;
+        }
+        // Fallback: find first table in full content
         const src = contentRef.current;
         const lines = src.split(/\r?\n/);
         const tableLines: string[] = [];
