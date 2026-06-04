@@ -6,14 +6,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
 
 function parseTable(md: string): { headers: string[]; rows: string[][] } {
-  const lines = md.split('\n').filter(l => l.trim().startsWith('|'));
+  // Accept any line containing | as a table row
+  const lines = md.split('\n').map(l => l.trim()).filter(l => l.includes('|'));
+  if (lines.length === 0) return { headers: [], rows: [] };
   const cells = lines.map(l =>
     l.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim())
   );
-  if (cells.length === 0) return { headers: [], rows: [] };
   const headers = cells[0];
   // Skip separator line (e.g. |---|---|)
-  const dataRows = cells.length > 2 ? cells.slice(2) : [];
+  const sepIdx = cells.findIndex((_, i) => i > 0 && cells[i].every(c => /^-+$/.test(c)));
+  const dataRows = sepIdx > 0 ? cells.slice(sepIdx + 1) : cells.slice(1);
   return { headers, rows: dataRows };
 }
 

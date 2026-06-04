@@ -457,10 +457,10 @@ export default function EditorScreen() {
           }
           // Expand up to find table start
           let start = selLine;
-          while (start > 0 && lines[start - 1].trim().startsWith('|')) start--;
+          while (start > 0 && lines[start - 1].includes('|')) start--;
           // Expand down to find table end
           let end = selLine;
-          while (end < lines.length - 1 && lines[end + 1].trim().startsWith('|')) end++;
+          while (end < lines.length - 1 && lines[end + 1].includes('|')) end++;
           const tableBlock = lines.slice(start, end + 1).join('\n');
           if (tableBlock.includes('|')) {
             setTableEditText(tableBlock);
