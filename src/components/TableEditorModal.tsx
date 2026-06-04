@@ -1,6 +1,6 @@
 // src/components/TableEditorModal.tsx
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Modal, StyleSheet, TextInput, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
@@ -43,11 +43,16 @@ interface Props {
 
 export function TableEditorModal({ visible, tableText, onSave, onClose }: Props) {
   const { theme } = useTheme();
-  const parsed = parseTable(tableText);
-  const [headers, setHeaders] = useState(parsed.headers);
-  const [rows, setRows] = useState(parsed.rows);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rows, setRows] = useState<string[][]>([]);
   const [editingCell, setEditingCell] = useState<{ r: number; c: number; isHeader: boolean } | null>(null);
   const [editValue, setEditValue] = useState('');
+
+  useEffect(() => {
+    const p = parseTable(tableText);
+    setHeaders(p.headers);
+    setRows(p.rows);
+  }, [tableText]);
 
   const startEdit = useCallback((r: number, c: number, isHeader: boolean) => {
     const val = isHeader ? headers[c] : rows[r][c];
