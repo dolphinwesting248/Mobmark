@@ -10,10 +10,11 @@ import {
   CurrentFile,
   DEFAULT_PREFERENCES,
 } from '../types';
-import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId, generateThemeId } from '../services/theme.service';
+import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId } from '../services/theme.service';
 import { ensureMobmarkDir } from '../services/file.service';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DEFAULT_CSS, PRESET_VERSION } from '../themes/default';
+import { LIGHT_CSS, PRESET_VERSION } from '../themes/default';
+import { DARK_CSS } from '../themes/dark';
 
 const PREFS_KEY = 'mobmark_preferences';
 const PRESET_VERSION_KEY = 'mobmark_preset_version';
@@ -77,19 +78,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const storedVersion = await AsyncStorage.getItem(PRESET_VERSION_KEY);
       const needsUpdate = storedVersion !== String(PRESET_VERSION);
 
-      const presetIndex = themes.findIndex((t) => t.isPreset);
-      if (presetIndex === -1) {
-        themes.unshift({
-          id: generateThemeId(),
-          name: 'Default',
-          cssContent: DEFAULT_CSS,
-          isPreset: true,
-        });
-      } else if (needsUpdate) {
-        themes[presetIndex] = {
-          ...themes[presetIndex],
-          cssContent: DEFAULT_CSS,
-        };
+      // Migrate old "Default" preset to "Light"
+      const oldDefaultIdx = themes.findIndex((t) => t.isPreset && t.name === 'Default');
+      if (oldDefaultIdx !== -1) {
+        themes[oldDefaultIdx] = { ...themes[oldDefaultIdx], name: 'Light', cssContent: LIGHT_CSS };
+      }
+
+      const presets = [
+        { id: 'preset_light', name: 'Light', cssContent: LIGHT_CSS },
+        { id: 'preset_dark', name: 'Dark', cssContent: DARK_CSS },
+      ];
+      for (const preset of presets) {
+        const idx = themes.findIndex((t) => t.isPreset && t.name === preset.name);
+        if (idx === -1) {
+          themes.unshift({ ...preset, isPreset: true });
+        } else if (needsUpdate) {
+          themes[idx] = { ...themes[idx], cssContent: preset.cssContent };
+        }
       }
 
       if (needsUpdate) {

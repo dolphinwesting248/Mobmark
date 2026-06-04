@@ -1,8 +1,8 @@
 // src/themes/default.ts
-// Bump this version whenever DEFAULT_CSS changes to auto-update stored preset
-export const PRESET_VERSION = 1;
+// Bump this version whenever preset CSS changes to auto-update stored presets
+export const PRESET_VERSION = 2;
 
-export const DEFAULT_CSS = `:root {
+export const LIGHT_CSS = `:root {
     --side-bar-bg-color: #f5f2ec;
     --control-text-color: #72695e;
     --text-color: #6b625a;
