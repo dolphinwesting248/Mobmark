@@ -55,35 +55,52 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
     setEditValue(val);
   }, [headers, rows]);
 
+  const doSave = useCallback((h: string[], r: string[][]) => {
+    onSave(buildTable(h, r));
+  }, [onSave]);
+
   const commitEdit = useCallback(() => {
     if (!editingCell) return;
-    const { r, c, isHeader } = editingCell;
+    const { r: ri, c, isHeader } = editingCell;
+    let h: string[], newRows: string[][];
     if (isHeader) {
-      const h = [...headers];
+      h = [...headers];
       h[c] = editValue;
+      newRows = rows;
       setHeaders(h);
     } else {
-      const newRows = rows.map(row => [...row]);
-      newRows[r][c] = editValue;
+      h = headers;
+      newRows = rows.map(row => [...row]);
+      newRows[ri][c] = editValue;
       setRows(newRows);
     }
     setEditingCell(null);
-  }, [editingCell, editValue, headers, rows]);
+    doSave(h, newRows);
+  }, [editingCell, editValue, headers, rows, doSave]);
 
-  const addRow = () => setRows([...rows, headers.map(() => '')]);
-  const delRow = (idx: number) => setRows(rows.filter((_, i) => i !== idx));
+  const addRow = () => {
+    const newRows = [...rows, headers.map(() => '')];
+    setRows(newRows);
+    doSave(headers, newRows);
+  };
+  const delRow = (idx: number) => {
+    const newRows = rows.filter((_, i) => i !== idx);
+    setRows(newRows);
+    doSave(headers, newRows);
+  };
   const addCol = () => {
-    setHeaders([...headers, '']);
-    setRows(rows.map(r => [...r, '']));
+    const h = [...headers, ''];
+    const newRows = rows.map(r => [...r, '']);
+    setHeaders(h);
+    setRows(newRows);
+    doSave(h, newRows);
   };
   const delCol = (idx: number) => {
-    setHeaders(headers.filter((_, i) => i !== idx));
-    setRows(rows.map(r => r.filter((_, i) => i !== idx)));
-  };
-
-  const handleSave = () => {
-    onSave(buildTable(headers, rows));
-    onClose();
+    const h = headers.filter((_, i) => i !== idx);
+    const newRows = rows.map(r => r.filter((_, i) => i !== idx));
+    setHeaders(h);
+    setRows(newRows);
+    doSave(h, newRows);
   };
 
   if (!visible) return null;
@@ -171,11 +188,6 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                 <Text style={styles.saveBtnText}>OK</Text>
               </TouchableOpacity>
             </View>
-          )}
-          {!editingCell && (
-            <TouchableOpacity style={[styles.saveBtn, { backgroundColor: theme.accentColor }]} onPress={handleSave}>
-              <Text style={styles.saveBtnText}>Save Table</Text>
-            </TouchableOpacity>
           )}
         </View>
       </View>
