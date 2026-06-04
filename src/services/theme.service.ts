@@ -385,41 +385,72 @@ html, body { height: 100%; background: ${bgColor}; }
 <script>
 var el = document.getElementById('editor');
 var debounce;
-function getCursorTextPos() {
-  var sel = window.getSelection();
-  if (!sel.rangeCount) return -1;
-  var range = document.createRange();
-  range.setStart(el, 0);
-  range.setEnd(sel.anchorNode, sel.anchorOffset);
-  return range.toString().length;
-}
-// Auto-continue lists on Enter
-el.addEventListener('keydown', function(e) {
-  if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey) return;
-  var pos = getCursorTextPos();
-  if (pos < 0) return;
-  var full = el.innerText;
-  var lineStart = full.lastIndexOf('\\n', pos - 1);
-  var lineEnd = full.indexOf('\\n', pos);
-  if (lineEnd === -1) lineEnd = full.length;
-  var line = (lineStart === -1 ? full.substring(0, lineEnd) : full.substring(lineStart + 1, lineEnd)).trimEnd();
-  // Task list: - [ ] or - [x]
-  var taskMatch = line.match(/^(\\s*)([-\\*\\+])\\s+\\[([ xX])\\]\\s+(.*)/);
-  // Ordered list: 1. or 1)
-  var olMatch = line.match(/^(\\s*)(\\d+)([.)])\\s+(.*)/);
-  // Unordered list: - * +
-  var ulMatch = line.match(/^(\\s*)([-\\*\\+])\\s+(.*)/);
-  var insert = null;
-  if (taskMatch && taskMatch[4].trim()) {
-    insert = taskMatch[1] + taskMatch[2] + ' [' + (taskMatch[3].toLowerCase() === 'x' ? 'x' : ' ') + '] ';
-  } else if (olMatch && olMatch[4].trim()) {
-    insert = olMatch[1] + (parseInt(olMatch[2], 10) + 1) + olMatch[3] + ' ';
-  } else if (ulMatch && ulMatch[3].trim()) {
-    insert = ulMatch[1] + ulMatch[2] + ' ';
+function getLineText(el, sel) {
+  var r = sel.getRangeAt(0);
+  var node = r.startContainer;
+  var fullText = el.innerText;
+  var pos = 0;
+  var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  var n;
+  while ((n = walker.nextNode())) {
+    if (n === node) { pos += r.startOffset; break; }
+    pos += n.textContent.length;
   }
-  if (insert !== null) {
+  var lineStart = fullText.lastIndexOf('\n', pos - 1);
+  if (lineStart === -1) lineStart = 0; else lineStart++;
+  return { text: fullText.substring(lineStart, pos), lineStart: lineStart, cursorPos: pos };
+}
+function insertAtCursor(text) {
+  var sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  var r = sel.getRangeAt(0);
+  r.deleteContents();
+  var tn = document.createTextNode(text);
+  r.insertNode(tn);
+  r.setStartAfter(tn);
+  r.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(r);
+}
+el.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter') return;
+  var sel = window.getSelection();
+  if (!sel.rangeCount || !sel.isCollapsed) return;
+  var line = getLineText(el, sel);
+  var lb = line.text;
+  var ol = lb.match(/^(\s*)(\d+)([.)])(\s+)(.*)/);
+  var ul = lb.match(/^(\s*)([\-\*\+])(\s+)(.*)/);
+  var task = lb.match(/^(\s*)([\-\*\+])\s+\[([ x])\]\s+(.*)/);
+  var quote = lb.match(/^(\s*>)(\s*)(.*)/);
+  var prefix = null, hasContent = false, oldPrefix = '';
+  if (task) {
+    hasContent = task[4].trim().length > 0;
+    oldPrefix = task[0].substring(0, task[0].length - task[4].length);
+    prefix = task[1] + task[2] + ' [ ] ';
+  } else if (ol) {
+    hasContent = ol[5].trim().length > 0;
+    oldPrefix = ol[0].substring(0, ol[0].length - ol[5].length);
+    prefix = ol[1] + (parseInt(ol[2], 10) + 1) + ol[3] + ol[4];
+  } else if (ul) {
+    hasContent = ul[4].trim().length > 0;
+    oldPrefix = ul[0].substring(0, ul[0].length - ul[4].length);
+    prefix = ul[1] + ul[2] + ul[3];
+  } else if (quote) {
+    hasContent = quote[3].trim().length > 0;
+    oldPrefix = quote[0].substring(0, quote[0].length - quote[3].length);
+    prefix = quote[1] + ' ';
+  }
+  if (prefix !== null) {
     e.preventDefault();
-    document.execCommand('insertText', false, '\\n' + insert);
+    if (!hasContent) {
+      // Delete prefix + insert plain newline to end the list
+      var r = sel.getRangeAt(0);
+      r.setStart(r.startContainer, r.startOffset - oldPrefix.length);
+      r.deleteContents();
+      insertAtCursor('\n');
+    } else {
+      insertAtCursor('\n' + prefix);
+    }
     el.dispatchEvent(new Event('input', {bubbles: true}));
   }
 });
