@@ -37,10 +37,11 @@ interface Props {
   visible: boolean;
   tableText: string;
   onSave: (newTable: string) => void;
+  onDelete: () => void;
   onClose: () => void;
 }
 
-export function TableEditorModal({ visible, tableText, onSave, onClose }: Props) {
+export function TableEditorModal({ visible, tableText, onSave, onDelete, onClose }: Props) {
   const { theme } = useTheme();
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<string[][]>([]);
@@ -96,9 +97,14 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
         <View style={[styles.modal, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
           <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
             <Text style={[styles.title, { color: theme.headingColor }]}>Edit Table</Text>
-            <TouchableOpacity onPress={onClose}>
-              <Text style={[styles.close, { color: theme.mutedColor }]}>✕</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <TouchableOpacity onPress={onDelete}>
+                <Ionicons name="trash-outline" size={20} color="#c0392b" />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={onClose}>
+                <Text style={[styles.close, { color: theme.mutedColor }]}>✕</Text>
+              </TouchableOpacity>
+            </View>
           </View>
           {!hasData ? (
             <Text style={{ color: theme.mutedColor, padding: 24, textAlign: 'center' }}>

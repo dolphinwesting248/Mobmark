@@ -603,6 +603,25 @@ export default function EditorScreen() {
     setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
   }, [tableEditText, persist, updateStats, css, theme, state.preferences.fontSize]);
 
+  const handleTableDelete = useCallback(() => {
+    const src = contentRef.current;
+    const oldTable = tableEditText;
+    const idx = src.indexOf(oldTable);
+    if (idx === -1) return;
+    // Remove table block + surrounding blank lines
+    const before = src.substring(0, idx).replace(/\n{2,}$/, '\n');
+    const after = src.substring(idx + oldTable.length).replace(/^\n{2,}/, '\n');
+    const newContent = before + after;
+    contentRef.current = newContent;
+    setTableEditVisible(false);
+    persist();
+    updateStats(newContent);
+    setHeadings(extractHeadings(newContent));
+    const body = markdownToHTML(newContent);
+    refreshPreview(buildPreviewHTML(body, css));
+    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+  }, [tableEditText, persist, updateStats, css, theme, state.preferences.fontSize]);
+
   // Hardware back button → close overlays first, then history/back
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -850,6 +869,7 @@ export default function EditorScreen() {
         visible={tableEditVisible}
         tableText={tableEditText}
         onSave={handleTableSave}
+        onDelete={handleTableDelete}
         onClose={() => setTableEditVisible(false)}
       />
 
