@@ -64,6 +64,7 @@ export default function EditorScreen() {
   const [hasSelection, setHasSelection] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+  const [eyeCare, setEyeCare] = useState(false);
   const [ctxMenuVisible, setCtxMenuVisible] = useState(false);
   const ctxMenuStateRef = useRef<{ hasSelection: boolean; selectedText?: string }>({ hasSelection: false });
   const [translateVisible, setTranslateVisible] = useState(false);
@@ -120,6 +121,20 @@ export default function EditorScreen() {
       setLargeFilePrompt(true);
     }
   }, []);
+
+  // Toggle eye-care mode on WebViews
+  useEffect(() => {
+    const cls = eyeCare ? "add" : "remove";
+    if (isPreview) {
+      previewRef.current?.injectJavaScript(
+        `document.body.classList.${cls}('eye-care');true;`
+      );
+    } else {
+      editorRef.current?.injectJavaScript(
+        `document.getElementById('editor').classList.${cls}('eye-care');true;`
+      );
+    }
+  }, [eyeCare, isPreview]);
 
   // Defer editor HTML build — unblocks initial render / preview WebView
   useEffect(() => {
@@ -264,7 +279,12 @@ export default function EditorScreen() {
         `if(window.__showPage)window.__showPage(${restorePage});true;`
       );
     }
-  }, []);
+    if (eyeCare) {
+      previewRef.current?.injectJavaScript(
+        `document.body.classList.add('eye-care');true;`
+      );
+    }
+  }, [eyeCare]);
 
   // Scroll to heading — cross-page aware in preview mode
   const scrollToHeading = useCallback((id: string, text: string) => {
@@ -608,7 +628,7 @@ export default function EditorScreen() {
               style={{ marginLeft: 24 }}
             >
               <Ionicons
-                name={canRedo ? 'chevron-forward' : 'chevron-forward-outline'}
+                name={canRedo ? 'arrow-forward' : 'arrow-forward-outline'}
                 size={22}
                 color={canRedo ? theme.accentColor : theme.mutedColor}
               />
@@ -620,6 +640,13 @@ export default function EditorScreen() {
         </TouchableOpacity>
         <TouchableOpacity onPress={() => setOutlineVisible(true)} style={styles.modeBtn}>
           <Ionicons name="list-outline" size={24} color={theme.accentColor} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => setEyeCare(!eyeCare)} style={styles.modeBtn}>
+          <Ionicons
+            name={eyeCare ? 'eye' : 'eye-outline'}
+            size={22}
+            color={eyeCare ? theme.accentColor : theme.mutedColor}
+          />
         </TouchableOpacity>
         <TouchableOpacity onPress={handleToggleMode} style={styles.modeBtn}>
           <Ionicons
@@ -782,6 +809,13 @@ export default function EditorScreen() {
               scrollEnabled
               showsVerticalScrollIndicator
               onMessage={handleEditorMessage}
+              onLoadEnd={() => {
+                if (eyeCare) {
+                  editorRef.current?.injectJavaScript(
+                    `document.getElementById('editor').classList.add('eye-care');true;`
+                  );
+                }
+              }}
               hideKeyboardAccessoryView
             />
           )}
@@ -918,7 +952,7 @@ export default function EditorScreen() {
                       onPress={() => { setSelectedNoteIdx(i); setNoteShowText(true); setNoteView('detail'); }}
                     >
                       <Text style={[styles.noteItemText, { color: theme.textColor }]} numberOfLines={2}>{n.c}</Text>
-                      <Ionicons name="chevron-forward" size={16} color={theme.mutedColor} />
+                      <Ionicons name="arrow-forward" size={16} color={theme.mutedColor} />
                     </TouchableOpacity>
                   ))}
                 </ScrollView>

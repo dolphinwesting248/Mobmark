@@ -188,6 +188,35 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
   min-width: 60px; text-align: center; letter-spacing: 0.3px;
   font-variant-numeric: tabular-nums; font-family: -apple-system, system-ui, sans-serif;
 }
+/* Code block copy button */
+pre { position: relative; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  width: 30px; height: 30px; border-radius: 6px;
+  background: rgba(128,128,128,0.15); border: none;
+  color: var(--control-text-color,#999); font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; opacity: 0; transition: opacity 0.2s;
+  z-index: 10;
+}
+pre:hover .copy-btn { opacity: 1; }
+.copy-btn.copied { background: var(--accent-color, #06c); color: #fff; }
+/* Table scroll shadow */
+.table-wrap {
+  position: relative; overflow-x: auto; max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+.table-wrap::after {
+  content: ''; position: absolute; top: 0; right: 0; bottom: 0;
+  width: 20px; background: linear-gradient(to right, transparent, rgba(0,0,0,0.08));
+  pointer-events: none; transition: opacity 0.3s; opacity: 1;
+}
+.table-wrap.scrolled-end::after { opacity: 0; }
+/* Eye-care warm mode */
+body.eye-care {
+  filter: sepia(0.2) hue-rotate(-10deg);
+  transition: filter 0.4s ease;
+}
 </style>
 </head>
 <body>
@@ -293,6 +322,71 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
   });
   show(0, 0);
 })();
+
+// Code block copy buttons
+(function() {
+  var pres = document.querySelectorAll('pre');
+  for (var i = 0; i < pres.length; i++) {
+    (function(pre) {
+      var btn = document.createElement('button');
+      btn.className = 'copy-btn';
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      btn.title = 'Copy code';
+      pre.appendChild(btn);
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var code = pre.querySelector('code');
+        var text = code ? code.innerText : pre.innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function() {
+            btn.classList.add('copied');
+            btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+            setTimeout(function() {
+              btn.classList.remove('copied');
+              btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+            }, 1500);
+          });
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+          document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); document.body.removeChild(ta);
+          btn.classList.add('copied');
+          btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+          setTimeout(function() {
+            btn.classList.remove('copied');
+            btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+          }, 1500);
+        }
+      });
+    })(pres[i]);
+  }
+})();
+
+// Wrap tables for scroll indicators
+(function() {
+  var tables = document.querySelectorAll('table');
+  for (var i = 0; i < tables.length; i++) {
+    var table = tables[i];
+    if (table.parentElement && table.parentElement.classList.contains('table-wrap')) continue;
+    var wrap = document.createElement('div');
+    wrap.className = 'table-wrap';
+    table.parentNode.insertBefore(wrap, table);
+    wrap.appendChild(table);
+    wrap.addEventListener('scroll', function() {
+      var w = this;
+      if (w.scrollLeft + w.clientWidth >= w.scrollWidth - 4) {
+        w.classList.add('scrolled-end');
+      } else {
+        w.classList.remove('scrolled-end');
+      }
+    });
+    // Initial check
+    var evt = new Event('scroll');
+    wrap.dispatchEvent(evt);
+  }
+})();
+
 var scrollTimer = null;
 window.addEventListener('scroll', function() {
   if (scrollTimer) clearTimeout(scrollTimer);
@@ -378,6 +472,7 @@ html, body { height: 100%; background: ${bgColor}; }
   -webkit-text-size-adjust: none; -webkit-user-select: text;
 }
 #editor span { display: inline; }
+#editor.eye-care { filter: sepia(0.2) hue-rotate(-10deg); transition: filter 0.4s ease; }
 </style>
 </head>
 <body>
