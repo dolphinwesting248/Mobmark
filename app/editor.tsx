@@ -590,11 +590,11 @@ export default function EditorScreen() {
           {!isPreview && (
             <TouchableOpacity
               onPress={() => editorRef.current?.injectJavaScript('document.execCommand("undo");true;')}
-              style={{ marginRight: 16 }}
+              style={{ marginRight: 24 }}
             >
               <Ionicons
-                name={canUndo ? 'return-up-back' : 'return-up-back-outline'}
-                size={20}
+                name={canUndo ? 'arrow-undo-circle' : 'arrow-undo-circle-outline'}
+                size={22}
                 color={canUndo ? theme.accentColor : theme.mutedColor}
               />
             </TouchableOpacity>
@@ -605,11 +605,11 @@ export default function EditorScreen() {
           {!isPreview && (
             <TouchableOpacity
               onPress={() => editorRef.current?.injectJavaScript('document.execCommand("redo");true;')}
-              style={{ marginLeft: 16 }}
+              style={{ marginLeft: 24 }}
             >
               <Ionicons
-                name={canRedo ? 'return-up-forward' : 'return-up-forward-outline'}
-                size={20}
+                name={canRedo ? 'arrow-redo-circle' : 'arrow-redo-circle-outline'}
+                size={22}
                 color={canRedo ? theme.accentColor : theme.mutedColor}
               />
             </TouchableOpacity>
