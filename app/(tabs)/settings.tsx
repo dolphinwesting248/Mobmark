@@ -71,6 +71,7 @@ export default function SettingsScreen() {
   const [translateTargetLang, setTranslateTargetLang] = useState('en');
   const [translateModel, setTranslateModel] = useState('');
   const [langPickerVisible, setLangPickerVisible] = useState(false);
+  const [translateModalVisible, setTranslateModalVisible] = useState(false);
   const [toolbarModalVisible, setToolbarModalVisible] = useState(false);
   const [localToolbarOrder, setLocalToolbarOrder] = useState<ToolbarKey[]>(state.preferences.toolbarOrder);
   const [localToolbarDisabled, setLocalToolbarDisabled] = useState<ToolbarKey[]>(state.preferences.toolbarDisabled);
@@ -165,54 +166,21 @@ export default function SettingsScreen() {
 
         {/* TRANSLATION section */}
         <Text style={[styles.sectionTitle, { color: theme.mutedColor, marginTop: 20 }]}>Translation</Text>
-        <View style={[styles.sectionCard, { borderColor: theme.borderColor }]}>
-          <View style={styles.fieldRow}>
-            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>API Endpoint</Text>
-            <TextInput
-              style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-              value={translateEndpoint}
-              onChangeText={setTranslateEndpoint}
-              placeholder="https://api.openai.com/v1/chat/completions"
-              placeholderTextColor={theme.mutedColor}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
+        <TouchableOpacity
+          style={[styles.sectionCard, { borderColor: theme.borderColor, flexDirection: 'row', alignItems: 'center' }]}
+          onPress={() => setTranslateModalVisible(true)}
+        >
+          <Ionicons name="language-outline" size={20} color={theme.accentColor} style={{ marginRight: 12 }} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: theme.textColor, fontSize: 15, fontWeight: '600' }}>
+              {translateModel || 'Not configured'}
+            </Text>
+            <Text style={{ color: theme.mutedColor, fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+              {translateEndpoint ? `${translateEndpoint.split('/').pop()}` : 'Tap to configure'} → {langName}
+            </Text>
           </View>
-          <View style={styles.fieldRow}>
-            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>API Key</Text>
-            <TextInput
-              style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-              value={translateApiKey}
-              onChangeText={setTranslateApiKey}
-              placeholder="sk-..."
-              placeholderTextColor={theme.mutedColor}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-          <View style={styles.fieldRow}>
-            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Model</Text>
-            <TextInput
-              style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-              value={translateModel}
-              onChangeText={setTranslateModel}
-              placeholder="gpt-4o-mini"
-              placeholderTextColor={theme.mutedColor}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-          <View style={styles.fieldRow}>
-            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Target Language</Text>
-            <TouchableOpacity
-              style={[styles.fieldInput, styles.langPicker, { borderColor: theme.borderColor }]}
-              onPress={() => setLangPickerVisible(true)}
-            >
-              <Text style={{ color: theme.textColor, fontSize: 15 }}>{langName} ({translateTargetLang})</Text>
-              <Ionicons name="chevron-down" size={16} color={theme.mutedColor} />
-            </TouchableOpacity>
-          </View>
-        </View>
+          <Ionicons name="chevron-forward" size={20} color={theme.mutedColor} />
+        </TouchableOpacity>
 
         {/* EDITOR section */}
         <Text style={[styles.sectionTitle, { color: theme.mutedColor, marginTop: 20 }]}>Editor</Text>
@@ -273,6 +241,68 @@ export default function SettingsScreen() {
             <TouchableOpacity style={[styles.importButton, { backgroundColor: theme.accentColor }]} onPress={handleImportCSS} disabled={importing}>
               <Text style={styles.importButtonText}>{importing ? 'Importing...' : 'Import CSS theme'}</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Translation config modal */}
+      <Modal visible={translateModalVisible} transparent animationType="fade" onRequestClose={() => setTranslateModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.translateModalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Translation</Text>
+              <TouchableOpacity onPress={() => setTranslateModalVisible(false)}>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>API Endpoint</Text>
+                <TextInput
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={translateEndpoint}
+                  onChangeText={setTranslateEndpoint}
+                  placeholder="https://api.openai.com/v1/chat/completions"
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>API Key</Text>
+                <TextInput
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={translateApiKey}
+                  onChangeText={setTranslateApiKey}
+                  placeholder="sk-..."
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Model</Text>
+                <TextInput
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={translateModel}
+                  onChangeText={setTranslateModel}
+                  placeholder="gpt-4o-mini"
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Target Language</Text>
+                <TouchableOpacity
+                  style={[styles.fieldInput, styles.langPicker, { borderColor: theme.borderColor }]}
+                  onPress={() => setLangPickerVisible(true)}
+                >
+                  <Text style={{ color: theme.textColor, fontSize: 15 }}>{langName} ({translateTargetLang})</Text>
+                  <Ionicons name="chevron-down" size={16} color={theme.mutedColor} />
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         </View>
       </Modal>
@@ -427,6 +457,7 @@ const styles = StyleSheet.create({
   fontBtn: { width: 36, height: 36, borderRadius: 8, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   fontInput: { width: 56, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6, fontSize: 16, textAlign: 'center', fontWeight: '600' },
   toolbarBtn: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },
+  translateModalCard: { width: 340, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   toolbarModalCard: { width: 340, maxHeight: '75%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   toolSectionLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 6 },
   toolChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
