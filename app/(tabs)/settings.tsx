@@ -130,6 +130,11 @@ export default function SettingsScreen() {
       const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
       if (result.canceled || !result.assets?.[0]) { setImporting(false); return; }
       const asset = result.assets[0];
+      if (!asset.name.toLowerCase().endsWith('.css')) {
+        setPrompt({ title: 'Error', message: 'Only .css files are supported.', level: 'error' });
+        setImporting(false);
+        return;
+      }
       const response = await fetch(asset.uri);
       const rawCSS = await response.text();
       const cssContent = filterImportedCSS(rawCSS);
