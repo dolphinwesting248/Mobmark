@@ -75,6 +75,7 @@ export default function SettingsScreen() {
   const [localToolbarOrder, setLocalToolbarOrder] = useState<ToolbarKey[]>(state.preferences.toolbarOrder);
   const [localToolbarDisabled, setLocalToolbarDisabled] = useState<ToolbarKey[]>(state.preferences.toolbarDisabled);
   const [localFontSize, setLocalFontSize] = useState(String(state.preferences.fontSize));
+  const [swapSource, setSwapSource] = useState<ToolbarKey | null>(null);
 
   // Sync local state when preferences change externally
   useEffect(() => {
@@ -304,71 +305,90 @@ export default function SettingsScreen() {
       </Modal>
 
       {/* Toolbar shortcuts modal */}
-      <Modal visible={toolbarModalVisible} transparent animationType="fade" onRequestClose={() => setToolbarModalVisible(false)}>
+      <Modal visible={toolbarModalVisible} transparent animationType="fade" onRequestClose={() => { setToolbarModalVisible(false); setSwapSource(null); }}>
         <View style={styles.modalOverlay}>
           <View style={[styles.toolbarModalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
             <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
               <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Toolbar Shortcuts</Text>
-              <TouchableOpacity onPress={() => setToolbarModalVisible(false)}>
+              <TouchableOpacity onPress={() => { setToolbarModalVisible(false); setSwapSource(null); }}>
                 <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
               </TouchableOpacity>
             </View>
-            <Text style={[styles.toolbarHint, { color: theme.mutedColor }]}>
-              Tap to toggle. Drag arrows to reorder.
-            </Text>
-            <ScrollView style={{ maxHeight: 420 }}>
-              {localToolbarOrder.map((key, idx) => {
-                const tool = TOOLBAR_LABELS[key];
-                if (!tool) return null;
-                const isDisabled = localToolbarDisabled.includes(key);
-                const isFirst = idx === 0;
-                const isLast = idx === localToolbarOrder.length - 1;
-                return (
-                  <View key={key} style={[styles.toolRow, { borderBottomColor: theme.borderColor }]}>
-                    <View style={styles.toolArrows}>
+            <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
+              {/* Enabled row */}
+              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor }]}>
+                Enabled{swapSource ? ' — tap another to swap positions' : ' — tap to reorder'}
+              </Text>
+              <View style={styles.toolChipRow}>
+                {localToolbarOrder
+                  .filter(k => !localToolbarDisabled.includes(k))
+                  .map(key => {
+                    const tool = TOOLBAR_LABELS[key];
+                    if (!tool) return null;
+                    const isSource = swapSource === key;
+                    return (
                       <TouchableOpacity
-                        disabled={isFirst}
+                        key={key}
+                        style={[
+                          styles.toolChip,
+                          { backgroundColor: isSource ? theme.accentColor : (theme.accentColor + '15'), borderColor: isSource ? theme.accentColor : (theme.accentColor + '30') },
+                        ]}
                         onPress={() => {
-                          const next = [...localToolbarOrder];
-                          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                          setLocalToolbarOrder(next);
+                          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                          if (swapSource && swapSource !== key) {
+                            // Swap positions
+                            const next = [...localToolbarOrder];
+                            const a = next.indexOf(swapSource);
+                            const b = next.indexOf(key);
+                            [next[a], next[b]] = [next[b], next[a]];
+                            setLocalToolbarOrder(next);
+                            setSwapSource(null);
+                          } else if (swapSource === key) {
+                            setSwapSource(null);
+                          } else {
+                            setSwapSource(key);
+                          }
                         }}
-                        style={{ opacity: isFirst ? 0.25 : 1 }}
                       >
-                        <Ionicons name="chevron-up" size={18} color={theme.textColor} />
+                        <Text style={[styles.toolChipText, { color: isSource ? '#fff' : theme.accentColor }]}>
+                          {tool.label}
+                        </Text>
                       </TouchableOpacity>
+                    );
+                  })}
+              </View>
+              {/* Disabled row */}
+              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>
+                Disabled — tap to enable
+              </Text>
+              <View style={styles.toolChipRow}>
+                {localToolbarOrder
+                  .filter(k => localToolbarDisabled.includes(k))
+                  .map(key => {
+                    const tool = TOOLBAR_LABELS[key];
+                    if (!tool) return null;
+                    return (
                       <TouchableOpacity
-                        disabled={isLast}
+                        key={key}
+                        style={[styles.toolChip, { backgroundColor: 'transparent', borderColor: theme.borderColor }]}
                         onPress={() => {
-                          const next = [...localToolbarOrder];
-                          [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                          setLocalToolbarOrder(next);
+                          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                          setLocalToolbarDisabled(localToolbarDisabled.filter(k => k !== key));
+                          setSwapSource(null);
                         }}
-                        style={{ opacity: isLast ? 0.25 : 1 }}
                       >
-                        <Ionicons name="chevron-down" size={18} color={theme.textColor} />
+                        <Text style={[styles.toolChipText, { color: theme.mutedColor }]}>
+                          {tool.label}
+                        </Text>
+                        <Ionicons name="add-circle-outline" size={14} color={theme.mutedColor} style={{ marginLeft: 4 }} />
                       </TouchableOpacity>
-                    </View>
-                    <Text style={[styles.toolLabel, { color: isDisabled ? theme.mutedColor : theme.textColor, flex: 1 }]}>
-                      {tool.label}
-                    </Text>
-                    <TouchableOpacity
-                      style={[styles.toolToggle, { backgroundColor: isDisabled ? theme.borderColor : theme.accentColor, borderColor: isDisabled ? theme.borderColor : theme.accentColor, alignItems: isDisabled ? 'flex-start' as const : 'flex-end' as const }]}
-                      onPress={() => {
-                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                        setLocalToolbarDisabled(
-                          isDisabled
-                            ? localToolbarDisabled.filter(k => k !== key)
-                            : [...localToolbarDisabled, key]
-                        );
-                      }}
-                    >
-                      <View style={[styles.toggleDot, { backgroundColor: '#fff' }]} />
-                    </TouchableOpacity>
-                  </View>
-                );
-              })}
-            </ScrollView>
+                    );
+                  })}
+                {localToolbarDisabled.length === 0 && (
+                  <Text style={{ color: theme.mutedColor, fontSize: 13, fontStyle: 'italic' }}>All shortcuts enabled</Text>
+                )}
+              </View>
+            </View>
           </View>
         </View>
       </Modal>
@@ -404,12 +424,10 @@ const styles = StyleSheet.create({
   fontInput: { width: 56, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6, fontSize: 16, textAlign: 'center', fontWeight: '600' },
   toolbarBtn: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },
   toolbarModalCard: { width: 340, maxHeight: '75%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
-  toolbarHint: { fontSize: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 },
-  toolRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth, gap: 10 },
-  toolArrows: { flexDirection: 'column', gap: 0, width: 24, alignItems: 'center' },
-  toolLabel: { fontSize: 14, fontWeight: '500' },
-  toolToggle: { width: 44, height: 26, borderRadius: 13, borderWidth: 1.5, justifyContent: 'center', paddingHorizontal: 3 },
-  toggleDot: { width: 18, height: 18, borderRadius: 9 },
+  toolSectionLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 6 },
+  toolChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  toolChip: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12 },
+  toolChipText: { fontSize: 13, fontWeight: '600' },
   langModalCard: { width: 280, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   langOption: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   langName: { flex: 1, fontSize: 16 },
