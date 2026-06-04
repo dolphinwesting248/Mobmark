@@ -216,8 +216,6 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
   function animatePage(oldIdx, newIdx, dir) {
     if (animating) return;
     animating = true;
-    // Scroll to top before showing new page to prevent flash
-    window.scrollTo(0, 0);
     var oldPage = oldIdx >= 0 ? pages[oldIdx] : null;
     var newPage = pages[newIdx];
     // Position new page off-screen
@@ -244,6 +242,7 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'page',page:newIdx}));
     indicator.textContent = (newIdx + 1) + ' / ' + pages.length;
     updateButtons();
+    window.scrollTo(0, 0);
     setTimeout(function() {
       for (var i = 0; i < pages.length; i++) {
         if (i !== newIdx) { pages[i].style.display = 'none'; pages[i].style.transform = ''; pages[i].style.opacity = ''; pages[i].style.transition = ''; }
@@ -386,6 +385,39 @@ html, body { height: 100%; background: ${bgColor}; }
 <script>
 var el = document.getElementById('editor');
 var debounce;
+// Auto-continue lists on Enter
+el.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey) return;
+  var sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  // Get text before cursor within the editor
+  var range = document.createRange();
+  range.setStart(el, 0);
+  range.setEnd(sel.anchorNode, sel.anchorOffset);
+  var before = range.toString();
+  var lineStart = before.lastIndexOf('\\n');
+  var line = (lineStart === -1 ? before : before.substring(lineStart + 1)).trimEnd();
+  // Task list: - [ ] or - [x]
+  var taskMatch = line.match(/^(\\s*)([-\\*\\+])\\s+\\[([ xX])\\]\\s+(.*)/);
+  // Ordered list: 1. or 1)
+  var olMatch = line.match(/^(\\s*)(\\d+)([.)])\\s+(.*)/);
+  // Unordered list: - * +
+  var ulMatch = line.match(/^(\\s*)([-\\*\\+])\\s+(.*)/);
+  var insert = null;
+  if (taskMatch && taskMatch[4].trim()) {
+    insert = taskMatch[1] + taskMatch[2] + ' [' + (taskMatch[3].toLowerCase() === 'x' ? 'x' : ' ') + '] ';
+  } else if (olMatch && olMatch[4].trim()) {
+    insert = olMatch[1] + (parseInt(olMatch[2], 10) + 1) + olMatch[3] + ' ';
+  } else if (ulMatch && ulMatch[3].trim()) {
+    insert = ulMatch[1] + ulMatch[2] + ' ';
+  }
+  // Empty item (only prefix, no text): just let Enter work normally to end the list
+  if (insert !== null) {
+    e.preventDefault();
+    document.execCommand('insertText', false, '\\n' + insert);
+    el.dispatchEvent(new Event('input', {bubbles: true}));
+  }
+});
 el.addEventListener('input', function() {
   clearTimeout(debounce);
   debounce = setTimeout(function() {
