@@ -85,6 +85,7 @@ export default function FileListScreen() {
 
   // Fade-in on focus
   const screenFade = useRef(new Animated.Value(0)).current;
+  const touchStartRef = useRef({ x: 0, y: 0 });
   useFocusEffect(useCallback(() => {
     screenFade.setValue(0);
     Animated.timing(screenFade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
@@ -329,8 +330,6 @@ export default function FileListScreen() {
       </View>
     );
   }
-
-  const touchStartRef = useRef({ x: 0, y: 0 });
 
   return (
     <Animated.View style={{ flex: 1, opacity: screenFade }}>
