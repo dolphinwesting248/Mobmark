@@ -593,7 +593,7 @@ export default function EditorScreen() {
               style={{ marginRight: 24 }}
             >
               <Ionicons
-                name={canUndo ? 'arrow-undo-circle' : 'arrow-undo-circle-outline'}
+                name={canUndo ? 'arrow-back' : 'arrow-back-outline'}
                 size={22}
                 color={canUndo ? theme.accentColor : theme.mutedColor}
               />
@@ -608,7 +608,7 @@ export default function EditorScreen() {
               style={{ marginLeft: 24 }}
             >
               <Ionicons
-                name={canRedo ? 'arrow-redo-circle' : 'arrow-redo-circle-outline'}
+                name={canRedo ? 'chevron-forward' : 'chevron-forward-outline'}
                 size={22}
                 color={canRedo ? theme.accentColor : theme.mutedColor}
               />
