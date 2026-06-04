@@ -15,6 +15,8 @@ import { Theme, ToolbarKey } from '../../src/types';
 import { loadTranslateConfig, saveTranslateConfig } from '../../src/services/translate.service';
 
 const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
+  undo: { label: 'Undo' },
+  redo: { label: 'Redo' },
   h2: { label: 'Heading 2' },
   h3: { label: 'Heading 3' },
   bold: { label: 'Bold' },

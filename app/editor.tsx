@@ -637,6 +637,8 @@ export default function EditorScreen() {
       {!isPreview && (
         <EditorToolbar
           onInsert={handleInsert}
+          onUndo={() => editorRef.current?.injectJavaScript('document.execCommand("undo");true;')}
+          onRedo={() => editorRef.current?.injectJavaScript('document.execCommand("redo");true;')}
           onTableInsert={() => setTableDimsVisible(true)}
           onImageInsert={handleImageInsert}
           hasSelection={hasSelection}
