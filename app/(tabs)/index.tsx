@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   FlatList,
+  LayoutAnimation,
   ScrollView,
   TouchableOpacity,
   Pressable,
@@ -121,6 +122,7 @@ export default function FileListScreen() {
 
   const navigateToFolder = useCallback((dirUri: string) => {
     const dir = dirUri.endsWith('/') ? dirUri : dirUri + '/';
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setCurrentDir(dir);
     scanDirectory(dir).then(setFiles).catch(() => {});
   }, []);
@@ -128,6 +130,7 @@ export default function FileListScreen() {
   const goToParent = useCallback(() => {
     const parent = currentDir.replace(/\/$/, '').replace(/\/[^/]+$/, '') + '/';
     if (parent.length >= mobmarkRootRef.current.length) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       navigateToFolder(parent);
     }
   }, [currentDir, navigateToFolder]);
