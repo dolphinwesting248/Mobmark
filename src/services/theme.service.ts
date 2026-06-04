@@ -202,17 +202,11 @@ pre { position: relative; }
 }
 pre:hover .copy-btn { opacity: 1; }
 .copy-btn.copied { background: var(--accent-color, #06c); color: #fff; }
-/* Table scroll shadow */
+/* Table scroll wrapper */
 .table-wrap {
   position: relative; overflow-x: auto; max-width: 100%;
   -webkit-overflow-scrolling: touch;
 }
-.table-wrap::after {
-  content: ''; position: absolute; top: 0; right: 0; bottom: 0;
-  width: 20px; background: linear-gradient(to right, transparent, rgba(0,0,0,0.08));
-  pointer-events: none; transition: opacity 0.3s; opacity: 1;
-}
-.table-wrap.scrolled-end::after { opacity: 0; }
 /* Eye-care warm mode */
 body.eye-care {
   filter: sepia(0.2) hue-rotate(-10deg);
@@ -304,16 +298,18 @@ body.eye-care {
   };
   prevBtn.addEventListener('click', function() { if (current > 0) show(current - 1, -1); });
   nextBtn.addEventListener('click', function() { if (current < pages.length - 1) show(current + 1, 1); });
-  var touchStartX = 0, touchStartY = 0, touchStarted = false;
+  var touchStartX = 0, touchStartY = 0, touchStarted = false, touchOnScrollable = false;
   document.addEventListener('touchstart', function(e) {
     if (e.touches.length !== 1) return;
     touchStartX = e.touches[0].clientX;
     touchStartY = e.touches[0].clientY;
     touchStarted = true;
+    touchOnScrollable = !!e.target.closest('.table-wrap');
   }, {passive: true});
   document.addEventListener('touchend', function(e) {
     if (!touchStarted) return;
     touchStarted = false;
+    if (touchOnScrollable) return;
     var dx = e.changedTouches[0].clientX - touchStartX;
     var dy = e.changedTouches[0].clientY - touchStartY;
     if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) {
@@ -374,17 +370,6 @@ body.eye-care {
     wrap.className = 'table-wrap';
     table.parentNode.insertBefore(wrap, table);
     wrap.appendChild(table);
-    wrap.addEventListener('scroll', function() {
-      var w = this;
-      if (w.scrollLeft + w.clientWidth >= w.scrollWidth - 4) {
-        w.classList.add('scrolled-end');
-      } else {
-        w.classList.remove('scrolled-end');
-      }
-    });
-    // Initial check
-    var evt = new Event('scroll');
-    wrap.dispatchEvent(evt);
   }
 })();
 
