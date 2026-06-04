@@ -48,6 +48,7 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
   const [editingCell, setEditingCell] = useState<{ r: number; c: number; isHeader: boolean } | null>(null);
   const [editValue, setEditValue] = useState('');
   const initRef = useRef(false);
+  const lastTapRef = useRef(0);
 
   // Parse table text on open
   useEffect(() => {
@@ -140,7 +141,14 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                       <TouchableOpacity
                         key={ci}
                         style={[styles.cell, styles.headerCell, { borderColor: theme.borderColor, backgroundColor: theme.codeBgColor }]}
-                        onPress={() => { setEditingCell({ r: 0, c: ci, isHeader: true }); setEditValue(cell); }}
+                        onPress={() => {
+                          const now = Date.now();
+                          if (now - lastTapRef.current < 300) {
+                            setEditingCell({ r: 0, c: ci, isHeader: true });
+                            setEditValue(cell);
+                          }
+                          lastTapRef.current = now;
+                        }}
                       >
                         <Text style={[styles.cellText, { color: theme.headingColor, fontWeight: '700' }]} numberOfLines={2}>
                           {cell || ' '}
@@ -168,7 +176,14 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                         <TouchableOpacity
                           key={ci}
                           style={[styles.cell, { borderColor: theme.borderColor }]}
-                          onPress={() => { setEditingCell({ r: ri, c: ci, isHeader: false }); setEditValue(cell); }}
+                          onPress={() => {
+                            const now = Date.now();
+                            if (now - lastTapRef.current < 300) {
+                              setEditingCell({ r: ri, c: ci, isHeader: false });
+                              setEditValue(cell);
+                            }
+                            lastTapRef.current = now;
+                          }}
                         >
                           <Text style={[styles.cellText, { color: theme.textColor }]} numberOfLines={2}>
                             {cell || ' '}
