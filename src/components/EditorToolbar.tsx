@@ -3,8 +3,10 @@
 import React from 'react';
 import { View, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { ToolbarKey } from '../types';
 
 interface ToolbarButton {
+  key: ToolbarKey;
   icon?: keyof typeof Ionicons.glyphMap;
   textOnly?: string;
   prefix: string;
@@ -12,30 +14,33 @@ interface ToolbarButton {
   selectionAware?: boolean;
 }
 
-const TOOLS: ToolbarButton[] = [
-  { textOnly: 'H2', prefix: '## ', suffix: '', selectionAware: true },
-  { textOnly: 'H3', prefix: '### ', suffix: '', selectionAware: true },
-  { textOnly: 'B', prefix: '**', suffix: '**', selectionAware: true },
-  { textOnly: 'I', prefix: '_', suffix: '_', selectionAware: true },
-  { textOnly: 'S', prefix: '~~', suffix: '~~', selectionAware: true },
-  { textOnly: '==', prefix: '==', suffix: '==', selectionAware: true },
-  { icon: 'pencil-outline', prefix: '==', suffix: '=={}', selectionAware: true },
-  { textOnly: 'x^', prefix: '^', suffix: '^', selectionAware: true },
-  { textOnly: 'x~', prefix: '~', suffix: '~', selectionAware: true },
-  { textOnly: '$', prefix: '$', suffix: '$', selectionAware: true },
-  { textOnly: '$$', prefix: '\n$$\n', suffix: '\n$$\n', selectionAware: true },
-  { icon: 'code-slash-outline', prefix: '`', suffix: '`', selectionAware: true },
-  { icon: 'code-working-outline', prefix: '\n```\n', suffix: '\n```\n', selectionAware: true },
-  { icon: 'chatbubble-ellipses-outline', prefix: '> ', suffix: '', selectionAware: true },
-  { icon: 'happy-outline', prefix: ':', suffix: ':' },
-  { icon: 'link-outline', prefix: '[', suffix: ']()' },
-  { icon: 'image-outline', prefix: '![', suffix: ']()' },
-  { icon: 'list-outline', prefix: '- ', suffix: '' },
-  { icon: 'list-circle-outline', prefix: '1. ', suffix: '' },
-  { icon: 'checkbox-outline', prefix: '- [ ] ', suffix: '' },
-  { icon: 'remove-outline', prefix: '\n---\n', suffix: '' },
-  { icon: 'grid-outline', prefix: '', suffix: '' },
+const ALL_TOOLS: ToolbarButton[] = [
+  { key: 'h2', textOnly: 'H2', prefix: '## ', suffix: '', selectionAware: true },
+  { key: 'h3', textOnly: 'H3', prefix: '### ', suffix: '', selectionAware: true },
+  { key: 'bold', textOnly: 'B', prefix: '**', suffix: '**', selectionAware: true },
+  { key: 'italic', textOnly: 'I', prefix: '_', suffix: '_', selectionAware: true },
+  { key: 'strikethrough', textOnly: 'S', prefix: '~~', suffix: '~~', selectionAware: true },
+  { key: 'highlight', textOnly: '==', prefix: '==', suffix: '==', selectionAware: true },
+  { key: 'sup', textOnly: 'x^', prefix: '^', suffix: '^', selectionAware: true },
+  { key: 'sub', textOnly: 'x~', prefix: '~', suffix: '~', selectionAware: true },
+  { key: 'inlineMath', textOnly: '$', prefix: '$', suffix: '$', selectionAware: true },
+  { key: 'blockMath', textOnly: '$$', prefix: '\n$$\n', suffix: '\n$$\n', selectionAware: true },
+  { key: 'inlineCode', icon: 'code-slash-outline', prefix: '`', suffix: '`', selectionAware: true },
+  { key: 'codeBlock', icon: 'code-working-outline', prefix: '\n```\n', suffix: '\n```\n', selectionAware: true },
+  { key: 'blockquote', icon: 'chatbubble-ellipses-outline', prefix: '> ', suffix: '', selectionAware: true },
+  { key: 'emoji', icon: 'happy-outline', prefix: ':', suffix: ':' },
+  { key: 'link', icon: 'link-outline', prefix: '[', suffix: ']()' },
+  { key: 'image', icon: 'image-outline', prefix: '![', suffix: ']()' },
+  { key: 'ulist', icon: 'list-outline', prefix: '- ', suffix: '' },
+  { key: 'olist', icon: 'list-circle-outline', prefix: '1. ', suffix: '' },
+  { key: 'tasklist', icon: 'checkbox-outline', prefix: '- [ ] ', suffix: '' },
+  { key: 'hr', icon: 'remove-outline', prefix: '\n---\n', suffix: '' },
+  { key: 'pagebreak', textOnly: '§', prefix: '\n<!-- page -->\n', suffix: '' },
+  { key: 'table', icon: 'grid-outline', prefix: '', suffix: '' },
 ];
+
+const TOOL_MAP = new Map<ToolbarKey, ToolbarButton>();
+ALL_TOOLS.forEach(t => TOOL_MAP.set(t.key, t));
 
 interface Props {
   onInsert: (prefix: string, suffix: string) => void;
@@ -47,6 +52,8 @@ interface Props {
   accentColor: string;
   borderColor: string;
   bgColor: string;
+  toolbarOrder?: ToolbarKey[];
+  toolbarDisabled?: ToolbarKey[];
 }
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -63,39 +70,50 @@ function lighten(hex: string, factor: number): string {
   return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
 }
 
-export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelection, textColor, mutedColor, accentColor, borderColor, bgColor }: Props) {
+export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelection, textColor, mutedColor, accentColor, borderColor, bgColor, toolbarOrder, toolbarDisabled }: Props) {
   const buttonBg = lighten(bgColor, 0.96);
   const buttonBorder = lighten(borderColor, 0.5);
+  const disabledSet = new Set(toolbarDisabled || []);
+
+  const tools = (toolbarOrder || ALL_TOOLS.map(t => t.key))
+    .map(k => TOOL_MAP.get(k))
+    .filter((t): t is ToolbarButton => !!t && !disabledSet.has(t.key));
 
   return (
     <View style={[styles.container, { borderTopColor: borderColor, backgroundColor: bgColor }]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {TOOLS.map((tool, i) => {
-          const isTable = tool.icon === 'grid-outline';
-          const isImage = tool.icon === 'image-outline';
-          const active = hasSelection && tool.selectionAware;
-          return (
-            <TouchableOpacity
-              key={i}
-              style={[
-                styles.button,
-                { backgroundColor: buttonBg, borderColor: buttonBorder },
-                active && { backgroundColor: hexToRgba(accentColor, 0.12), borderColor: accentColor },
-              ]}
-              onPress={() => {
-                if (isTable) onTableInsert();
-                else if (isImage) onImageInsert();
-                else onInsert(tool.prefix, tool.suffix);
-              }}
-            >
-              {tool.textOnly ? (
-                <Text style={[styles.buttonText, { color: mutedColor }]}>{tool.textOnly}</Text>
-              ) : (
-                <Ionicons name={tool.icon!} size={18} color={mutedColor} />
-              )}
-            </TouchableOpacity>
-          );
-        })}
+        {tools.length === 0 ? (
+          <Text style={[styles.buttonText, { color: mutedColor, paddingHorizontal: 12 }]}>
+            All shortcuts disabled — configure in Settings
+          </Text>
+        ) : (
+          tools.map((tool, i) => {
+            const isTable = tool.key === 'table';
+            const isImage = tool.key === 'image';
+            const active = hasSelection && tool.selectionAware;
+            return (
+              <TouchableOpacity
+                key={tool.key}
+                style={[
+                  styles.button,
+                  { backgroundColor: buttonBg, borderColor: buttonBorder },
+                  active && { backgroundColor: hexToRgba(accentColor, 0.12), borderColor: accentColor },
+                ]}
+                onPress={() => {
+                  if (isTable) onTableInsert();
+                  else if (isImage) onImageInsert();
+                  else onInsert(tool.prefix, tool.suffix);
+                }}
+              >
+                {tool.textOnly ? (
+                  <Text style={[styles.buttonText, { color: mutedColor }]}>{tool.textOnly}</Text>
+                ) : (
+                  <Ionicons name={tool.icon!} size={18} color={mutedColor} />
+                )}
+              </TouchableOpacity>
+            );
+          })
+        )}
       </ScrollView>
     </View>
   );

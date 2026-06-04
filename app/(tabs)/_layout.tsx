@@ -3,10 +3,12 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/hooks/useTheme';
 
 export default function TabLayout() {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -15,10 +17,23 @@ export default function TabLayout() {
         tabBarActiveTintColor: theme.accentColor,
         tabBarInactiveTintColor: theme.mutedColor,
         tabBarStyle: {
-          backgroundColor: theme.bgColor,
-          borderTopColor: theme.borderColor,
+          position: 'absolute',
+          bottom: 12 + insets.bottom,
+          left: 32,
+          right: 32,
+          backgroundColor: theme.bgColor + 'e6',
+          borderTopWidth: 0,
+          borderRadius: 20,
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.08,
+          shadowRadius: 12,
+          height: 52,
+          paddingBottom: 4,
+          paddingTop: 4,
         },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         sceneStyle: { backgroundColor: theme.bgColor },
       }}
     >

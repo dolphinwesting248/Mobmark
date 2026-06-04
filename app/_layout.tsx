@@ -26,11 +26,10 @@ function RootNavigator() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: theme.bgColor },
-          animation: 'none',
         }}
       >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="editor" />
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="editor" options={{ animation: 'slide_from_right' }} />
       </Stack>
     </View>
   );

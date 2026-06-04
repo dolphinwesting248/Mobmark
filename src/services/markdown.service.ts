@@ -49,6 +49,20 @@ const subExt: any = {
 };
 marked.use({ extensions: [highlightExt, superExt, subExt] });
 
+// Task list item renderer — add class so CSS can hide native bullet
+marked.use({
+  renderer: {
+    listitem(token: any) {
+      const raw = token.raw || '';
+      if (raw.includes('☐') || raw.includes('☑')) {
+        const body = this.parser ? this.parser.parse(token.tokens) : marked.parseInline(token.text || '') as string;
+        return `<li class="task-item">${body}</li>\n`;
+      }
+      return false;
+    }
+  }
+});
+
 // Built-in emoji mapping (~60 common ones)
 const EMOJI: Record<string, string> = {
   smile: '😄', laugh: '😆', joy: '😂', rofl: '🤣', wink: '😉', grin: '😁',
@@ -138,10 +152,27 @@ function stashNotes(md: string): string {
 
 /** Render note text through secondary pipeline (KaTeX → emoji → marked, no notes/footnotes) */
 function renderNoteText(text: string): string {
-  const withKatex = stashKatex(text);
-  const withEmoji = withKatex.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
-  const parsed = marked.parseInline(withEmoji) as string;
-  return restoreKatex(parsed);
+  const lines = text.split(/\n/);
+  return lines.map(line => {
+    if (!line.trim()) return '';
+    let content = line.trim();
+    // Convert list markers to inline bullets for visual structure
+    const ulMatch = content.match(/^[\-\*\+]\s+/);
+    const olMatch = content.match(/^\d+[.)]\s+/);
+    const taskMatch = content.match(/^[\-\*\+]\s+\[([ x])\]\s+/);
+    if (taskMatch) {
+      content = (taskMatch[1] === 'x' ? '☑ ' : '☐ ') + content.substring(taskMatch[0].length);
+    } else if (ulMatch) {
+      content = '• ' + content.substring(ulMatch[0].length);
+    } else if (olMatch) {
+      // Keep original numbered prefix as-is
+      content = olMatch[0].trimEnd() + ' ' + content.substring(olMatch[0].length).trimStart();
+    }
+    const withKatex = stashKatex(content);
+    const withEmoji = withKatex.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
+    const parsed = marked.parseInline(withEmoji) as string;
+    return restoreKatex(parsed);
+  }).join('<br>');
 }
 
 function restoreNotes(html: string): string {
@@ -211,14 +242,29 @@ export function markdownToHTML(md: string): string {
   const fnStashed = stashFootnotes(withKatex);
   // Emoji pre-processing
   const withEmoji = fnStashed.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
+  // Task list checkboxes → ☐/☑ before marked (consistent with note rendering)
+  const withTasks = withEmoji.replace(/^(\s*)[\-\*\+]\s+\[([ xX])\]\s+/gm, (_, indent, check) => {
+    return indent + '- ' + (check.toLowerCase() === 'x' ? '☑ ' : '☐ ');
+  });
   // Markdown → HTML (superscript/subscript/highlight extensions apply)
-  const parsed = marked.parse(withEmoji) as string;
+  const parsed = marked.parse(withTasks) as string;
   // Restore footnotes (may contain KaTeX placeholders in def text)
   const withFootnotes = restoreFootnotes(parsed);
   // Restore KaTeX HTML (after footnotes so math in footnote defs renders)
   const withKatexRestored = restoreKatex(withFootnotes);
   // Restore notes last (after all other processing)
-  return restoreNotes(withKatexRestored);
+  const withNotesRestored = restoreNotes(withKatexRestored);
+  // Split into pages by <!-- page --> marker
+  return wrapPages(withNotesRestored);
+}
+
+/** Split HTML by <!-- page --> comments and wrap each segment in a page container */
+function wrapPages(html: string): string {
+  const parts = html.split(/<!--\s*page\s*-->/);
+  if (parts.length <= 1) return html;
+  return parts.map((p, i) =>
+    `<div class="page-section" data-page="${i}" style="display:${i === 0 ? 'block' : 'none'}">${p}</div>`
+  ).join('<hr class="page-break" style="display:none">');
 }
 
 export interface HeadingItem {

@@ -15,7 +15,7 @@ import {
   BackHandler,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../src/context/AppContext';
 import { useTheme } from '../../src/hooks/useTheme';
@@ -78,6 +78,13 @@ export default function FileListScreen() {
       Animated.timing(fabAnimOpacity, { toValue: fabOpen ? 1 : 0, duration: 180, useNativeDriver: true }),
     ]).start();
   }, [fabOpen]);
+
+  // Fade-in on focus
+  const screenFade = useRef(new Animated.Value(0)).current;
+  useFocusEffect(useCallback(() => {
+    screenFade.setValue(0);
+    Animated.timing(screenFade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+  }, []));
 
   // Breadcrumb path relative to mobmark root
   const breadcrumb = currentDir
@@ -298,6 +305,7 @@ export default function FileListScreen() {
   }
 
   return (
+    <Animated.View style={{ flex: 1, opacity: screenFade }}>
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <View style={[styles.dirBar, { paddingTop: insets.top + 8, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         {!isRoot && (
@@ -334,7 +342,7 @@ export default function FileListScreen() {
         ListEmptyComponent={<EmptyState />}
         refreshing={refreshing}
         onRefresh={onRefresh}
-        contentContainerStyle={files.length === 0 ? { flex: 1 } : undefined}
+        contentContainerStyle={files.length === 0 ? { flex: 1 } : { paddingBottom: insets.bottom + 80 }}
       />
 
       {/* Speed Dial FAB */}
@@ -343,7 +351,7 @@ export default function FileListScreen() {
       </Animated.View>
       <Animated.View
         pointerEvents={fabOpen ? 'auto' : 'none'}
-        style={[styles.fabGroup, { bottom: insets.bottom + 88 }, { opacity: fabAnimOpacity, transform: [{ translateY: fabAnimY }] }]}
+        style={[styles.fabGroup, { bottom: insets.bottom + 140 }, { opacity: fabAnimOpacity, transform: [{ translateY: fabAnimY }] }]}
       >
         <TouchableOpacity style={styles.fabMini} onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}>
           <Ionicons name="document-text-outline" size={22} color="#6b625a" />
@@ -355,7 +363,7 @@ export default function FileListScreen() {
           <Ionicons name="download-outline" size={22} color="#6b625a" />
         </TouchableOpacity>
       </Animated.View>
-      <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 24, backgroundColor: colors.accent }]} onPress={() => setFabOpen(!fabOpen)}>
+      <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 76, backgroundColor: colors.accent }]} onPress={() => setFabOpen(!fabOpen)}>
         <Ionicons name={fabOpen ? 'close' : 'add'} size={28} color="#fff" />
       </TouchableOpacity>
 
@@ -504,6 +512,7 @@ export default function FileListScreen() {
         </View>
       </Modal>
     </View>
+    </Animated.View>
   );
 }
 

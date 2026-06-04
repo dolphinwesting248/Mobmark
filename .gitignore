@@ -40,6 +40,5 @@ yarn-error.*
 /ios
 /android
 
-/.claude
+.claude/
 CLAUDE.md
-markor/

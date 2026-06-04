@@ -45,8 +45,6 @@ export default function EditorScreen() {
   const [lineCount, setLineCount] = useState(0);
 
   const isPreview = state.editMode === 'preview';
-  const [switchingMode, setSwitchingMode] = useState(false);
-
   const [previewHTML, setPreviewHTML] = useState('');
   const [editorHTML, setEditorHTML] = useState('');
   const webViewScrollYRef = useRef(0);
@@ -65,12 +63,11 @@ export default function EditorScreen() {
   const [imageError, setImageError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
   const [ctxMenuVisible, setCtxMenuVisible] = useState(false);
-  const ctxMenuStateRef = useRef<{ hasSelection: boolean; selectedText?: string; selectionHTML?: string }>({ hasSelection: false });
+  const ctxMenuStateRef = useRef<{ hasSelection: boolean; selectedText?: string }>({ hasSelection: false });
   const [translateVisible, setTranslateVisible] = useState(false);
   const [translateResult, setTranslateResult] = useState('');
   const [translating, setTranslating] = useState(false);
   const [translateError, setTranslateError] = useState<string | null>(null);
-  const [noteError, setNoteError] = useState<string | null>(null);
   const [noteModalVisible, setNoteModalVisible] = useState(false);
   interface NoteEntry { c: string; s?: string; }
   const [noteNotes, setNoteNotes] = useState<NoteEntry[]>([]);
@@ -83,6 +80,10 @@ export default function EditorScreen() {
   const [noteEditText, setNoteEditText] = useState('');
   const translateScrollRef = useRef<ScrollView>(null);
   const twRef = useRef<{ buffer: string; pos: number; timer: ReturnType<typeof setTimeout> | null }>({ buffer: '', pos: 0, timer: null });
+  const pendingModeSwitchRef = useRef(false);
+  const toggleEditModeRef = useRef<() => void>(() => {});
+  const previewPageRef = useRef(0);
+  const pendingPageRestoreRef = useRef<number | null>(null);
 
   const feedTypewriter = useCallback((chunk: string) => {
     if (!chunk || typeof chunk !== 'string') return;
@@ -145,19 +146,43 @@ export default function EditorScreen() {
     setLineCount(text.split('\n').length);
   }, []);
 
+  // Refresh preview HTML — saves current page to restore after WebView reload
+  const refreshPreview = useCallback((bodyHTML: string) => {
+    pendingPageRestoreRef.current = previewPageRef.current;
+    setPreviewHTML(bodyHTML);
+  }, []);
+
+  toggleEditModeRef.current = actions.toggleEditMode;
+
+  // Toggle edit/preview mode — flush edit content before switching
+  const handleToggleMode = useCallback(() => {
+    if (!isPreview && editorRef.current) {
+      pendingModeSwitchRef.current = true;
+      editorRef.current.injectJavaScript(
+        `window.ReactNativeWebView.postMessage(JSON.stringify({type:'content', text: document.getElementById('editor').innerText}));true;`
+      );
+      setTimeout(() => {
+        if (pendingModeSwitchRef.current) {
+          pendingModeSwitchRef.current = false;
+          actions.toggleEditMode();
+        }
+      }, 500);
+    } else {
+      actions.toggleEditMode();
+    }
+  }, [isPreview, actions]);
+
   // Mode switch
   useEffect(() => {
     if (isPreview) {
       persist();
-      setSwitchingMode(true);
       const text = contentRef.current;
       updateStats(text);
       setHeadings(extractHeadings(text));
       let body: string;
       if (!text) body = '';
       else { try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; } }
-      setPreviewHTML(buildPreviewHTML(body, css));
-      setSwitchingMode(false);
+      refreshPreview(buildPreviewHTML(body, css));
     } else {
       // Rebuild editor HTML with latest content before WebView mounts
       setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
@@ -185,6 +210,8 @@ export default function EditorScreen() {
         setNoteModalVisible(true);
       } else if (data.type === 'find') {
         setFindStats({ current: data.current || 0, total: data.total || 0 });
+      } else if (data.type === 'page' && typeof data.page === 'number') {
+        previewPageRef.current = data.page;
       } else if (data.type === 'link' && data.url) {
         Linking.openURL(data.url).catch(() => {});
       } else if (typeof data.scrollY === 'number') {
@@ -203,6 +230,10 @@ export default function EditorScreen() {
         setFindStats({ current: data.current || 0, total: data.total || 0 });
       } else if (data.type === 'content' && typeof data.text === 'string') {
         contentRef.current = data.text;
+        if (pendingModeSwitchRef.current) {
+          pendingModeSwitchRef.current = false;
+          toggleEditModeRef.current();
+        }
       } else if (data.type === 'editscroll' && typeof data.scrollY === 'number') {
         editorScrollYRef.current = data.scrollY;
       } else if (data.type === 'selection') {
@@ -221,14 +252,21 @@ export default function EditorScreen() {
         `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${webViewScrollYRef.current});});});true;`
       );
     }
+    const restorePage = pendingPageRestoreRef.current;
+    if (restorePage !== null && restorePage > 0) {
+      pendingPageRestoreRef.current = null;
+      previewRef.current?.injectJavaScript(
+        `if(window.__showPage)window.__showPage(${restorePage});true;`
+      );
+    }
   }, []);
 
-  // Scroll to heading — same approach for both modes via scrollIntoView
+  // Scroll to heading — cross-page aware in preview mode
   const scrollToHeading = useCallback((id: string, text: string) => {
     if (isPreview) {
       const escaped = text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       previewRef.current?.injectJavaScript(
-        `var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){hs[i].scrollIntoView({behavior:'smooth',block:'start'});break;}}true;`
+        `(function(){var hs=document.querySelectorAll('h1,h2,h3,h4,h5,h6');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim()==='${escaped}'){var page=hs[i].closest('.page-section');if(page&&window.__showPage){var pn=parseInt(page.getAttribute('data-page'));window.__showPage(pn);setTimeout(function(){hs[i].scrollIntoView({behavior:'smooth',block:'start'});},400);}else if(page){{var pages=document.querySelectorAll('.page-section');for(var j=0;j<pages.length;j++)pages[j].style.display='none';page.style.display='block';}hs[i].scrollIntoView({behavior:'smooth',block:'start'});}break;}})();true;`
       );
     } else {
       // Edit mode: heading lines have span#id from buildEditorHTML
@@ -251,7 +289,7 @@ export default function EditorScreen() {
     [],
   );
 
-  // In-document find with match counter
+  // In-document find with match counter — current page only in preview
   const doFind = useCallback((query: string, backwards?: boolean, reset?: boolean) => {
     const ref = isPreview ? previewRef : editorRef;
     const esc = query.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -316,7 +354,7 @@ export default function EditorScreen() {
       setHeadings(extractHeadings(prev.content));
       if (isPreview) {
         const body = markdownToHTML(prev.content);
-        setPreviewHTML(buildPreviewHTML(body, css));
+        refreshPreview(buildPreviewHTML(body, css));
       } else {
         setEditorHTML(buildEditorHTML(prev.content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       }
@@ -326,19 +364,38 @@ export default function EditorScreen() {
     }
   }, [persist, isPreview, css, theme, state.preferences.fontSize, actions]);
 
+  const hasTaskItems = ctxMenuStateRef.current.selectedText && /\[[ x]\]/i.test(ctxMenuStateRef.current.selectedText);
+
   const ctxActions: ContextMenuAction[] = !isPreview
     ? [
-        { key: 'cut', label: 'Cut', icon: 'cut-outline' },
-        { key: 'copy', label: 'Copy', icon: 'copy-outline' },
-        { key: 'selectAll', label: 'Select All', icon: 'checkbox-outline' },
+        { key: "copy", label: "Copy", icon: "copy-outline" },
+        { key: "cut", label: "Cut", icon: "cut-outline" },
+        { key: "selectAll", label: "Select All", icon: "checkbox-outline" },
+        ...(hasTaskItems
+          ? [
+              {
+                key: "toggleTask",
+                label: "Toggle Check",
+                icon: "checkbox-outline" as const,
+              },
+            ]
+          : []),
+        { key: "addNote", label: "Add Note", icon: "pencil-outline" },
       ]
     : [
         ...(ctxMenuStateRef.current.hasSelection
           ? [
-              { key: 'copy', label: 'Copy', icon: 'copy-outline' as const },
-              { key: 'selectAll', label: 'Select All', icon: 'checkbox-outline' as const },
-              { key: 'translate', label: 'Translate', icon: 'language-outline' as const },
-              { key: 'addNote', label: 'Add Note', icon: 'pencil-outline' as const },
+              { key: "copy", label: "Copy", icon: "copy-outline" as const },
+              {
+                key: "selectAll",
+                label: "Select All",
+                icon: "checkbox-outline" as const,
+              },
+              {
+                key: "translate",
+                label: "Translate",
+                icon: "language-outline" as const,
+              },
             ]
           : []),
       ];
@@ -362,6 +419,11 @@ export default function EditorScreen() {
         } else {
           ref.current?.injectJavaScript('document.execCommand("selectAll");true;');
         }
+        break;
+      case 'toggleTask':
+        ref.current?.injectJavaScript(
+          `(function(){var s=window.getSelection();if(!s.rangeCount)return;var r=s.getRangeAt(0);var t=r.toString();if(!t)return;var u=t.replace(/\\[x\\]/gi,'\\uE000').replace(/\\[ \\]/g,'[x]').replace(/\\uE000/g,'[ ]');if(u===t)return;r.deleteContents();var n=document.createTextNode(u);r.insertNode(n);r.setStartAfter(n);r.collapse(true);s.removeAllRanges();s.addRange(r);document.getElementById('editor').dispatchEvent(new Event('input',{bubbles:true}));})();true;`
+        );
         break;
       case 'addNote': {
         const text = ctxMenuStateRef.current.selectedText;
@@ -401,38 +463,12 @@ export default function EditorScreen() {
     }
   }, [feedTypewriter, resetTypewriter]);
 
-  const htmlToSource = useCallback((html: string): string => {
-    let s = html;
-    // Reverse marked rendering to source markdown
-    s = s.replace(/<strong>(.*?)<\/strong>/g, '**$1**');
-    s = s.replace(/<em>(.*?)<\/em>/g, '_$1_');
-    s = s.replace(/<del>(.*?)<\/del>/g, '~~$1~~');
-    s = s.replace(/<code>(.*?)<\/code>/g, '`$1`');
-    s = s.replace(/<sub>(.*?)<\/sub>/g, '~$1~');
-    s = s.replace(/<sup>(.*?)<\/sup>/g, '^$1^');
-    s = s.replace(/<mark>(.*?)<\/mark>/g, '==$1==');
-    s = s.replace(/<a href="([^"]*)">(.*?)<\/a>/g, '[$2]($1)');
-    // Extract LaTeX from KaTeX annotation
-    s = s.replace(/<annotation encoding="application\/x-tex">(.*?)<\/annotation>/g, '$$$1$$');
-    return s;
-  }, []);
-
   const handleAddNote = useCallback((note: string) => {
     setNoteInputVisible(false);
     if (!note.trim() || !noteText) return;
     const src = contentRef.current;
-    let idx = src.indexOf(noteText);
-    // If not found, try reconstructing source from selection HTML (handles formatted text)
-    if (idx === -1 && ctxMenuStateRef.current.selectionHTML) {
-      const reconstructed = htmlToSource(ctxMenuStateRef.current.selectionHTML);
-      const ridx = src.indexOf(reconstructed);
-      if (ridx !== -1) { idx = ridx; setNoteText(reconstructed); }
-    }
-    if (idx === -1) {
-      // Text not found in source — likely contains rendered formatting (bold, KaTeX, etc.)
-      setNoteError('Cannot add note to formatted text. Switch to source mode or select plain text only.');
-      return;
-    }
+    const idx = src.indexOf(noteText);
+    if (idx === -1) return;
     // Check if the selected text is inside an existing note → append to it
     const noteRegex = /==([\s\S]+?)==((?:\{[^}]*\})+)/g;
     let m: RegExpExecArray | null;
@@ -447,7 +483,8 @@ export default function EditorScreen() {
         updateStats(newContent);
         setHeadings(extractHeadings(newContent));
         const body = markdownToHTML(newContent);
-        setPreviewHTML(buildPreviewHTML(body, css));
+        refreshPreview(buildPreviewHTML(body, css));
+        setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
         return;
       }
     }
@@ -460,8 +497,9 @@ export default function EditorScreen() {
     updateStats(newContent);
     setHeadings(extractHeadings(newContent));
     const body = markdownToHTML(newContent);
-    setPreviewHTML(buildPreviewHTML(body, css));
-  }, [noteText, persist, updateStats, css, htmlToSource]);
+    refreshPreview(buildPreviewHTML(body, css));
+    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+  }, [noteText, persist, updateStats, css, theme, state.preferences.fontSize]);
 
   const handleDeleteNote = useCallback((idx: number) => {
     const src = contentRef.current;
@@ -488,8 +526,9 @@ export default function EditorScreen() {
     updateStats(newContent);
     setHeadings(extractHeadings(newContent));
     const body = markdownToHTML(newContent);
-    setPreviewHTML(buildPreviewHTML(body, css));
-  }, [noteText, noteNotes, persist, updateStats, css]);
+    refreshPreview(buildPreviewHTML(body, css));
+    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+  }, [noteText, noteNotes, persist, updateStats, css, theme, state.preferences.fontSize]);
 
   const handleEditNote = useCallback((idx: number, newText: string) => {
     if (!newText.trim()) return;
@@ -510,8 +549,9 @@ export default function EditorScreen() {
     updateStats(newContent);
     setHeadings(extractHeadings(newContent));
     const body = markdownToHTML(newContent);
-    setPreviewHTML(buildPreviewHTML(body, css));
-  }, [noteText, noteNotes, persist, updateStats, css]);
+    refreshPreview(buildPreviewHTML(body, css));
+    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+  }, [noteText, noteNotes, persist, updateStats, css, theme, state.preferences.fontSize]);
 
   // Hardware back button → close overlays first, then history/back
   useEffect(() => {
@@ -545,7 +585,7 @@ export default function EditorScreen() {
         <TouchableOpacity onPress={() => setOutlineVisible(true)} style={styles.modeBtn}>
           <Ionicons name="list-outline" size={24} color={theme.accentColor} />
         </TouchableOpacity>
-        <TouchableOpacity onPress={actions.toggleEditMode} style={styles.modeBtn}>
+        <TouchableOpacity onPress={handleToggleMode} style={styles.modeBtn}>
           <Ionicons
             name={isPreview ? 'create-outline' : 'eye-outline'}
             size={24}
@@ -600,6 +640,8 @@ export default function EditorScreen() {
           accentColor={theme.accentColor}
           borderColor={theme.borderColor}
           bgColor={theme.bgColor}
+          toolbarOrder={state.preferences.toolbarOrder}
+          toolbarDisabled={state.preferences.toolbarDisabled}
         />
       )}
 
@@ -647,76 +689,67 @@ export default function EditorScreen() {
 
       <View style={styles.contentArea}>
         {/* Preview WebView — mounted only in preview mode */}
-        {isPreview && (
-          <WebView
-            ref={previewRef}
-            source={{ html: previewHTML || buildPreviewHTML('', css), baseUrl: fileBaseUrl }}
-            style={[styles.panel, { backgroundColor: theme.bgColor }]}
-            originWhitelist={['*']}
-            allowFileAccess
-            scrollEnabled
-            showsVerticalScrollIndicator
-            onMessage={handleWebViewMessage}
-            onLoadEnd={handlePreviewLoadEnd}
-            injectedJavaScriptBeforeContentLoaded={`document.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.href&&/^https?:\\/\\//.test(a.href)){e.preventDefault();window.ReactNativeWebView.postMessage(JSON.stringify({type:'link',url:a.href}));}});true;`}
-            onShouldStartLoadWithRequest={(request) => {
-              if (request.url.startsWith('about:blank')) return true;
-              if (request.url.startsWith('data:')) return true;
-              if (request.url.endsWith('.md') || request.url.includes('.md#')) {
-                const uri = request.url.split('#')[0];
-                persist();
-                // Push current file to history
-                if (state.currentFile) {
-                  historyRef.current.push({
-                    uri: state.currentFile.uri,
-                    name: state.currentFile.name,
-                    content: contentRef.current,
-                  });
-                }
-                readFile(uri).then(content => {
-                  const name = uri.split('/').pop() || 'file.md';
-                  contentRef.current = content;
-                  lastSavedRef.current = content;
-                  actions.openFile({ uri, name, content });
-                  updateStats(content);
-                  setHeadings(extractHeadings(content));
-                  if (isPreview) {
-                    const body = markdownToHTML(content);
-                    setPreviewHTML(buildPreviewHTML(body, css));
-                  } else {
-                    setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+          {isPreview && (
+            <WebView
+              ref={previewRef}
+              source={{ html: previewHTML || buildPreviewHTML('', css), baseUrl: fileBaseUrl }}
+              style={[styles.panel, { backgroundColor: theme.bgColor }]}
+              originWhitelist={['*']}
+              allowFileAccess
+              scrollEnabled
+              showsVerticalScrollIndicator
+              onMessage={handleWebViewMessage}
+              onLoadEnd={handlePreviewLoadEnd}
+              injectedJavaScriptBeforeContentLoaded={`document.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.href&&/^https?:\\/\\//.test(a.href)){e.preventDefault();window.ReactNativeWebView.postMessage(JSON.stringify({type:'link',url:a.href}));}});true;`}
+              onShouldStartLoadWithRequest={(request) => {
+                if (request.url.startsWith('about:blank')) return true;
+                if (request.url.startsWith('data:')) return true;
+                if (request.url.endsWith('.md') || request.url.includes('.md#')) {
+                  const uri = request.url.split('#')[0];
+                  persist();
+                  if (state.currentFile) {
+                    historyRef.current.push({
+                      uri: state.currentFile.uri,
+                      name: state.currentFile.name,
+                      content: contentRef.current,
+                    });
                   }
-                }).catch(() => {});
-                return false;
-              }
-              if (request.url.startsWith('file://')) return true;
-              return request.url.startsWith('http') ? false : true;
-            }}
-          />
-        )}
+                  readFile(uri).then(content => {
+                    const name = uri.split('/').pop() || 'file.md';
+                    contentRef.current = content;
+                    lastSavedRef.current = content;
+                    actions.openFile({ uri, name, content });
+                    updateStats(content);
+                    setHeadings(extractHeadings(content));
+                    if (isPreview) {
+                      const body = markdownToHTML(content);
+                      refreshPreview(buildPreviewHTML(body, css));
+                    } else {
+                      setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+                    }
+                  }).catch(() => {});
+                  return false;
+                }
+                if (request.url.startsWith('file://')) return true;
+                return request.url.startsWith('http') ? false : true;
+              }}
+            />
+          )}
 
-        {/* Editor WebView — mounted only in source mode */}
-        {!isPreview && (
-          <WebView
-            ref={editorRef}
-            source={{ html: editorHTML }}
-            style={[styles.panel, { backgroundColor: theme.bgColor }]}
-            originWhitelist={['*']}
-            scrollEnabled
-            showsVerticalScrollIndicator
-            onMessage={handleEditorMessage}
-            hideKeyboardAccessoryView
-          />
-        )}
+          {/* Editor WebView — mounted only in source mode */}
+          {!isPreview && (
+            <WebView
+              ref={editorRef}
+              source={{ html: editorHTML }}
+              style={[styles.panel, { backgroundColor: theme.bgColor }]}
+              originWhitelist={['*']}
+              scrollEnabled
+              showsVerticalScrollIndicator
+              onMessage={handleEditorMessage}
+              hideKeyboardAccessoryView
+            />
+          )}
       </View>
-
-      {switchingMode && (
-        <View style={styles.switchOverlay}>
-          <View style={styles.switchBox}>
-            <Text style={styles.switchText}>Rendering preview...</Text>
-          </View>
-        </View>
-      )}
 
       <OutlineModal
         visible={outlineVisible}
@@ -759,14 +792,6 @@ export default function EditorScreen() {
         title="Error"
         message={imageError ?? ''}
         onClose={() => setImageError(null)}
-      />
-
-      <PromptModal
-        visible={!!noteError}
-        level="warning"
-        title="Note"
-        message={noteError ?? ''}
-        onClose={() => setNoteError(null)}
       />
 
       <Modal visible={noteInputVisible} transparent animationType="fade" onRequestClose={() => setNoteInputVisible(false)}>
@@ -956,17 +981,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,
   },
-  switchOverlay: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    justifyContent: 'center', alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.15)', zIndex: 10,
-  },
-  switchBox: {
-    backgroundColor: '#fcfaf7', borderRadius: 14,
-    paddingVertical: 28, paddingHorizontal: 36, alignItems: 'center',
-    borderWidth: 1, borderColor: '#ddd5ca', elevation: 8,
-  },
-  switchText: { fontSize: 15, color: '#6b625a' },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16, paddingVertical: 4,

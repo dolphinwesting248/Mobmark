@@ -42,10 +42,24 @@ export interface CurrentFile {
   content: string;
 }
 
+/** Toolbar item key identifiers */
+export const TOOLBAR_KEYS = [
+  'h2', 'h3', 'bold', 'italic', 'strikethrough', 'highlight',
+  'sup', 'sub', 'inlineMath', 'blockMath',
+  'inlineCode', 'codeBlock', 'blockquote', 'emoji',
+  'link', 'image', 'ulist', 'olist', 'tasklist',
+  'hr', 'pagebreak', 'table',
+] as const;
+export type ToolbarKey = (typeof TOOLBAR_KEYS)[number];
+
+export const DEFAULT_TOOLBAR_ORDER: ToolbarKey[] = [...TOOLBAR_KEYS];
+
 /** User preferences */
 export interface AppPreferences {
   defaultDir: string;
   fontSize: number;
+  toolbarOrder: ToolbarKey[];
+  toolbarDisabled: ToolbarKey[];
 }
 
 /** Global app state */
@@ -88,6 +102,8 @@ export type RequiredCSSVar = (typeof REQUIRED_CSS_VARS)[number];
 export const DEFAULT_PREFERENCES: AppPreferences = {
   defaultDir: '',
   fontSize: 15,
+  toolbarOrder: DEFAULT_TOOLBAR_ORDER,
+  toolbarDisabled: [],
 };
 
 /** Initial app state */

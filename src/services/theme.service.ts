@@ -52,6 +52,8 @@ table{display:block!important;overflow-x:auto!important;max-width:100%!important
 th,td{word-break:break-word!important;white-space:normal!important;}
 /* Images */
 img{max-width:100%!important;height:auto!important;}
+/* Task list items — ☐/☑ replace native bullets */
+.task-item{list-style-type:none}
 mark{background-color:var(--accent-color,var(--link-color,var(--primary-color,rgba(188,106,58,0.25))));color:inherit!important;padding:0 2px;border-radius:3px;}
 sup,sub{font-size:0.8em}
 .footnotes{font-size:.85em;color:var(--control-text-color,#777);border-top:1px solid var(--border-color,#ddd);margin-top:2em;padding-top:1em}
@@ -158,10 +160,140 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <style>${KATEX_CSS}</style>
 <style>${css}</style>
 <style>${FORCED_CSS}</style>
+<style>
+#write { padding-bottom: 64px; }
+.page-section { display: none; }
+.page-section.active { display: block; }
+#page-nav {
+  display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  align-items: center; justify-content: center; gap: 10px;
+  padding: 6px 18px; z-index: 100;
+  background: rgba(128,128,128,0.12);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(128,128,128,0.15);
+  border-radius: 24px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+}
+#page-nav button {
+  width: 34px; height: 34px; border: none; border-radius: 50%;
+  background: var(--accent-color,var(--link-color,#06c));
+  color: #fff; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.2s, transform 0.15s;
+}
+#page-nav button:active { transform: scale(0.92); }
+#page-nav button:disabled { opacity: 0.25; pointer-events: none; }
+#page-indicator {
+  color: var(--text-color,#333); font-size: 13px; font-weight: 600;
+  min-width: 60px; text-align: center; letter-spacing: 0.3px;
+  font-variant-numeric: tabular-nums; font-family: -apple-system, system-ui, sans-serif;
+}
+</style>
 </head>
 <body>
 <div id="write">${bodyHTML}</div>
+<div id="page-nav">
+  <button id="prev-page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+  <span id="page-indicator"></span>
+  <button id="next-page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+</div>
 <script>
+(function() {
+  var pages = document.querySelectorAll('.page-section');
+  if (pages.length <= 1) return;
+  var nav = document.getElementById('page-nav');
+  var indicator = document.getElementById('page-indicator');
+  var prevBtn = document.getElementById('prev-page');
+  var nextBtn = document.getElementById('next-page');
+  nav.style.display = 'flex';
+  var current = -1;
+  var animating = false;
+  var ANIM_DUR = 350;
+  function updateButtons() {
+    prevBtn.disabled = current <= 0;
+    nextBtn.disabled = current >= pages.length - 1;
+  }
+  function animatePage(oldIdx, newIdx, dir) {
+    if (animating) return;
+    animating = true;
+    var oldPage = oldIdx >= 0 ? pages[oldIdx] : null;
+    var newPage = pages[newIdx];
+    // Position new page off-screen
+    newPage.style.display = 'block';
+    newPage.style.transition = 'none';
+    newPage.style.transform = 'translateX(' + (dir * 60) + '%)';
+    newPage.style.opacity = '0';
+    newPage.offsetHeight; // force reflow
+    // Animate old page out
+    if (oldPage) {
+      oldPage.style.transition = 'transform ' + ANIM_DUR + 'ms cubic-bezier(0.4,0,0.2,1), opacity ' + ANIM_DUR + 'ms cubic-bezier(0.4,0,0.2,1)';
+      oldPage.style.transform = 'translateX(' + (-dir * 40) + '%)';
+      oldPage.style.opacity = '0';
+    }
+    // Animate new page in
+    newPage.style.transition = 'transform ' + ANIM_DUR + 'ms cubic-bezier(0.4,0,0.2,1), opacity ' + ANIM_DUR + 'ms cubic-bezier(0.4,0,0.2,1)';
+    newPage.style.transform = 'translateX(0)';
+    newPage.style.opacity = '1';
+    current = newIdx;
+    window.__currentPage = newIdx;
+    window.__findTotal = 0; window.__findIdx = 0;
+    window.getSelection().removeAllRanges();
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:0,total:0}));
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'page',page:newIdx}));
+    indicator.textContent = (newIdx + 1) + ' / ' + pages.length;
+    updateButtons();
+    window.scrollTo(0, 0);
+    setTimeout(function() {
+      for (var i = 0; i < pages.length; i++) {
+        if (i !== newIdx) { pages[i].style.display = 'none'; pages[i].style.transform = ''; pages[i].style.opacity = ''; pages[i].style.transition = ''; }
+      }
+      newPage.style.transition = '';
+      animating = false;
+    }, ANIM_DUR + 20);
+  }
+  function show(n, dir) {
+    if (n < 0 || n >= pages.length || n === current) return;
+    var d = dir !== undefined ? dir : (n > current ? 1 : -1);
+    if (current < 0) {
+      // Initial load — no animation
+      for (var i = 0; i < pages.length; i++) pages[i].style.display = 'none';
+      pages[n].style.display = 'block';
+      current = n;
+      window.__currentPage = n;
+      window.ReactNativeWebView.postMessage(JSON.stringify({type:'page',page:n}));
+      indicator.textContent = (n + 1) + ' / ' + pages.length;
+      updateButtons();
+    } else {
+      animatePage(current, n, d);
+    }
+  }
+  window.__showPage = function(n) {
+    if (n < 0 || n >= pages.length || n === current) return;
+    if (current < 0) { show(n, 0); return; }
+    animatePage(current, n, n > current ? 1 : -1);
+  };
+  prevBtn.addEventListener('click', function() { if (current > 0) show(current - 1, -1); });
+  nextBtn.addEventListener('click', function() { if (current < pages.length - 1) show(current + 1, 1); });
+  var touchStartX = 0, touchStartY = 0, touchStarted = false;
+  document.addEventListener('touchstart', function(e) {
+    if (e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchStarted = true;
+  }, {passive: true});
+  document.addEventListener('touchend', function(e) {
+    if (!touchStarted) return;
+    touchStarted = false;
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    var dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) {
+      if (dx < 0 && current < pages.length - 1) show(current + 1, 1);
+      else if (dx > 0 && current > 0) show(current - 1, -1);
+    }
+  });
+  show(0, 0);
+})();
 var scrollTimer = null;
 window.addEventListener('scroll', function() {
   if (scrollTimer) clearTimeout(scrollTimer);
@@ -183,7 +315,6 @@ var ctxRange = null, ctxTapOnSel = false;
 document.addEventListener('selectionchange', function() {
   var sel = window.getSelection();
   if (sel && !sel.isCollapsed) ctxRange = sel.getRangeAt(0).cloneRange();
-  // keep ctxRange when selection collapses — tap on prev selection area still triggers menu
 });
 document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 document.addEventListener('touchstart', function(e) {
@@ -206,9 +337,7 @@ document.addEventListener('touchend', function(e) {
     var sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(ctxRange);
-    var html = '';
-    try { var d = document.createElement('div'); d.appendChild(sel.getRangeAt(0).cloneContents()); html = d.innerHTML; } catch(e) {}
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString(), selectionHTML: html}));
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString()}));
   }
 });
 </script>
@@ -299,9 +428,7 @@ document.addEventListener('touchend', function(e) {
     var sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(ctxRange);
-    var html = '';
-    try { var d = document.createElement('div'); d.appendChild(sel.getRangeAt(0).cloneContents()); html = d.innerHTML; } catch(e) {}
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString(), selectionHTML: html}));
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString()}));
   }
 });
 </script>

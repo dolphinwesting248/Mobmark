@@ -8,6 +8,7 @@ import {
   AppPreferences,
   Theme,
   CurrentFile,
+  DEFAULT_PREFERENCES,
 } from '../types';
 import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId, generateThemeId } from '../services/theme.service';
 import { ensureMobmarkDir } from '../services/file.service';
@@ -106,7 +107,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const rawPrefs = await AsyncStorage.getItem(PREFS_KEY);
       if (rawPrefs) {
-        const prefs = JSON.parse(rawPrefs) as AppPreferences;
+        const stored = JSON.parse(rawPrefs) as Partial<AppPreferences>;
+        const prefs: AppPreferences = { ...DEFAULT_PREFERENCES, ...stored };
         dispatch({ type: 'SET_PREFERENCES', payload: prefs });
       }
     };

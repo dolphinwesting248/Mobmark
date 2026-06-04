@@ -1,8 +1,9 @@
 // app/settings.tsx
 
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Modal, StyleSheet, ScrollView, TextInput } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, ScrollView, TextInput, Animated, LayoutAnimation } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../src/context/AppContext';
@@ -10,8 +11,33 @@ import { useTheme } from '../../src/hooks/useTheme';
 import { ThemeList } from '../../src/components/ThemeList';
 import { PromptModal } from '../../src/components/PromptModal';
 import { generateThemeId, filterImportedCSS } from '../../src/services/theme.service';
-import { Theme } from '../../src/types';
+import { Theme, ToolbarKey } from '../../src/types';
 import { loadTranslateConfig, saveTranslateConfig } from '../../src/services/translate.service';
+
+const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
+  h2: { label: 'Heading 2' },
+  h3: { label: 'Heading 3' },
+  bold: { label: 'Bold' },
+  italic: { label: 'Italic' },
+  strikethrough: { label: 'Strikethrough' },
+  highlight: { label: 'Highlight' },
+  sup: { label: 'Superscript' },
+  sub: { label: 'Subscript' },
+  inlineMath: { label: 'Inline Math' },
+  blockMath: { label: 'Block Math' },
+  inlineCode: { label: 'Inline Code' },
+  codeBlock: { label: 'Code Block' },
+  blockquote: { label: 'Blockquote' },
+  emoji: { label: 'Emoji' },
+  link: { label: 'Link' },
+  image: { label: 'Image' },
+  ulist: { label: 'Unordered List' },
+  olist: { label: 'Ordered List' },
+  tasklist: { label: 'Task List' },
+  hr: { label: 'Horizontal Rule' },
+  pagebreak: { label: 'Page Break' },
+  table: { label: 'Table' },
+};
 
 const LANGUAGES: Array<{ code: string; name: string }> = [
   { code: 'en', name: 'English' },
@@ -30,6 +56,13 @@ export default function SettingsScreen() {
   const { state, actions } = useApp();
   const { theme, themeName } = useTheme();
   const insets = useSafeAreaInsets();
+
+  const screenFade = useRef(new Animated.Value(0)).current;
+  useFocusEffect(useCallback(() => {
+    screenFade.setValue(0);
+    Animated.timing(screenFade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+  }, []));
+
   const [importing, setImporting] = useState(false);
   const [themePickerVisible, setThemePickerVisible] = useState(false);
   const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
@@ -38,6 +71,17 @@ export default function SettingsScreen() {
   const [translateTargetLang, setTranslateTargetLang] = useState('en');
   const [translateModel, setTranslateModel] = useState('');
   const [langPickerVisible, setLangPickerVisible] = useState(false);
+  const [toolbarModalVisible, setToolbarModalVisible] = useState(false);
+  const [localToolbarOrder, setLocalToolbarOrder] = useState<ToolbarKey[]>(state.preferences.toolbarOrder);
+  const [localToolbarDisabled, setLocalToolbarDisabled] = useState<ToolbarKey[]>(state.preferences.toolbarDisabled);
+  const [localFontSize, setLocalFontSize] = useState(String(state.preferences.fontSize));
+
+  // Sync local state when preferences change externally
+  useEffect(() => {
+    setLocalToolbarOrder(state.preferences.toolbarOrder);
+    setLocalToolbarDisabled(state.preferences.toolbarDisabled);
+    setLocalFontSize(String(state.preferences.fontSize));
+  }, [state.preferences.toolbarOrder, state.preferences.toolbarDisabled, state.preferences.fontSize]);
 
   useEffect(() => {
     loadTranslateConfig().then(c => {
@@ -45,18 +89,38 @@ export default function SettingsScreen() {
     });
   }, []);
 
-  const handleSaveTranslate = async () => {
-    const endpoint = translateEndpoint.trim();
-    const key = translateApiKey.trim();
-    const lang = translateTargetLang.trim();
-    const model = translateModel.trim();
-    if (!endpoint || !key || !lang || !model) {
-      setPrompt({ title: 'Error', message: 'All fields are required.', level: 'error' });
-      return;
+  // Auto-save translation config on change (debounced)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const endpoint = translateEndpoint.trim();
+      const key = translateApiKey.trim();
+      const lang = translateTargetLang.trim();
+      const model = translateModel.trim();
+      if (endpoint && key && lang && model) {
+        saveTranslateConfig({ endpoint, apiKey: key, targetLang: lang, model });
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [translateEndpoint, translateApiKey, translateTargetLang, translateModel]);
+
+  // Auto-save toolbar prefs on change (debounced)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      actions.updatePreferences({ toolbarOrder: localToolbarOrder, toolbarDisabled: localToolbarDisabled });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [localToolbarOrder, localToolbarDisabled]);
+
+  // Auto-save font size on change (debounced)
+  useEffect(() => {
+    const n = parseInt(localFontSize, 10);
+    if (n && n >= 10 && n <= 30) {
+      const timer = setTimeout(() => {
+        actions.updatePreferences({ fontSize: n });
+      }, 400);
+      return () => clearTimeout(timer);
     }
-    await saveTranslateConfig({ endpoint, apiKey: key, targetLang: lang, model });
-    setPrompt({ title: 'Saved', message: 'Translation config updated.', level: 'info' });
-  };
+  }, [localFontSize]);
 
   const handleImportCSS = async () => {
     setImporting(true);
@@ -77,11 +141,16 @@ export default function SettingsScreen() {
     }
   };
 
+  const adjustFontSize = (delta: number) => {
+    const n = (parseInt(localFontSize, 10) || 15) + delta;
+    if (n >= 10 && n <= 30) setLocalFontSize(String(n));
+  };
+
   const activeTheme = state.themes.find(t => t.id === state.activeThemeId);
   const langName = LANGUAGES.find(l => l.code === translateTargetLang)?.name ?? translateTargetLang;
 
   return (
-    <>
+    <Animated.View style={{ flex: 1, opacity: screenFade }}>
       <PromptModal visible={!!prompt} level={prompt?.level ?? 'info'} title={prompt?.title ?? ''} message={prompt?.message ?? ''} onClose={() => setPrompt(null)} />
 
       <ScrollView style={[styles.container, { backgroundColor: theme.bgColor }]} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}>
@@ -142,9 +211,50 @@ export default function SettingsScreen() {
               <Ionicons name="chevron-down" size={16} color={theme.mutedColor} />
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={[styles.saveBtn, { backgroundColor: theme.accentColor }]} onPress={handleSaveTranslate}>
-            <Text style={styles.saveBtnText}>Save</Text>
-          </TouchableOpacity>
+        </View>
+
+        {/* EDITOR section */}
+        <Text style={[styles.sectionTitle, { color: theme.mutedColor, marginTop: 20 }]}>Editor</Text>
+        <View style={[styles.sectionCard, { borderColor: theme.borderColor }]}>
+          <View style={styles.fieldRow}>
+            <View style={styles.fieldRowHorizontal}>
+              <Text style={[styles.fieldLabel, { color: theme.mutedColor, marginBottom: 0 }]}>Font Size</Text>
+              <View style={styles.fontSizeRow}>
+                <TouchableOpacity
+                  style={[styles.fontBtn, { borderColor: theme.borderColor }]}
+                  onPress={() => adjustFontSize(-1)}
+                >
+                  <Ionicons name="remove" size={18} color={theme.textColor} />
+                </TouchableOpacity>
+                <TextInput
+                  style={[styles.fontInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={localFontSize}
+                  onChangeText={setLocalFontSize}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                />
+                <TouchableOpacity
+                  style={[styles.fontBtn, { borderColor: theme.borderColor }]}
+                  onPress={() => adjustFontSize(1)}
+                >
+                  <Ionicons name="add" size={18} color={theme.textColor} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.fieldRowHorizontal}>
+            <Text style={[styles.fieldLabel, { color: theme.mutedColor, marginBottom: 0 }]}>Shortcuts</Text>
+            <TouchableOpacity
+              style={[styles.toolbarBtn, { borderColor: theme.borderColor }]}
+              onPress={() => setToolbarModalVisible(true)}
+            >
+              <Text style={{ color: theme.accentColor, fontSize: 14, fontWeight: '600' }}>
+                {localToolbarOrder.length - localToolbarDisabled.length}/{localToolbarOrder.length} enabled
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={theme.accentColor} style={{ marginLeft: 4 }} />
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
 
@@ -192,7 +302,77 @@ export default function SettingsScreen() {
           </View>
         </View>
       </Modal>
-    </>
+
+      {/* Toolbar shortcuts modal */}
+      <Modal visible={toolbarModalVisible} transparent animationType="fade" onRequestClose={() => setToolbarModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.toolbarModalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Toolbar Shortcuts</Text>
+              <TouchableOpacity onPress={() => setToolbarModalVisible(false)}>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={[styles.toolbarHint, { color: theme.mutedColor }]}>
+              Tap to toggle. Drag arrows to reorder.
+            </Text>
+            <ScrollView style={{ maxHeight: 420 }}>
+              {localToolbarOrder.map((key, idx) => {
+                const tool = TOOLBAR_LABELS[key];
+                if (!tool) return null;
+                const isDisabled = localToolbarDisabled.includes(key);
+                const isFirst = idx === 0;
+                const isLast = idx === localToolbarOrder.length - 1;
+                return (
+                  <View key={key} style={[styles.toolRow, { borderBottomColor: theme.borderColor }]}>
+                    <View style={styles.toolArrows}>
+                      <TouchableOpacity
+                        disabled={isFirst}
+                        onPress={() => {
+                          const next = [...localToolbarOrder];
+                          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                          setLocalToolbarOrder(next);
+                        }}
+                        style={{ opacity: isFirst ? 0.25 : 1 }}
+                      >
+                        <Ionicons name="chevron-up" size={18} color={theme.textColor} />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        disabled={isLast}
+                        onPress={() => {
+                          const next = [...localToolbarOrder];
+                          [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                          setLocalToolbarOrder(next);
+                        }}
+                        style={{ opacity: isLast ? 0.25 : 1 }}
+                      >
+                        <Ionicons name="chevron-down" size={18} color={theme.textColor} />
+                      </TouchableOpacity>
+                    </View>
+                    <Text style={[styles.toolLabel, { color: isDisabled ? theme.mutedColor : theme.textColor, flex: 1 }]}>
+                      {tool.label}
+                    </Text>
+                    <TouchableOpacity
+                      style={[styles.toolToggle, { backgroundColor: isDisabled ? theme.borderColor : theme.accentColor, alignItems: isDisabled ? 'flex-start' as const : 'flex-end' as const }]}
+                      onPress={() => {
+                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                        setLocalToolbarDisabled(
+                          isDisabled
+                            ? localToolbarDisabled.filter(k => k !== key)
+                            : [...localToolbarDisabled, key]
+                        );
+                      }}
+                    >
+                      <View style={[styles.toggleDot, { backgroundColor: '#fff' }]} />
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </Animated.View>
   );
 }
 
@@ -205,11 +385,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: 20, paddingTop: 12 },
   sectionTitle: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 8 },
   sectionCard: { borderWidth: 1, borderRadius: 10, padding: 14 },
-  themeRow: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingVertical: 14, paddingHorizontal: 16,
-    borderWidth: 1, borderRadius: 10,
-  },
   themeDot: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, marginRight: 14 },
   themeName: { fontSize: 16, fontWeight: '600' },
   importButton: { margin: 12, marginTop: 8, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 8, alignItems: 'center' },
@@ -220,11 +395,21 @@ const styles = StyleSheet.create({
   modalTitle: { fontSize: 17, fontWeight: '600' },
   modalClose: { fontSize: 20, padding: 4 },
   fieldRow: { marginBottom: 12 },
+  fieldRowHorizontal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fieldLabel: { fontSize: 12, fontWeight: '600', marginBottom: 4 },
   fieldInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15 },
   langPicker: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  saveBtn: { paddingVertical: 10, borderRadius: 8, alignItems: 'center', marginTop: 4 },
-  saveBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  fontSizeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  fontBtn: { width: 36, height: 36, borderRadius: 8, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
+  fontInput: { width: 56, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6, fontSize: 16, textAlign: 'center', fontWeight: '600' },
+  toolbarBtn: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },
+  toolbarModalCard: { width: 340, maxHeight: '75%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
+  toolbarHint: { fontSize: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 },
+  toolRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth, gap: 10 },
+  toolArrows: { flexDirection: 'column', gap: 0, width: 24, alignItems: 'center' },
+  toolLabel: { fontSize: 14, fontWeight: '500' },
+  toolToggle: { width: 44, height: 26, borderRadius: 13, borderWidth: 1.5, justifyContent: 'center', paddingHorizontal: 3 },
+  toggleDot: { width: 18, height: 18, borderRadius: 9 },
   langModalCard: { width: 280, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   langOption: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   langName: { flex: 1, fontSize: 16 },
