@@ -1,6 +1,6 @@
 // src/components/TableEditorModal.tsx
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, Modal, StyleSheet, TextInput, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
@@ -43,11 +43,27 @@ interface Props {
 
 export function TableEditorModal({ visible, tableText, onSave, onClose }: Props) {
   const { theme } = useTheme();
-  const parsed = parseTable(tableText);
-  const [headers, setHeaders] = useState(parsed.headers);
-  const [rows, setRows] = useState(parsed.rows);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rows, setRows] = useState<string[][]>([]);
   const [editingCell, setEditingCell] = useState<{ r: number; c: number; isHeader: boolean } | null>(null);
   const [editValue, setEditValue] = useState('');
+  const initRef = useRef(false);
+
+  // Parse table text on open
+  useEffect(() => {
+    if (!visible) { initRef.current = false; return; }
+    const parsed = parseTable(tableText);
+    setHeaders(parsed.headers);
+    setRows(parsed.rows);
+    initRef.current = false;
+  }, [visible, tableText]);
+
+  // Auto-save after user edits (skip initial parse and programmatic resets)
+  useEffect(() => {
+    if (!visible) return;
+    if (!initRef.current) { initRef.current = true; return; }
+    onSave(buildTable(headers, rows));
+  }, [headers, rows]);
 
   const startEdit = useCallback((r: number, c: number, isHeader: boolean) => {
     const val = isHeader ? headers[c] : rows[r][c];
@@ -55,52 +71,30 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
     setEditValue(val);
   }, [headers, rows]);
 
-  const doSave = useCallback((h: string[], r: string[][]) => {
-    onSave(buildTable(h, r));
-  }, [onSave]);
-
   const commitEdit = useCallback(() => {
     if (!editingCell) return;
-    const { r: ri, c, isHeader } = editingCell;
-    let h: string[], newRows: string[][];
+    const { r, c, isHeader } = editingCell;
     if (isHeader) {
-      h = [...headers];
+      const h = [...headers];
       h[c] = editValue;
-      newRows = rows;
       setHeaders(h);
     } else {
-      h = headers;
-      newRows = rows.map(row => [...row]);
-      newRows[ri][c] = editValue;
+      const newRows = rows.map(row => [...row]);
+      newRows[r][c] = editValue;
       setRows(newRows);
     }
     setEditingCell(null);
-    doSave(h, newRows);
-  }, [editingCell, editValue, headers, rows, doSave]);
+  }, [editingCell, editValue, headers, rows]);
 
-  const addRow = () => {
-    const newRows = [...rows, headers.map(() => '')];
-    setRows(newRows);
-    doSave(headers, newRows);
-  };
-  const delRow = (idx: number) => {
-    const newRows = rows.filter((_, i) => i !== idx);
-    setRows(newRows);
-    doSave(headers, newRows);
-  };
+  const addRow = () => setRows([...rows, headers.map(() => '')]);
+  const delRow = (idx: number) => setRows(rows.filter((_, i) => i !== idx));
   const addCol = () => {
-    const h = [...headers, ''];
-    const newRows = rows.map(r => [...r, '']);
-    setHeaders(h);
-    setRows(newRows);
-    doSave(h, newRows);
+    setHeaders([...headers, '']);
+    setRows(rows.map(r => [...r, '']));
   };
   const delCol = (idx: number) => {
-    const h = headers.filter((_, i) => i !== idx);
-    const newRows = rows.map(r => r.filter((_, i) => i !== idx));
-    setHeaders(h);
-    setRows(newRows);
-    doSave(h, newRows);
+    setHeaders(headers.filter((_, i) => i !== idx));
+    setRows(rows.map(r => r.filter((_, i) => i !== idx)));
   };
 
   if (!visible) return null;
