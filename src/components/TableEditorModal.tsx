@@ -7,24 +7,23 @@ import { useTheme } from '../hooks/useTheme';
 
 const CELL_RE = /\|\s*([^|]*?)\s*(?=\|)/g;
 
-function parseRow(line: string): string[] {
-  const cells: string[] = [];
-  let m: RegExpExecArray | null;
-  CELL_RE.lastIndex = 0;
-  while ((m = CELL_RE.exec(line)) !== null) {
-    cells.push(m[1].trim());
-  }
-  return cells;
-}
-
 function parseTable(md: string): { headers: string[]; rows: string[][] } {
-  const lines = md.split('\n').map(l => l.trim()).filter(l => l.includes('|'));
-  if (lines.length === 0) return { headers: [], rows: [] };
-  const cells = lines.map(parseRow);
-  const headers = cells[0];
-  const sepIdx = cells.findIndex((_, i) => i > 0 && cells[i].every(c => /^:?-+:?$/.test(c)));
-  const dataRows = sepIdx > 0 ? cells.slice(sepIdx + 1) : cells.slice(1);
-  return { headers, rows: dataRows };
+  const lines = md.split(/\r?\n/);
+  const rows: string[][] = [];
+  for (const line of lines) {
+    if (!line.includes('|')) continue;
+    // Skip separator lines (contain -- or :--)
+    if (/^[\s|:.-]+$/.test(line) && /-{2,}/.test(line)) continue;
+    const cells: string[] = [];
+    CELL_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = CELL_RE.exec(line)) !== null) {
+      cells.push(m[1].trim());
+    }
+    if (cells.length > 0) rows.push(cells);
+  }
+  if (rows.length === 0) return { headers: [], rows: [] };
+  return { headers: rows[0], rows: rows.slice(1) };
 }
 
 function buildTable(headers: string[], rows: string[][]): string {
@@ -109,7 +108,6 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator>
               <View>
-                {/* Column controls */}
                 <View style={styles.colControls}>
                   {headers.map((_, ci) => (
                     <TouchableOpacity key={ci} style={[styles.delBtn, { borderColor: theme.borderColor }]} onPress={() => delCol(ci)}>
@@ -120,7 +118,6 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                     <Ionicons name="add-circle-outline" size={16} color={theme.accentColor} />
                   </TouchableOpacity>
                 </View>
-                {/* Header row */}
                 <View style={styles.row}>
                   {headers.map((cell, ci) => (
                     <TouchableOpacity
@@ -135,7 +132,6 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                   ))}
                   <View style={[styles.rowDel, { borderColor: theme.borderColor }]} />
                 </View>
-                {/* Data rows */}
                 {rows.map((row, ri) => (
                   <View key={ri} style={styles.row}>
                     {row.map((cell, ci) => (
@@ -154,7 +150,6 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                     </TouchableOpacity>
                   </View>
                 ))}
-                {/* Add row */}
                 <TouchableOpacity style={[styles.addRow, { borderColor: theme.accentColor }]} onPress={addRow}>
                   <Ionicons name="add-circle-outline" size={18} color={theme.accentColor} />
                   <Text style={{ color: theme.accentColor, fontSize: 13, marginLeft: 4 }}>Add row</Text>
@@ -162,7 +157,6 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
               </View>
             </ScrollView>
           )}
-          {/* Cell edit bar */}
           {editingCell && (
             <View style={[styles.editRow, { borderTopColor: theme.borderColor }]}>
               <TextInput
@@ -178,7 +172,6 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
               </TouchableOpacity>
             </View>
           )}
-          {/* Save */}
           {!editingCell && (
             <TouchableOpacity style={[styles.saveBtn, { backgroundColor: theme.accentColor }]} onPress={handleSave}>
               <Text style={styles.saveBtnText}>Save Table</Text>
