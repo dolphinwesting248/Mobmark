@@ -594,6 +594,7 @@ export default function EditorScreen() {
     if (idx === -1) return;
     const newContent = src.substring(0, idx) + newTable + src.substring(idx + oldTable.length);
     contentRef.current = newContent;
+    setTableEditText(newTable);
     persist();
     updateStats(newContent);
     setHeadings(extractHeadings(newContent));
