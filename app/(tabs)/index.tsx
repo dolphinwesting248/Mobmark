@@ -126,11 +126,15 @@ export default function FileListScreen() {
     if (dirAnimLock.current) return;
     const dir = dirUri.endsWith('/') ? dirUri : dirUri + '/';
     dirAnimLock.current = true;
-    Animated.timing(dirSlideOpacity, { toValue: 0, duration: 120, useNativeDriver: true }).start(() => {
-      setCurrentDir(dir);
-      scanDirectory(dir).then(setFiles).catch(() => {});
-      Animated.timing(dirSlideOpacity, { toValue: 1, duration: 150, useNativeDriver: true })
-        .start(() => { dirAnimLock.current = false; });
+    Animated.timing(dirSlideOpacity, { toValue: 0, duration: 100, useNativeDriver: true }).start(() => {
+      scanDirectory(dir).then(entries => {
+        setCurrentDir(dir);
+        setFiles(entries);
+        Animated.timing(dirSlideOpacity, { toValue: 1, duration: 150, useNativeDriver: true })
+          .start(() => { dirAnimLock.current = false; });
+      }).catch(() => {
+        dirAnimLock.current = false;
+      });
     });
   }, []);
 
@@ -139,11 +143,15 @@ export default function FileListScreen() {
     const parent = currentDir.replace(/\/$/, '').replace(/\/[^/]+$/, '') + '/';
     if (parent.length < mobmarkRootRef.current.length) return;
     dirAnimLock.current = true;
-    Animated.timing(dirSlideOpacity, { toValue: 0, duration: 120, useNativeDriver: true }).start(() => {
-      setCurrentDir(parent);
-      scanDirectory(parent).then(setFiles).catch(() => {});
-      Animated.timing(dirSlideOpacity, { toValue: 1, duration: 150, useNativeDriver: true })
-        .start(() => { dirAnimLock.current = false; });
+    Animated.timing(dirSlideOpacity, { toValue: 0, duration: 100, useNativeDriver: true }).start(() => {
+      scanDirectory(parent).then(entries => {
+        setCurrentDir(parent);
+        setFiles(entries);
+        Animated.timing(dirSlideOpacity, { toValue: 1, duration: 150, useNativeDriver: true })
+          .start(() => { dirAnimLock.current = false; });
+      }).catch(() => {
+        dirAnimLock.current = false;
+      });
     });
   }, [currentDir]);
 
