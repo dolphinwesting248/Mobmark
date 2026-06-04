@@ -12,6 +12,7 @@ import {
   Modal,
   ScrollView,
   ActivityIndicator,
+  Animated,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -84,6 +85,8 @@ export default function EditorScreen() {
   const toggleEditModeRef = useRef<() => void>(() => {});
   const previewPageRef = useRef(0);
   const pendingPageRestoreRef = useRef<number | null>(null);
+  const fileNavOpacity = useRef(new Animated.Value(1)).current;
+  const fileNavLock = useRef(false);
 
   const feedTypewriter = useCallback((chunk: string) => {
     if (!chunk || typeof chunk !== 'string') return;
@@ -342,26 +345,36 @@ export default function EditorScreen() {
     setTableDimsVisible(false);
   }, [tableRows, tableCols, editorRef]);
 
+  const navigateFile = useCallback((content: string, uri: string, name: string) => {
+    if (fileNavLock.current) return;
+    fileNavLock.current = true;
+    Animated.timing(fileNavOpacity, { toValue: 0, duration: 100, useNativeDriver: true }).start(() => {
+      contentRef.current = content;
+      lastSavedRef.current = content;
+      actions.openFile({ uri, name, content });
+      updateStats(content);
+      setHeadings(extractHeadings(content));
+      if (isPreview) {
+        const body = markdownToHTML(content);
+        refreshPreview(buildPreviewHTML(body, css));
+      } else {
+        setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+      }
+      Animated.timing(fileNavOpacity, { toValue: 1, duration: 180, useNativeDriver: true })
+        .start(() => { fileNavLock.current = false; });
+    });
+  }, [isPreview, css, theme, state.preferences.fontSize, actions]);
+
   const handleBack = useCallback(() => {
     const prev = historyRef.current.pop();
     if (prev) {
       persist();
-      contentRef.current = prev.content;
-      lastSavedRef.current = prev.content;
-      actions.openFile({ uri: prev.uri, name: prev.name, content: prev.content });
-      updateStats(prev.content);
-      setHeadings(extractHeadings(prev.content));
-      if (isPreview) {
-        const body = markdownToHTML(prev.content);
-        refreshPreview(buildPreviewHTML(body, css));
-      } else {
-        setEditorHTML(buildEditorHTML(prev.content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-      }
+      navigateFile(prev.content, prev.uri, prev.name);
     } else {
       persist();
       router.back();
     }
-  }, [persist, isPreview, css, theme, state.preferences.fontSize, actions]);
+  }, [persist, navigateFile, actions]);
 
   const hasTaskItems = ctxMenuStateRef.current.selectedText && /\[[ x]\]/i.test(ctxMenuStateRef.current.selectedText);
 
@@ -687,6 +700,7 @@ export default function EditorScreen() {
       </Modal>
 
       <View style={styles.contentArea}>
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fileNavOpacity }]}>
         {/* Preview WebView — mounted only in preview mode */}
           {isPreview && (
             <WebView
@@ -715,17 +729,7 @@ export default function EditorScreen() {
                   }
                   readFile(uri).then(content => {
                     const name = uri.split('/').pop() || 'file.md';
-                    contentRef.current = content;
-                    lastSavedRef.current = content;
-                    actions.openFile({ uri, name, content });
-                    updateStats(content);
-                    setHeadings(extractHeadings(content));
-                    if (isPreview) {
-                      const body = markdownToHTML(content);
-                      refreshPreview(buildPreviewHTML(body, css));
-                    } else {
-                      setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-                    }
+                    navigateFile(content, uri, name);
                   }).catch(() => {});
                   return false;
                 }
@@ -748,6 +752,7 @@ export default function EditorScreen() {
               hideKeyboardAccessoryView
             />
           )}
+        </Animated.View>
       </View>
 
       <OutlineModal
