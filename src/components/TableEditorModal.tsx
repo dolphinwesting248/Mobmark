@@ -80,9 +80,13 @@ export function TableEditorModal({ visible, tableText, onSave, onDelete, onClose
   }, [headers, rows]);
 
   const addRow = () => setRows([...rows, headers.map(() => '')]);
-  const delRow = (idx: number) => setRows(rows.filter((_, i) => i !== idx));
+  const delRow = (idx: number) => {
+    if (rows.length <= 1) { onDelete(); return; }
+    setRows(rows.filter((_, i) => i !== idx));
+  };
   const addCol = () => { setHeaders([...headers, '']); setRows(rows.map(r => [...r, ''])); };
   const delCol = (idx: number) => {
+    if (headers.length <= 1) { onDelete(); return; }
     setHeaders(headers.filter((_, i) => i !== idx));
     setRows(rows.map(r => r.filter((_, i) => i !== idx)));
   };
