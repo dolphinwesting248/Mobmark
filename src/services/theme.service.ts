@@ -216,6 +216,8 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
   function animatePage(oldIdx, newIdx, dir) {
     if (animating) return;
     animating = true;
+    // Scroll to top before showing new page to prevent flash
+    window.scrollTo(0, 0);
     var oldPage = oldIdx >= 0 ? pages[oldIdx] : null;
     var newPage = pages[newIdx];
     // Position new page off-screen
@@ -242,7 +244,6 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'page',page:newIdx}));
     indicator.textContent = (newIdx + 1) + ' / ' + pages.length;
     updateButtons();
-    window.scrollTo(0, 0);
     setTimeout(function() {
       for (var i = 0; i < pages.length; i++) {
         if (i !== newIdx) { pages[i].style.display = 'none'; pages[i].style.transform = ''; pages[i].style.opacity = ''; pages[i].style.transition = ''; }
