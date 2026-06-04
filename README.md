@@ -27,7 +27,7 @@
 
 - 编辑模式插入 `<!-- page -->` 或工具栏 `§` 按钮
 - 预览模式按分页标记拆分，底部浮动胶囊导航栏
-- 滑动翻页动画（水平滑动 60px 触发），页码记忆
+- 滑动翻页动画，页码记忆
 - 大纲跨页跳转，搜索当前页内查找
 - 翻页自动重置搜索状态
 
@@ -39,15 +39,15 @@
 
 ### 上下文菜单
 
-- 编辑模式：Cut / Copy / Delete / Select All / Toggle Check（任务列表）/ Add Note
+- 编辑模式：Cut / Copy / Delete / Select All / Toggle Check/ Add Note
 - 预览模式：Copy / Select All / Translate
-- 点击已选区域触发，非长按
+- 点击已选区域触发
 
 ### 主题系统
 
 - CSS 变量驱动，`:root` 变量自动映射到 React Native 样式
-- 预设 Light（暖纸色）和 Dark（暗色）两套主题
-- 支持导入自定义 CSS 文件（仅 `.css`），自动过滤 Typora/桌面专用选择器
+- 预设 Light 和 Dark 两套主题
+- 支持导入自定义 CSS 文件，自动过滤 Typora/桌面专用选择器
 - 链式回退变量（`var(--accent-color, var(--link-color, fallback))`）
 - 移动端强制样式（代码块换行、表格滚动、图片自适应等）
 
@@ -57,22 +57,22 @@
 - 创建/重命名/移动/删除/分享/导入 `.md` 文件
 - 新建文件夹、文件置顶
 - 最近文件记录，快速访问
-- 大文件优化（>128KB 提醒，>100KB 跳过标题 span 包装）
+- 大文件优化
 
 ### 设置页
 
-- 主题选择（预设 + 导入自定义 CSS）
-- 翻译配置（API Endpoint / Key / Model / 目标语言），自动保存
-- 编辑器字体大小（10–30 范围 clamp），自动保存
-- 工具栏快捷键管理：启用/禁用 + 排序（单击交换 + 长按禁用）
+- 主题选择
+- 翻译配置
+- 编辑器字体大小
+- 工具栏快捷键管理：启用/禁用 + 排序
 
 ### 其他
 
-- 大纲目录（提取标题，预览模式跨页跳转）
-- 文档内搜索（当前页查找 + 计数 + 前后跳转 + 大小写）
-- 文件列表/编辑页面切换动画（Stack slide_from_right + fade）
+- 大纲目录，跨页跳转
+- 文档内搜索
+- 文件列表/编辑页面切换动画
 - Tab 栏浮动胶囊设计，与分页导航栏风格统一
-- 硬返回键处理（先关闭弹窗 → 返回上级目录 → 返回文件列表）
+- 硬返回键处理
 
 ## 技术栈
 
@@ -99,27 +99,27 @@ npx expo start --android
 
 ```
 app/
-  _layout.tsx                    # 根 Stack（无 header，slide_from_right 动画）
+  _layout.tsx                    # 根 Stack
   (tabs)/
-    _layout.tsx                  # 浮动胶囊 Tab 栏（Files / Settings）
-    index.tsx                    # 文件列表（目录导航/搜索/最近/FAB/CRUD/置顶）
-    settings.tsx                 # 设置（主题/翻译/编辑器/工具栏管理）
+    _layout.tsx                  # Tab 栏
+    index.tsx                    # 文件列表
+    settings.tsx                 # 设置
   editor.tsx                     # 编辑/预览双模式核心页面
 src/
   types/index.ts                 # TypeScript 类型定义
   context/AppContext.tsx         # 全局状态管理
   services/
-    markdown.service.ts          # Markdown 解析（marked + KaTeX + 笔记 + 脚注 + 分页）
-    theme.service.ts             # 主题引擎（CSS 解析/变量映射/HTML 构建）
+    markdown.service.ts          # Markdown 解析
+    theme.service.ts             # 主题引擎
     file.service.ts              # 文件系统操作
     translate.service.ts         # 翻译 API 流式调用
-  hooks/useTheme.ts              # 主题 Hook（CSS 变量 → RN 样式）
+  hooks/useTheme.ts              # 主题 Hook
   components/                    # UI 组件
-    EditorToolbar.tsx            # 编辑工具栏（可配置快捷键）
+    EditorToolbar.tsx            # 编辑工具栏
     OutlineModal.tsx             # 大纲侧边栏
     ContextMenuModal.tsx         # 上下文菜单
-    FileListItem.tsx             # 文件列表项（置顶标识）
-    FileContextMenu.tsx          # 文件操作菜单（含置顶）
+    FileListItem.tsx             # 文件列表项
+    FileContextMenu.tsx          # 文件操作菜单
     ThemeList.tsx                # 主题列表
     PromptModal.tsx              # 通用提示弹窗
     SearchModal.tsx              # 文件搜索
@@ -129,8 +129,6 @@ src/
     dark.ts                      # Dark 预设 CSS
 ```
 
-## 自定义主题
+## 许可证
 
-1. 编写 CSS 文件，在 `:root` 中定义主题变量（支持 Typora 变量名自动映射）
-2. 设置页 → 导入 CSS 主题（仅 `.css` 文件）
-3. 导入时自动过滤桌面端/Typora 专用样式，追加强制排版规则
+MIT

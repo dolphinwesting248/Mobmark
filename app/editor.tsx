@@ -895,7 +895,7 @@ export default function EditorScreen() {
                   style={[styles.saveBtn, { backgroundColor: theme.accentColor, marginHorizontal: 18, marginVertical: 12 }]}
                   onPress={() => { setNoteInput(''); setNoteInputVisible(true); setNoteModalVisible(false); }}
                 >
-                  <Text style={styles.saveBtnText}>+ Add Note</Text>
+                  <Text style={styles.saveBtnText}>Add Note</Text>
                 </TouchableOpacity>
               </>
             )}
