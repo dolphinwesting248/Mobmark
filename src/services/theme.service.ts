@@ -162,20 +162,20 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <style>${css}</style>
 <style>${FORCED_CSS}</style>
 <style>
-#write { padding-bottom: 48px; }
+#write { padding-bottom: 52px; }
 .page-section { display: none; }
 .page-section.active { display: block; }
 #page-nav {
-  display: none; position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
-  align-items: center; justify-content: center; gap: 8px;
-  padding: 4px 14px; z-index: 100;
+  display: none; position: fixed; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+  align-items: center; justify-content: center; gap: 6px;
+  padding: 3px 12px; z-index: 100;
   background: var(--bg-color, #fff);
   border: 1px solid var(--border-color, #ddd);
   border-radius: 20px;
   box-shadow: 0 2px 12px rgba(0,0,0,0.07);
 }
 #page-nav button {
-  width: 28px; height: 28px; border: none; border-radius: 50%;
+  width: 26px; height: 26px; border: none; border-radius: 50%;
   background: var(--accent-color,var(--link-color,#06c));
   color: #fff; font-size: 12px;
   display: flex; align-items: center; justify-content: center;
