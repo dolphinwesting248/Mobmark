@@ -144,7 +144,7 @@ export function TableEditorModal({ visible, tableText, onSave, onClose }: Props)
                         );
                       })}
                       <TouchableOpacity style={[styles.rowDel, { borderColor: theme.borderColor }]} onPress={() => delRow(ri)}>
-                        <Ionicons name="close" size={14} color={theme.mutedColor} />
+                        <Ionicons name="remove-circle-outline" size={16} color="#c0392b" />
                       </TouchableOpacity>
                     </View>
                   ))}
