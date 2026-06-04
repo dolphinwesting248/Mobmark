@@ -336,7 +336,6 @@ export default function SettingsScreen() {
                         onPress={() => {
                           LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                           if (swapSource && swapSource !== key) {
-                            // Swap positions
                             const next = [...localToolbarOrder];
                             const a = next.indexOf(swapSource);
                             const b = next.indexOf(key);
@@ -348,6 +347,11 @@ export default function SettingsScreen() {
                           } else {
                             setSwapSource(key);
                           }
+                        }}
+                        onLongPress={() => {
+                          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                          setLocalToolbarDisabled([...localToolbarDisabled, key]);
+                          setSwapSource(null);
                         }}
                       >
                         <Text style={[styles.toolChipText, { color: isSource ? '#fff' : theme.accentColor }]}>
