@@ -444,11 +444,17 @@ export default function EditorScreen() {
         break;
       case 'editTable': {
         const src = contentRef.current;
-        // Find all table blocks (consecutive lines containing |)
-        const blocks = src.match(/(?:^.*\|.*$\n?)+/gm);
-        if (blocks && blocks.length > 0) {
-          // Use the first table found (or nearest to selection if multiple)
-          setTableEditText(blocks[0].trim());
+        const lines = src.split(/\r?\n/);
+        const tableLines: string[] = [];
+        for (const line of lines) {
+          if (line.includes('|')) {
+            tableLines.push(line);
+          } else if (tableLines.length > 0) {
+            break;
+          }
+        }
+        if (tableLines.length > 0) {
+          setTableEditText(tableLines.join('\n'));
           setTableEditVisible(true);
         }
         break;
