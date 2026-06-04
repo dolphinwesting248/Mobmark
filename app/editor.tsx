@@ -23,6 +23,7 @@ import { EditorToolbar } from '../src/components/EditorToolbar';
 import { OutlineModal } from '../src/components/OutlineModal';
 import { PromptModal } from '../src/components/PromptModal';
 import { ContextMenuModal, ContextMenuAction } from '../src/components/ContextMenuModal';
+import { TableEditorModal } from '../src/components/TableEditorModal';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
 import { writeFile, readFile, addRecentFile } from '../src/services/file.service';
@@ -80,6 +81,8 @@ export default function EditorScreen() {
   const [noteInputVisible, setNoteInputVisible] = useState(false);
   const [noteInput, setNoteInput] = useState('');
   const [noteEditText, setNoteEditText] = useState('');
+  const [tableEditVisible, setTableEditVisible] = useState(false);
+  const [tableEditText, setTableEditText] = useState('');
   const translateScrollRef = useRef<ScrollView>(null);
   const twRef = useRef<{ buffer: string; pos: number; timer: ReturnType<typeof setTimeout> | null }>({ buffer: '', pos: 0, timer: null });
   const pendingModeSwitchRef = useRef(false);
@@ -369,6 +372,7 @@ export default function EditorScreen() {
   }, [persist, isPreview, css, theme, state.preferences.fontSize, actions]);
 
   const hasTaskItems = ctxMenuStateRef.current.selectedText && /\[[ x]\]/i.test(ctxMenuStateRef.current.selectedText);
+  const hasTable = ctxMenuStateRef.current.selectedText && /\|.+\|/.test(ctxMenuStateRef.current.selectedText);
 
   const ctxActions: ContextMenuAction[] = !isPreview
     ? [
@@ -384,6 +388,9 @@ export default function EditorScreen() {
                 icon: "checkmark-done-outline" as const,
               },
             ]
+          : []),
+        ...(hasTable
+          ? [{ key: "editTable", label: "Edit Table", icon: "grid-outline" as const }]
           : []),
         { key: "addNote", label: "Add Note", icon: "pencil-outline" },
       ]
@@ -435,6 +442,33 @@ export default function EditorScreen() {
           `(function(){var s=window.getSelection();if(!s.rangeCount)return;var r=s.getRangeAt(0);var t=r.toString();if(!t)return;var u=t.replace(/\\[x\\]/gi,'\\uE000').replace(/\\[ \\]/g,'[x]').replace(/\\uE000/g,'[ ]');if(u===t)return;r.deleteContents();var n=document.createTextNode(u);r.insertNode(n);r.setStartAfter(n);r.collapse(true);s.removeAllRanges();s.addRange(r);document.getElementById('editor').dispatchEvent(new Event('input',{bubbles:true}));})();true;`
         );
         break;
+      case 'editTable': {
+        const src = contentRef.current;
+        const sel = ctxMenuStateRef.current.selectedText || '';
+        const idx = src.indexOf(sel);
+        if (idx !== -1) {
+          // Find the table block: lines before and after selection that contain |
+          const lines = src.split('\n');
+          let selLine = 0;
+          let pos = 0;
+          for (let i = 0; i < lines.length; i++) {
+            if (pos + lines[i].length >= idx) { selLine = i; break; }
+            pos += lines[i].length + 1;
+          }
+          // Expand up to find table start
+          let start = selLine;
+          while (start > 0 && lines[start - 1].trim().startsWith('|')) start--;
+          // Expand down to find table end
+          let end = selLine;
+          while (end < lines.length - 1 && lines[end + 1].trim().startsWith('|')) end++;
+          const tableBlock = lines.slice(start, end + 1).join('\n');
+          if (tableBlock.includes('|')) {
+            setTableEditText(tableBlock);
+            setTableEditVisible(true);
+          }
+        }
+        break;
+      }
       case 'addNote': {
         const text = ctxMenuStateRef.current.selectedText;
         if (text) { setNoteText(text); setNoteInput(''); setNoteInputVisible(true); }
@@ -562,6 +596,21 @@ export default function EditorScreen() {
     refreshPreview(buildPreviewHTML(body, css));
     setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
   }, [noteText, noteNotes, persist, updateStats, css, theme, state.preferences.fontSize]);
+
+  const handleTableSave = useCallback((newTable: string) => {
+    const src = contentRef.current;
+    const oldTable = tableEditText;
+    const idx = src.indexOf(oldTable);
+    if (idx === -1) return;
+    const newContent = src.substring(0, idx) + newTable + src.substring(idx + oldTable.length);
+    contentRef.current = newContent;
+    persist();
+    updateStats(newContent);
+    setHeadings(extractHeadings(newContent));
+    const body = markdownToHTML(newContent);
+    refreshPreview(buildPreviewHTML(body, css));
+    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+  }, [tableEditText, persist, updateStats, css, theme, state.preferences.fontSize]);
 
   // Hardware back button → close overlays first, then history/back
   useEffect(() => {
@@ -804,6 +853,13 @@ export default function EditorScreen() {
         borderColor={theme.borderColor}
         accentColor={theme.accentColor}
         mutedColor={theme.mutedColor}
+      />
+
+      <TableEditorModal
+        visible={tableEditVisible}
+        tableText={tableEditText}
+        onSave={handleTableSave}
+        onClose={() => setTableEditVisible(false)}
       />
 
       <PromptModal
