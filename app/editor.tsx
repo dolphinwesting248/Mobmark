@@ -94,6 +94,10 @@ export default function EditorScreen() {
   const toggleEditModeRef = useRef<() => void>(() => {});
   const previewPageRef = useRef(0);
   const pendingPageRestoreRef = useRef<number | null>(null);
+  const isPreviewRef = useRef(isPreview);
+  isPreviewRef.current = isPreview;
+  const headingsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const statsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const feedTypewriter = useCallback((chunk: string) => {
     if (!chunk || typeof chunk !== 'string') return;
@@ -154,6 +158,35 @@ export default function EditorScreen() {
   const updateStats = useCallback((text: string) => {
     setWordCount(text.trim() ? text.trim().split(/\s+/).length : 0);
     setLineCount(text.split('\n').length);
+  }, []);
+
+  // Incremental editor content update via JS injection — avoids full HTML rebuild
+  const updateEditorContent = useCallback((content: string) => {
+    if (editorRef.current) {
+      const safe = JSON.stringify(content);
+      editorRef.current.injectJavaScript(
+        `var el=document.getElementById('editor');if(el){el.innerText=${safe};}true;`
+      );
+    } else {
+      setEditorHTML(buildEditorHTML(content, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+    }
+  }, [theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize]);
+
+  // Debounced headings extraction
+  const syncHeadings = useCallback((text: string) => {
+    if (headingsTimerRef.current) clearTimeout(headingsTimerRef.current);
+    headingsTimerRef.current = setTimeout(() => {
+      setHeadings(extractHeadings(text));
+    }, 400);
+  }, []);
+
+  // Throttled stats update (avoids re-render on every keystroke-origin change)
+  const syncStats = useCallback((text: string) => {
+    if (statsTimerRef.current) clearTimeout(statsTimerRef.current);
+    statsTimerRef.current = setTimeout(() => {
+      setWordCount(text.trim() ? text.trim().split(/\s+/).length : 0);
+      setLineCount(text.split('\n').length);
+    }, 800);
   }, []);
 
   // Refresh preview HTML — saves current page to restore after WebView reload
@@ -492,41 +525,37 @@ export default function EditorScreen() {
     const src = contentRef.current;
     const idx = src.indexOf(noteText);
     if (idx === -1) return;
-    // Check if the selected text is inside an existing note → append to it
     const noteRegex = /==([\s\S]+?)==((?:\{[^}]*\})+)/g;
     let m: RegExpExecArray | null;
     while ((m = noteRegex.exec(src)) !== null) {
       if (idx >= m.index && idx < m.index + m[0].length) {
-        // Append to existing notes block; include ::selectedText if partial selection
         const tagged = noteText.trim() !== m[1].trim() ? note.trim() + '::' + noteText.trim() : note.trim();
         const newBlock = m[2] + '{' + tagged + '}';
         const newContent = src.substring(0, m.index) + '==' + m[1] + '==' + newBlock + src.substring(m.index + m[0].length);
         contentRef.current = newContent;
         persist();
-        updateStats(newContent);
-        setHeadings(extractHeadings(newContent));
+        syncStats(newContent);
+        syncHeadings(newContent);
         const body = markdownToHTML(newContent);
         refreshPreview(buildPreviewHTML(body, css));
-        setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
+        if (!isPreviewRef.current) updateEditorContent(newContent);
         return;
       }
     }
-    // No existing note at this position — create new one
     const before = src.substring(0, idx);
     const after = src.substring(idx + noteText.length);
     const newContent = before + '==' + noteText + '=={' + note.trim() + '}' + after;
     contentRef.current = newContent;
     persist();
-    updateStats(newContent);
-    setHeadings(extractHeadings(newContent));
+    syncStats(newContent);
+    syncHeadings(newContent);
     const body = markdownToHTML(newContent);
     refreshPreview(buildPreviewHTML(body, css));
-    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-  }, [noteText, persist, updateStats, css, theme, state.preferences.fontSize]);
+    if (!isPreviewRef.current) updateEditorContent(newContent);
+  }, [noteText, persist, css, updateEditorContent, syncStats, syncHeadings]);
 
   const handleDeleteNote = useCallback((idx: number) => {
     const src = contentRef.current;
-    // Build current notes block for this text
     const fmt = (n: NoteEntry) => '{' + n.c + (n.s ? '::' + n.s : '') + '}';
     const notesBlock = noteNotes.map(fmt).join('');
     const fullPattern = '==' + noteText + '==' + notesBlock;
@@ -535,23 +564,21 @@ export default function EditorScreen() {
     const remaining = noteNotes.filter((_, i) => i !== idx);
     let newContent: string;
     if (remaining.length === 0) {
-      // Remove entire note, keep just the text
       newContent = src.substring(0, pos) + noteText + src.substring(pos + fullPattern.length);
     } else {
       const newBlock = remaining.map(fmt).join('');
       newContent = src.substring(0, pos) + '==' + noteText + '==' + newBlock + src.substring(pos + fullPattern.length);
     }
-    // Update local state
     setNoteNotes(remaining);
     if (remaining.length === 0) setNoteModalVisible(false); else setNoteView('list');
     contentRef.current = newContent;
     persist();
-    updateStats(newContent);
-    setHeadings(extractHeadings(newContent));
+    syncStats(newContent);
+    syncHeadings(newContent);
     const body = markdownToHTML(newContent);
     refreshPreview(buildPreviewHTML(body, css));
-    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-  }, [noteText, noteNotes, persist, updateStats, css, theme, state.preferences.fontSize]);
+    if (!isPreviewRef.current) updateEditorContent(newContent);
+  }, [noteText, noteNotes, persist, css, updateEditorContent, syncStats, syncHeadings]);
 
   const handleEditNote = useCallback((idx: number, newText: string) => {
     if (!newText.trim()) return;
@@ -569,12 +596,12 @@ export default function EditorScreen() {
     setNoteView('detail');
     contentRef.current = newContent;
     persist();
-    updateStats(newContent);
-    setHeadings(extractHeadings(newContent));
+    syncStats(newContent);
+    syncHeadings(newContent);
     const body = markdownToHTML(newContent);
     refreshPreview(buildPreviewHTML(body, css));
-    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-  }, [noteText, noteNotes, persist, updateStats, css, theme, state.preferences.fontSize]);
+    if (!isPreviewRef.current) updateEditorContent(newContent);
+  }, [noteText, noteNotes, persist, css, updateEditorContent, syncStats, syncHeadings]);
 
   const handleTableSave = useCallback((tableIdx: number, newTable: string) => {
     const src = contentRef.current;
@@ -588,12 +615,12 @@ export default function EditorScreen() {
     next[tableIdx] = newTable;
     setTableEditTables(next);
     persist();
-    updateStats(newContent);
-    setHeadings(extractHeadings(newContent));
+    syncStats(newContent);
+    syncHeadings(newContent);
     const body = markdownToHTML(newContent);
     refreshPreview(buildPreviewHTML(body, css));
-    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-  }, [tableEditTables, persist, updateStats, css, theme, state.preferences.fontSize]);
+    if (!isPreviewRef.current) updateEditorContent(newContent);
+  }, [tableEditTables, persist, css, updateEditorContent, syncStats, syncHeadings]);
 
   const handleTableDelete = useCallback((tableIdx: number) => {
     const src = contentRef.current;
@@ -611,12 +638,12 @@ export default function EditorScreen() {
       setTableEditTables(tableEditTables.filter((_, i) => i !== tableIdx));
     }
     persist();
-    updateStats(newContent);
-    setHeadings(extractHeadings(newContent));
+    syncStats(newContent);
+    syncHeadings(newContent);
     const body = markdownToHTML(newContent);
     refreshPreview(buildPreviewHTML(body, css));
-    setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-  }, [tableEditTables, persist, updateStats, css, theme, state.preferences.fontSize]);
+    if (!isPreviewRef.current) updateEditorContent(newContent);
+  }, [tableEditTables, persist, css, updateEditorContent, syncStats, syncHeadings]);
 
   // Hardware back button → close overlays first, then history/back
   useEffect(() => {
