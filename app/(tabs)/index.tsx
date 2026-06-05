@@ -387,6 +387,17 @@ export default function FileListScreen() {
     try {
       const updated = await renameFile(renameTarget.uri, newName, renameTarget.isDirectory);
       updateRenamedFile(renameTarget.uri, updated.uri, updated.name);
+      // Update pinned/sync URIs
+      if (pinnedUris.has(renameTarget.uri)) {
+        const next = new Set(pinnedUris); next.delete(renameTarget.uri); next.add(updated.uri);
+        setPinnedUris(next);
+        await AsyncStorage.setItem(PINNED_KEY, JSON.stringify([...next]));
+      }
+      if (syncEnabledUris.has(renameTarget.uri)) {
+        const next = new Set(syncEnabledUris); next.delete(renameTarget.uri); next.add(updated.uri);
+        setSyncEnabledUris(next);
+        await AsyncStorage.setItem(SYNC_ENABLED_KEY, JSON.stringify([...next]));
+      }
       if (state.currentFile && state.currentFile.uri === renameTarget.uri) {
         actions.openFile({ ...state.currentFile, name: updated.name, uri: updated.uri });
       }
