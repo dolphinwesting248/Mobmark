@@ -56,7 +56,12 @@ async function popOfflineQueue(): Promise<OfflineAction[]> {
 
 /** Check if a file should be synced based on enabled URIs (file itself or parent folder enabled) */
 function isSyncEnabled(fileUri: string, fileParentUri: string, enabledUris: Set<string>): boolean {
-  return enabledUris.has(fileUri) || enabledUris.has(fileParentUri);
+  const parent = fileParentUri.replace(/\/$/, '');
+  for (const u of enabledUris) {
+    if (u === fileUri) return true;
+    if (u.replace(/\/$/, '') === parent) return true;
+  }
+  return false;
 }
 
 /** Full sync: compare local vs remote, upload/download as needed */
