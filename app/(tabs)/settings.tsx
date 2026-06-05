@@ -123,6 +123,7 @@ export default function SettingsScreen() {
   );
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
+  const [syncProgress, setSyncProgress] = useState({ current: 0, total: 0, name: '' });
 
   // Sync local state when preferences change externally
   useEffect(() => {
@@ -1010,9 +1011,11 @@ export default function SettingsScreen() {
                 ]}
                 onPress={async () => {
                   setSyncLoading(true);
+                  setSyncProgress({ current: 0, total: 0, name: '' });
                   const raw = await AsyncStorage.getItem("mobmark_sync_enabled");
                   const enabledUris = new Set<string>(raw ? JSON.parse(raw) : []);
-                  const r = await pushToRemote({ url: webdavUrl, username: webdavUser, password: webdavPass }, enabledUris);
+                  const r = await pushToRemote({ url: webdavUrl, username: webdavUser, password: webdavPass }, enabledUris,
+                    (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
                   setSyncLoading(false);
                   setSyncResult(r);
                 }}
@@ -1023,7 +1026,9 @@ export default function SettingsScreen() {
                 style={[styles.syncBtn, { backgroundColor: theme.accentColor + '99', marginTop: 8 }]}
                 onPress={async () => {
                   setSyncLoading(true);
-                  const r = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass });
+                  setSyncProgress({ current: 0, total: 0, name: '' });
+                  const r = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass },
+                    (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
                   setSyncLoading(false);
                   setSyncResult(r);
                 }}
@@ -1038,9 +1043,21 @@ export default function SettingsScreen() {
       {/* Sync loading overlay */}
       <Modal visible={syncLoading} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={[styles.resultCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor, paddingVertical: 28, paddingHorizontal: 32, alignItems: 'center' }]}>
-            <ActivityIndicator size="large" color={theme.accentColor} style={{ marginBottom: 14 }} />
-            <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Syncing...</Text>
+          <View style={[styles.resultCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor, padding: 24 }]}>
+            <ActivityIndicator size="large" color={theme.accentColor} style={{ marginBottom: 16 }} />
+            {syncProgress.total > 0 && (
+              <View style={{ marginBottom: 12, width: '100%' }}>
+                <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.borderColor, overflow: 'hidden' }}>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.accentColor, width: Math.round(syncProgress.current / syncProgress.total * 100) + '%' }} />
+                </View>
+                <Text style={{ color: theme.mutedColor, fontSize: 11, marginTop: 6, textAlign: 'center' }}>
+                  {syncProgress.current}/{syncProgress.total}
+                </Text>
+              </View>
+            )}
+            <Text style={[styles.resultItem, { color: theme.mutedColor, textAlign: 'center' }]} numberOfLines={1}>
+              {syncProgress.total > 0 ? syncProgress.name : 'Connecting...'}
+            </Text>
           </View>
         </View>
       </Modal>

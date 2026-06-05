@@ -90,8 +90,10 @@ export interface SyncResult {
   conflicts: string[];
 }
 
+type ProgressFn = (current: number, total: number, fileName: string) => void;
+
 /** Push local enabled files to remote — upload only */
-export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<SyncResult> {
+export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>, onProgress?: ProgressFn): Promise<SyncResult> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const enabledNorm = new Set([...enabledUris].map(normUri));
@@ -103,7 +105,11 @@ export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>):
   const remoteMap = new Map(remoteFiles.map(f => [f.path, f]));
   const createdDirs = new Set<string>();
 
+  let idx = 0;
+  const total = syncedFiles.length;
   for (const f of syncedFiles) {
+    idx++;
+    onProgress?.(idx, total, relPath(f.uri, root));
     const rp = relPath(f.uri, root);
     const entry = index[rp];
     const remote = remoteMap.get(rp);
@@ -138,7 +144,7 @@ export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>):
 }
 
 /** Pull remote files not present locally (or newer) */
-export async function pullFromRemote(cfg: WebDAVConfig): Promise<SyncResult> {
+export async function pullFromRemote(cfg: WebDAVConfig, onProgress?: ProgressFn): Promise<SyncResult> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const remoteFiles = await listRemoteFilesRecursive(cfg);
@@ -146,7 +152,11 @@ export async function pullFromRemote(cfg: WebDAVConfig): Promise<SyncResult> {
   const localSet = new Set(localFiles.map(f => relPath(f.uri, root)));
 
   const result: SyncResult = { uploaded: [], downloaded: [], conflicts: [] };
+  let idx = 0;
+  const total = remoteFiles.length;
   for (const r of remoteFiles) {
+    idx++;
+    onProgress?.(idx, total, r.path);
     if (localSet.has(r.path)) continue;
     const entry = index[r.path];
     if (entry && r.lastModified <= entry.remoteMtime) continue;
