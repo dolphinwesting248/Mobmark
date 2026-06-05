@@ -166,7 +166,7 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 .page-section { display: none; }
 .page-section.active { display: block; }
 #page-nav {
-  display: none; position: fixed; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+  display: none; position: fixed; bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - 15px));; left: 50%; transform: translateX(-50%);
   align-items: center; justify-content: center; gap: 6px;
   padding: 3px 12px; z-index: 100;
   background: var(--bg-color, #fff);
@@ -385,7 +385,7 @@ document.addEventListener('click', function(e) {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'note', notes: notes, text: m.getAttribute('data-text')}));
   }
 });
-var ctxRange = null, ctxTapOnSel = false, lastTapTime = 0;
+var ctxRange = null, ctxTapOnSel = false;
 document.addEventListener('selectionchange', function() {
   var sel = window.getSelection();
   if (sel && !sel.isCollapsed) ctxRange = sel.getRangeAt(0).cloneRange();
@@ -412,16 +412,6 @@ document.addEventListener('touchend', function(e) {
     sel.removeAllRanges();
     sel.addRange(ctxRange);
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString()}));
-  } else {
-    var now = Date.now();
-    if (now - lastTapTime < 300) {
-      var s = window.getSelection();
-      s.removeAllRanges();
-      var r = document.createRange();
-      r.selectNodeContents(document.getElementById('write') || document.body);
-      s.addRange(r);
-    }
-    lastTapTime = now;
   }
 });
 </script>
@@ -486,7 +476,7 @@ window.addEventListener('scroll', function() {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: window.scrollY || 0}));
   }, 150);
 }, {passive: true});
-var ctxRange = null, ctxTapOnSel = false, lastTapTime = 0;
+var ctxRange = null, ctxTapOnSel = false;
 document.addEventListener('selectionchange', function() {
   var sel = window.getSelection();
   var has = sel && !sel.isCollapsed;
@@ -515,12 +505,6 @@ document.addEventListener('touchend', function(e) {
     sel.removeAllRanges();
     sel.addRange(ctxRange);
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString()}));
-  } else {
-    var now = Date.now();
-    if (now - lastTapTime < 300) {
-      document.execCommand('selectAll');
-    }
-    lastTapTime = now;
   }
 });
 </script>
