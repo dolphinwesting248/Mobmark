@@ -52,6 +52,8 @@ export default function EditorScreen() {
   const [editorHTML, setEditorHTML] = useState('');
   const webViewScrollYRef = useRef(0);
   const editorScrollYRef = useRef(0);
+  const previewProgressRef = useRef(0);
+  const editorProgressRef = useRef(0);
   const [outlineVisible, setOutlineVisible] = useState(false);
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
   const [largeFilePrompt, setLargeFilePrompt] = useState(false);
@@ -227,17 +229,8 @@ export default function EditorScreen() {
       else { try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; } }
       refreshPreview(buildPreviewHTML(body, css));
     } else {
-      // Rebuild editor HTML with latest content before WebView mounts
       setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       setHeadings(extractHeadings(contentRef.current));
-      // Restore scroll after mount — rAF waits for layout
-      if (editorScrollYRef.current > 0) {
-        requestAnimationFrame(() => {
-          editorRef.current?.injectJavaScript(
-            `requestAnimationFrame(function(){window.scrollTo(0,${editorScrollYRef.current});});true;`
-          );
-        });
-      }
     }
   }, [isPreview]);
 
@@ -262,7 +255,7 @@ export default function EditorScreen() {
         setImageViewAlt(data.alt || '');
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
-        if (typeof data.progress === 'number') setReadProgress(data.progress);
+        if (typeof data.progress === 'number') { previewProgressRef.current = data.progress; setReadProgress(data.progress); }
       } else if (data.type === 'contextmenu') {
         ctxMenuStateRef.current = data;
         setCtxMenuVisible(true);
@@ -283,7 +276,7 @@ export default function EditorScreen() {
         }
       } else if (data.type === 'editscroll' && typeof data.scrollY === 'number') {
         editorScrollYRef.current = data.scrollY;
-        if (typeof data.progress === 'number') setReadProgress(data.progress);
+        if (typeof data.progress === 'number') { editorProgressRef.current = data.progress; setReadProgress(data.progress); }
       } else if (data.type === 'selection') {
         setHasSelection(data.hasSelection);
       } else if (data.type === 'undostate') {
@@ -296,13 +289,14 @@ export default function EditorScreen() {
     } catch {}
   }, []);
 
-  // Restore preview scroll
+  // Restore preview scroll + page
   const handlePreviewLoadEnd = useCallback(() => {
     if (webViewScrollYRef.current > 0) {
       previewRef.current?.injectJavaScript(
         `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${webViewScrollYRef.current});});});true;`
       );
     }
+    setReadProgress(previewProgressRef.current);
     const restorePage = pendingPageRestoreRef.current;
     if (restorePage !== null && restorePage > 0) {
       pendingPageRestoreRef.current = null;
@@ -310,6 +304,16 @@ export default function EditorScreen() {
         `if(window.__showPage)window.__showPage(${restorePage});true;`
       );
     }
+  }, []);
+
+  // Restore editor scroll + progress after WebView loads
+  const handleEditorLoadEnd = useCallback(() => {
+    if (editorScrollYRef.current > 0) {
+      editorRef.current?.injectJavaScript(
+        `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${editorScrollYRef.current});});});true;`
+      );
+    }
+    setReadProgress(editorProgressRef.current);
   }, []);
 
   // Scroll to heading — cross-page aware in preview mode
@@ -880,6 +884,7 @@ export default function EditorScreen() {
               scrollEnabled
               showsVerticalScrollIndicator
               onMessage={handleEditorMessage}
+              onLoadEnd={handleEditorLoadEnd}
               hideKeyboardAccessoryView
             />
           )}
