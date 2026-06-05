@@ -383,6 +383,12 @@ document.addEventListener('click', function(e) {
     var notes = [];
     try { notes = JSON.parse(notesAttr); } catch(e) {}
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'note', notes: notes, text: m.getAttribute('data-text')}));
+    return;
+  }
+  var img = e.target.closest('img');
+  if (img && img.src) {
+    e.preventDefault();
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'imageView', src: img.src}));
   }
 });
 var ctxRange = null, ctxTapOnSel = false;

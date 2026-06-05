@@ -12,6 +12,7 @@ import {
   Modal,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -84,6 +85,7 @@ export default function EditorScreen() {
   const [noteEditText, setNoteEditText] = useState('');
   const [tableEditVisible, setTableEditVisible] = useState(false);
   const [tableEditText, setTableEditText] = useState('');
+  const [imageViewSrc, setImageViewSrc] = useState('');
   const translateScrollRef = useRef<ScrollView>(null);
   const twRef = useRef<{ buffer: string; pos: number; timer: ReturnType<typeof setTimeout> | null }>({ buffer: '', pos: 0, timer: null });
   const pendingModeSwitchRef = useRef(false);
@@ -220,6 +222,8 @@ export default function EditorScreen() {
         previewPageRef.current = data.page;
       } else if (data.type === 'link' && data.url) {
         Linking.openURL(data.url).catch(() => {});
+      } else if (data.type === 'imageView' && data.src) {
+        setImageViewSrc(data.src);
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
       } else if (data.type === 'contextmenu') {
@@ -874,6 +878,26 @@ export default function EditorScreen() {
         onClose={() => setTableEditVisible(false)}
       />
 
+      {/* Image viewer modal */}
+      <Modal visible={!!imageViewSrc} transparent animationType="fade" onRequestClose={() => setImageViewSrc('')}>
+        <TouchableOpacity style={styles.imageOverlay} activeOpacity={1} onPress={() => setImageViewSrc('')}>
+          <ScrollView
+            style={styles.imageScroll}
+            contentContainerStyle={styles.imageScrollContent}
+            maximumZoomScale={4}
+            minimumZoomScale={1}
+            showsHorizontalScrollIndicator={false}
+            showsVerticalScrollIndicator={false}
+            centerContent
+          >
+            <Image source={{ uri: imageViewSrc }} style={styles.imageFull} resizeMode="contain" />
+          </ScrollView>
+          <TouchableOpacity style={styles.imageCloseBtn} onPress={() => setImageViewSrc('')}>
+            <Ionicons name="close-circle" size={32} color="rgba(255,255,255,0.8)" />
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
       <PromptModal
         visible={largeFilePrompt}
         level="warning"
@@ -1075,6 +1099,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,
   },
+  imageOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center' },
+  imageScroll: { flex: 1, width: '100%' },
+  imageScrollContent: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  imageFull: { width: '100%', height: '100%' },
+  imageCloseBtn: { position: 'absolute', top: 48, right: 16, zIndex: 10 },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16, paddingVertical: 4,
