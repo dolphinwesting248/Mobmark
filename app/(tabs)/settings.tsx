@@ -32,6 +32,7 @@ import {
 } from "../../src/services/translate.service";
 import { testConnection } from "../../src/services/webdav.service";
 import { pushToRemote, pullFromRemote, SyncResult } from "../../src/services/sync.service";
+import { ensureMobmarkDir } from "../../src/services/file.service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
@@ -1029,6 +1030,16 @@ export default function SettingsScreen() {
                   setSyncProgress({ current: 0, total: 0, name: '' });
                   const r = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass },
                     (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
+                  // Remove downloaded files from sync enabled set
+                  if (r.downloaded.length > 0) {
+                    const raw = await AsyncStorage.getItem('mobmark_sync_enabled');
+                    const synced = new Set<string>(raw ? JSON.parse(raw) : []);
+                    const root = await ensureMobmarkDir();
+                    for (const f of r.downloaded) {
+                      synced.delete(root + f);
+                    }
+                    await AsyncStorage.setItem('mobmark_sync_enabled', JSON.stringify([...synced]));
+                  }
                   setSyncLoading(false);
                   setSyncResult(r);
                 }}
