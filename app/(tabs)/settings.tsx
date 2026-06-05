@@ -895,7 +895,7 @@ export default function SettingsScreen() {
         visible={syncModalVisible}
         transparent
         animationType="fade"
-        onRequestClose={() => setSyncModalVisible(false)}
+        onRequestClose={() => { setSyncModalVisible(false); setWebdavTesting(false); }}
       >
         <View style={styles.modalOverlay}>
           <View
@@ -916,7 +916,7 @@ export default function SettingsScreen() {
               <Text style={[styles.modalTitle, { color: theme.headingColor }]}>
                 WebDAV
               </Text>
-              <TouchableOpacity onPress={() => setSyncModalVisible(false)}>
+              <TouchableOpacity onPress={() => { setSyncModalVisible(false); setWebdavTesting(false); }}>
                 <Text style={[styles.modalClose, { color: theme.mutedColor }]}>
                   ✕
                 </Text>
