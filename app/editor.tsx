@@ -52,8 +52,6 @@ export default function EditorScreen() {
   const [editorHTML, setEditorHTML] = useState('');
   const webViewScrollYRef = useRef(0);
   const editorScrollYRef = useRef(0);
-  const previewProgressRef = useRef(0);
-  const editorProgressRef = useRef(0);
   const [outlineVisible, setOutlineVisible] = useState(false);
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
   const [largeFilePrompt, setLargeFilePrompt] = useState(false);
@@ -98,8 +96,6 @@ export default function EditorScreen() {
   const pendingPageRestoreRef = useRef<number | null>(null);
   const isPreviewRef = useRef(isPreview);
   isPreviewRef.current = isPreview;
-  const pendingEditorScrollRef = useRef(0);
-  const pendingEditorProgressRef = useRef(0);
   const headingsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const statsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -139,8 +135,6 @@ export default function EditorScreen() {
 
   // Defer editor HTML build — unblocks initial render / preview WebView
   useEffect(() => {
-    pendingEditorScrollRef.current = 0;
-    pendingEditorProgressRef.current = 0;
     if (contentRef.current.length > 50000) {
       const timer = setTimeout(() => {
         setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
@@ -207,8 +201,9 @@ export default function EditorScreen() {
   const handleToggleMode = useCallback(() => {
     if (!isPreview && editorRef.current) {
       pendingModeSwitchRef.current = true;
+      // Flush latest scroll position before switching
       editorRef.current.injectJavaScript(
-        `window.ReactNativeWebView.postMessage(JSON.stringify({type:'content', text: document.getElementById('editor').innerText}));true;`
+        `(function(){var el=document.getElementById('editor');var sy=el?el.scrollTop:window.scrollY||0;var sh=el?el.scrollHeight-el.clientHeight:document.documentElement.scrollHeight-document.documentElement.clientHeight;var pct=sh>0?Math.round(sy/sh*100):0;window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll',scrollY:sy,progress:pct}));window.ReactNativeWebView.postMessage(JSON.stringify({type:'content',text:el?el.innerText:''}));})();true;`
       );
       setTimeout(() => {
         if (pendingModeSwitchRef.current) {
@@ -224,8 +219,6 @@ export default function EditorScreen() {
   // Mode switch
   useEffect(() => {
     if (isPreview) {
-      pendingEditorScrollRef.current = editorScrollYRef.current;
-      pendingEditorProgressRef.current = editorProgressRef.current;
       persist();
       const text = contentRef.current;
       updateStats(text);
@@ -261,7 +254,7 @@ export default function EditorScreen() {
         setImageViewAlt(data.alt || '');
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
-        if (typeof data.progress === 'number') { previewProgressRef.current = data.progress; setReadProgress(data.progress); }
+        if (typeof data.progress === 'number') setReadProgress(data.progress);
       } else if (data.type === 'contextmenu') {
         ctxMenuStateRef.current = data;
         setCtxMenuVisible(true);
@@ -282,7 +275,7 @@ export default function EditorScreen() {
         }
       } else if (data.type === 'editscroll' && typeof data.scrollY === 'number') {
         editorScrollYRef.current = data.scrollY;
-        if (typeof data.progress === 'number') { editorProgressRef.current = data.progress; setReadProgress(data.progress); }
+        if (typeof data.progress === 'number') setReadProgress(data.progress);
       } else if (data.type === 'selection') {
         setHasSelection(data.hasSelection);
       } else if (data.type === 'undostate') {
@@ -295,14 +288,13 @@ export default function EditorScreen() {
     } catch {}
   }, []);
 
-  // Restore preview scroll + page
+  // Restore preview scroll
   const handlePreviewLoadEnd = useCallback(() => {
     if (webViewScrollYRef.current > 0) {
       previewRef.current?.injectJavaScript(
         `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${webViewScrollYRef.current});});});true;`
       );
     }
-    setReadProgress(previewProgressRef.current);
     const restorePage = pendingPageRestoreRef.current;
     if (restorePage !== null && restorePage > 0) {
       pendingPageRestoreRef.current = null;
@@ -314,15 +306,12 @@ export default function EditorScreen() {
 
   // Restore editor scroll + progress after WebView loads
   const handleEditorLoadEnd = useCallback(() => {
-    const y = pendingEditorScrollRef.current;
-    if (y > 0) {
+    const sy = editorScrollYRef.current;
+    if (sy > 0) {
       editorRef.current?.injectJavaScript(
-        `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${y});var el=document.getElementById('editor');if(el)el.scrollTop=${y};});});true;`
+        `(function(){var el=document.getElementById('editor');if(el){el.scrollTop=${sy};var sh=el.scrollHeight-el.clientHeight;var pct=sh>0?Math.round(${sy}/sh*100):0;window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll',scrollY:${sy},progress:pct}));}})();true;`
       );
-      pendingEditorScrollRef.current = 0;
     }
-    setReadProgress(pendingEditorProgressRef.current);
-    pendingEditorProgressRef.current = 0;
   }, []);
 
   // Scroll to heading — cross-page aware in preview mode
