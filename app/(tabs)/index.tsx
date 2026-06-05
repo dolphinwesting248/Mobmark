@@ -52,7 +52,6 @@ export default function FileListScreen() {
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [currentDir, setCurrentDir] = useState('');
   const mobmarkRootRef = useRef('');
-  const [refreshing, setRefreshing] = useState(false);
   const [newFileName, setNewFileName] = useState('');
   const [newFolderName, setNewFolderName] = useState('');
   const [showNewFileInput, setShowNewFileInput] = useState(false);
@@ -412,12 +411,6 @@ export default function FileListScreen() {
     }
   };
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadFiles();
-    setRefreshing(false);
-  };
-
   if (initializing) {
     return (
       <View style={[styles.centerContainer, { backgroundColor: colors.bg }]}>
@@ -477,8 +470,6 @@ export default function FileListScreen() {
           />
         )}
         ListEmptyComponent={<EmptyState />}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
         contentContainerStyle={sortedFiles.length === 0 ? { flex: 1 } : { paddingBottom: insets.bottom + 80 }}
       />
 
