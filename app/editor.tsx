@@ -98,6 +98,8 @@ export default function EditorScreen() {
   const pendingPageRestoreRef = useRef<number | null>(null);
   const isPreviewRef = useRef(isPreview);
   isPreviewRef.current = isPreview;
+  const pendingEditorScrollRef = useRef(0);
+  const pendingEditorProgressRef = useRef(0);
   const headingsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const statsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -137,6 +139,8 @@ export default function EditorScreen() {
 
   // Defer editor HTML build — unblocks initial render / preview WebView
   useEffect(() => {
+    pendingEditorScrollRef.current = 0;
+    pendingEditorProgressRef.current = 0;
     if (contentRef.current.length > 50000) {
       const timer = setTimeout(() => {
         setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
@@ -220,6 +224,8 @@ export default function EditorScreen() {
   // Mode switch
   useEffect(() => {
     if (isPreview) {
+      pendingEditorScrollRef.current = editorScrollYRef.current;
+      pendingEditorProgressRef.current = editorProgressRef.current;
       persist();
       const text = contentRef.current;
       updateStats(text);
@@ -308,12 +314,15 @@ export default function EditorScreen() {
 
   // Restore editor scroll + progress after WebView loads
   const handleEditorLoadEnd = useCallback(() => {
-    if (editorScrollYRef.current > 0) {
+    const y = pendingEditorScrollRef.current;
+    if (y > 0) {
       editorRef.current?.injectJavaScript(
-        `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${editorScrollYRef.current});});});true;`
+        `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${y});var el=document.getElementById('editor');if(el)el.scrollTop=${y};});});true;`
       );
+      pendingEditorScrollRef.current = 0;
     }
-    setReadProgress(editorProgressRef.current);
+    setReadProgress(pendingEditorProgressRef.current);
+    pendingEditorProgressRef.current = 0;
   }, []);
 
   // Scroll to heading — cross-page aware in preview mode
