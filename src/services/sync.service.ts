@@ -157,9 +157,10 @@ export async function pullFromRemote(cfg: WebDAVConfig, onProgress?: ProgressFn)
   for (const r of remoteFiles) {
     idx++;
     onProgress?.(idx, total, r.path);
-    if (localSet.has(r.path)) continue;
+    const existsLocally = localSet.has(r.path);
     const entry = index[r.path];
-    if (entry && r.lastModified <= entry.remoteMtime) continue;
+    // Download if: not local, OR remote is newer than last pull
+    if (existsLocally && entry && r.lastModified <= entry.remoteMtime) continue;
     const dir = r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : '';
     const localDir = dir ? root.replace(/\/$/, '') + '/' + dir : root.replace(/\/$/, '');
     try { await FileSystem.makeDirectoryAsync(localDir, { intermediates: true }); } catch {}
