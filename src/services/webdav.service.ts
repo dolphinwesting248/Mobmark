@@ -121,6 +121,26 @@ export async function deleteRemoteFile(cfg: WebDAVConfig, remotePath: string): P
   }
 }
 
+/** Create remote directories for a file path (e.g. "subdir/file.md" → creates "subdir") */
+export async function createRemoteDirs(cfg: WebDAVConfig, remotePath: string): Promise<boolean> {
+  const parts = remotePath.split('/');
+  if (parts.length <= 1) return true; // no parent dirs needed
+  parts.pop(); // remove filename
+  let current = '';
+  for (const part of parts) {
+    current += (current ? '/' : '') + encodeURIComponent(part);
+    try {
+      const resp = await fetch(baseUrl(cfg) + current, {
+        method: 'MKCOL',
+        headers: { Authorization: 'Basic ' + btoa(cfg.username + ':' + cfg.password) },
+      });
+      // 201 = created, 405 = already exists (OK)
+      if (resp.status !== 201 && resp.status !== 405) return false;
+    } catch { return false; }
+  }
+  return true;
+}
+
 /** Test connection */
 export async function testConnection(cfg: WebDAVConfig): Promise<boolean> {
   try {

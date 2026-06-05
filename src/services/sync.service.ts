@@ -1,7 +1,7 @@
 // src/services/sync.service.ts
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { listRemoteFiles, downloadFile, uploadFile, WebDAVConfig, RemoteFile } from './webdav.service';
+import { listRemoteFiles, downloadFile, uploadFile, createRemoteDirs, WebDAVConfig, RemoteFile } from './webdav.service';
 import { scanDirectory, readFile, writeFile, ensureMobmarkDir } from './file.service';
 import { FileInfo } from '../types';
 
@@ -91,6 +91,7 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
     const localMtime = f.lastModified;
 
     if (!remote) {
+      await createRemoteDirs(cfg, rp);
       const ok = await uploadFile(cfg, f.uri, rp);
       if (ok) {
         index[rp] = { path: rp, localMtime, remoteMtime: Date.now() };
@@ -107,6 +108,7 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
         index[rp] = { path: rp, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
       }
     } else if (!entry || localMtime > entry.localMtime) {
+      await createRemoteDirs(cfg, rp);
       const ok = await uploadFile(cfg, f.uri, rp);
       if (ok) {
         index[rp] = { path: rp, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
