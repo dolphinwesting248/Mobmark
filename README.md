@@ -13,7 +13,15 @@
 
 ### Markdown 语法支持
 
-标题、粗体、斜体、删除线、高亮（`==text==`）、上标（`x^2^`）、下标（`H~2~O`）、链接、图片、行内代码、代码块（语法高亮）、引用块、表格（GFM）、有序/无序列表、任务列表（`- [ ]` / `- [x]`）、分隔线、Emoji（`:smile:`）、脚注（`[^label]`）、KaTeX 行内公式（`$...$`）和块级公式（`$$...$$`）、笔记（`==text=={note}`）、分页标记（`<!-- page -->`）
+标题、粗体、斜体、删除线、高亮（`==text==`）、上标（`x^2^`）、下标（`H~2~O`）、链接、图片、行内代码、代码块（语法高亮、一键复制）、引用块、表格（GFM、横向滚动）、有序/无序列表、任务列表（`- [ ]` / `- [x]`）、分隔线、Emoji（`:smile:`）、脚注（`[^label]`）、KaTeX 行内公式（`$...$`）和块级公式（`$$...$$`）、笔记（`==text=={note}`）、分页标记（`<!-- page -->`）
+
+### 表格编辑器
+
+- 工具栏按钮打开，自动扫描文档中所有表格
+- 多表格时顶部 Tab 栏切换，独立解析，修改即时自动保存
+- 双击单元格原地编辑，失焦提交
+- 添加/删除行和列，行列归零时自动删除表格
+- 删除表格按钮（红色垃圾桶图标）
 
 ### 笔记系统
 
@@ -39,14 +47,24 @@
 
 ### 上下文菜单
 
-- 编辑模式：Cut / Copy / Delete / Select All / Toggle Check/ Add Note
+- 编辑模式：Cut / Copy / Delete / Select All / Toggle Check / Add Note
 - 预览模式：Copy / Select All / Translate
 - 点击已选区域触发
+
+### 撤销/重做
+
+- 编辑模式顶部 header 栏 ↶ ↷ 按钮，分列文件名两侧
+- 实心/空心图标实时反映可撤销/重做状态，基于 `document.queryCommandEnabled`
+
+### 图片查看
+
+- 预览模式点击图片进入全屏模态框
+- 双指缩放（最大 4 倍），点击背景或关闭按钮退出
 
 ### 主题系统
 
 - CSS 变量驱动，`:root` 变量自动映射到 React Native 样式
-- 预设 Light 和 Dark 两套主题
+- 预设 Light（暖纸色）和 Dark（暗色）两套主题
 - 支持导入自定义 CSS 文件，自动过滤 Typora/桌面专用选择器
 - 链式回退变量（`var(--accent-color, var(--link-color, fallback))`）
 - 移动端强制样式（代码块换行、表格滚动、图片自适应等）
@@ -124,6 +142,7 @@ src/
     PromptModal.tsx              # 通用提示弹窗
     SearchModal.tsx              # 文件搜索
     MoveFileModal.tsx            # 文件移动
+    TableEditorModal.tsx        # 表格编辑器
   themes/
     default.ts                   # Light 预设 CSS
     dark.ts                      # Dark 预设 CSS
