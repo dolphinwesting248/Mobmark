@@ -91,7 +91,6 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
   const enabledNorm = new Set([...enabledUris].map(normUri));
   const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && enabledNorm.has(normUri(f.uri)));
   const remoteFiles = await listRemoteFilesRecursive(cfg);
-  console.log('[sync] remote count:', remoteFiles.length, 'paths:', remoteFiles.map(f => f.path));
   const index = await loadIndex();
 
   const result = { uploaded: 0, downloaded: 0, conflicts: 0 };
@@ -149,7 +148,6 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
   }
 
   // Remote files not in local → download
-  console.log('[sync] local paths:', localFiles.map(f => relPath(f.uri, root)));
   for (const r of remoteFiles) {
     if (localFiles.some(f => relPath(f.uri, root) === r.path)) continue;
     const entry = index[r.path];
@@ -160,7 +158,6 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
       // Ensure local dir exists
       try { await FileSystem.makeDirectoryAsync(localDir, { intermediates: true }); } catch {}
       const ok = await downloadFile(cfg, r.path, localUri);
-      console.log('[sync] download', r.path, '→', localUri, ok ? 'OK' : 'FAIL');
       if (ok) {
         index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };
         result.downloaded++;

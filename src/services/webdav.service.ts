@@ -130,7 +130,6 @@ export async function listRemoteFilesRecursive(cfg: WebDAVConfig, dirPath: strin
       },
     });
     const body = await resp.text();
-    console.log('[webdav] recursive PROPFIND', url, 'status:', resp.status, 'bodyLen:', body.length, 'preview:', body.substring(0, 300));
     const files: RemoteFile[] = [];
     const respRegex = /<[dD]:response>([\s\S]*?)<\/[dD]:response>/g;
     let m: RegExpExecArray | null;
