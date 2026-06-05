@@ -69,7 +69,9 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
   const root = await ensureMobmarkDir();
   const localFiles = await scanDirectory(root);
   const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && isSyncEnabled(f.uri, f.uri.substring(0, f.uri.lastIndexOf('/')), enabledUris));
+  console.log('[sync] enabledUris:', [...enabledUris], 'total local:', localFiles.length, 'synced:', syncedFiles.length);
   const remoteFiles = await listRemoteFiles(cfg);
+  console.log('[sync] remote files:', remoteFiles.length);
   const index = await loadIndex();
 
   const result = { uploaded: 0, downloaded: 0, conflicts: 0 };
