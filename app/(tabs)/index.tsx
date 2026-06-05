@@ -90,13 +90,6 @@ export default function FileListScreen() {
   // Fade-in on focus
   const screenFade = useRef(new Animated.Value(0)).current;
   const touchStartRef = useRef({ x: 0, y: 0 });
-  const didFirstFocus = useRef(false);
-  useFocusEffect(useCallback(() => {
-    screenFade.setValue(0);
-    Animated.timing(screenFade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-    if (didFirstFocus.current) { loadFiles(); }
-    didFirstFocus.current = true;
-  }, [loadFiles]));
 
   // Breadcrumb path relative to mobmark root
   const breadcrumb = currentDir
@@ -130,6 +123,15 @@ export default function FileListScreen() {
       setPrompt({ title: 'Error', message: 'Cannot read directory.', level: 'error' });
     }
   }, [currentDir]);
+
+  // Auto-refresh file list when tab gains focus
+  const didFirstFocus = useRef(false);
+  useFocusEffect(useCallback(() => {
+    screenFade.setValue(0);
+    Animated.timing(screenFade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+    if (didFirstFocus.current) { loadFiles(); }
+    didFirstFocus.current = true;
+  }, [loadFiles]));
 
   const navigateToFolder = useCallback((dirUri: string) => {
     if (dirAnimLock.current) return;
