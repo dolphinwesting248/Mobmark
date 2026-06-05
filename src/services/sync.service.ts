@@ -54,10 +54,16 @@ async function popOfflineQueue(): Promise<OfflineAction[]> {
   return JSON.parse(raw) as OfflineAction[];
 }
 
+/** Check if a file should be synced based on enabled URIs (file itself or parent folder enabled) */
+function isSyncEnabled(fileUri: string, fileParentUri: string, enabledUris: Set<string>): boolean {
+  return enabledUris.has(fileUri) || enabledUris.has(fileParentUri);
+}
+
 /** Full sync: compare local vs remote, upload/download as needed */
-export async function syncNow(cfg: WebDAVConfig): Promise<{ uploaded: number; downloaded: number; conflicts: number }> {
+export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; downloaded: number; conflicts: number }> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanDirectory(root);
+  const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && isSyncEnabled(f.uri, f.uri.substring(0, f.uri.lastIndexOf('/')), enabledUris));
   const remoteFiles = await listRemoteFiles(cfg);
   const index = await loadIndex();
 
@@ -65,9 +71,7 @@ export async function syncNow(cfg: WebDAVConfig): Promise<{ uploaded: number; do
   const remoteMap = new Map(remoteFiles.map(f => [f.path, f]));
 
   // Check local files: upload new/changed, handle conflicts
-  for (const f of localFiles) {
-    if (f.isDirectory) continue;
-    if (!f.name.endsWith('.md')) continue;
+  for (const f of syncedFiles) {
     const entry = index[f.name];
     const remote = remoteMap.get(f.name);
     const localMtime = f.lastModified;

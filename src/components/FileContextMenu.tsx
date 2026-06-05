@@ -10,15 +10,17 @@ interface Props {
   fileName: string;
   isDirectory?: boolean;
   isPinned?: boolean;
+  syncEnabled?: boolean;
   onRename: () => void;
   onMove: () => void;
   onShare: () => void;
   onDelete: () => void;
   onTogglePin: () => void;
+  onToggleSync: () => void;
   onClose: () => void;
 }
 
-export function FileContextMenu({ visible, fileName, isDirectory, isPinned, onRename, onMove, onShare, onDelete, onTogglePin, onClose }: Props) {
+export function FileContextMenu({ visible, fileName, isDirectory, isPinned, syncEnabled, onRename, onMove, onShare, onDelete, onTogglePin, onToggleSync, onClose }: Props) {
   const { theme } = useTheme();
 
   return (
@@ -32,6 +34,11 @@ export function FileContextMenu({ visible, fileName, isDirectory, isPinned, onRe
           <TouchableOpacity style={styles.row} onPress={onTogglePin}>
             <Ionicons name={isPinned ? 'pin' : 'pin-outline'} size={20} color={isPinned ? theme.accentColor : theme.mutedColor} style={styles.icon} />
             <Text style={[styles.rowText, { color: isPinned ? theme.accentColor : theme.textColor }]}>{isPinned ? 'Unpin' : 'Pin to top'}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.row} onPress={onToggleSync}>
+            <Ionicons name={syncEnabled ? 'cloud-done' : 'cloud-outline'} size={20} color={syncEnabled ? theme.accentColor : theme.mutedColor} style={styles.icon} />
+            <Text style={[styles.rowText, { color: syncEnabled ? theme.accentColor : theme.textColor }]}>{syncEnabled ? 'Syncing' : 'Enable sync'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.row} onPress={onRename}>

@@ -32,6 +32,7 @@ import { MoveFileModal } from '../../src/components/MoveFileModal';
 import { FileInfo, CurrentFile } from '../../src/types';
 
 const PINNED_KEY = 'mobmark_pinned_files';
+const SYNC_ENABLED_KEY = 'mobmark_sync_enabled';
 
 export default function FileListScreen() {
   const { state, actions } = useApp();
@@ -77,6 +78,7 @@ export default function FileListScreen() {
   const [initializing, setInitializing] = useState(true);
   const [recentFiles, setRecentFiles] = useState<Array<{uri:string;name:string;time:number}>>([]);
   const [pinnedUris, setPinnedUris] = useState<Set<string>>(new Set());
+  const [syncEnabledUris, setSyncEnabledUris] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     Animated.parallel([
@@ -203,7 +205,21 @@ export default function FileListScreen() {
     } catch { setPinnedUris(new Set()); }
   }, []);
 
-  useEffect(() => { loadPinned(); }, []);
+  useEffect(() => { loadPinned(); loadSyncEnabled(); }, []);
+
+  const loadSyncEnabled = useCallback(async () => {
+    try {
+      const raw = await AsyncStorage.getItem(SYNC_ENABLED_KEY);
+      setSyncEnabledUris(raw ? new Set(JSON.parse(raw)) : new Set());
+    } catch { setSyncEnabledUris(new Set()); }
+  }, []);
+
+  const toggleSyncEnabled = useCallback(async (uri: string) => {
+    const next = new Set(syncEnabledUris);
+    if (next.has(uri)) next.delete(uri); else next.add(uri);
+    setSyncEnabledUris(next);
+    await AsyncStorage.setItem(SYNC_ENABLED_KEY, JSON.stringify([...next]));
+  }, [syncEnabledUris]);
 
   const togglePin = useCallback(async (uri: string) => {
     const next = new Set(pinnedUris);
@@ -265,6 +281,13 @@ export default function FileListScreen() {
     const file = contextMenuTarget;
     if (!file) return;
     togglePin(file.uri);
+    setContextMenuTarget(null);
+  };
+
+  const handleContextSyncToggle = () => {
+    const file = contextMenuTarget;
+    if (!file) return;
+    toggleSyncEnabled(file.uri);
     setContextMenuTarget(null);
   };
 
@@ -525,11 +548,13 @@ export default function FileListScreen() {
         fileName={contextMenuTarget?.name ?? ''}
         isDirectory={contextMenuTarget?.isDirectory}
         isPinned={contextMenuTarget ? pinnedUris.has(contextMenuTarget.uri) : false}
+        syncEnabled={contextMenuTarget ? syncEnabledUris.has(contextMenuTarget.uri) : false}
         onRename={handleContextRename}
         onMove={handleContextMove}
         onShare={handleContextShare}
         onDelete={handleContextDelete}
         onTogglePin={handleContextPin}
+        onToggleSync={handleContextSyncToggle}
         onClose={() => setContextMenuTarget(null)}
       />
 
