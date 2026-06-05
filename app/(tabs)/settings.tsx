@@ -37,6 +37,7 @@ const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
   hr: { label: 'Horizontal Rule' },
   pagebreak: { label: 'Page Break' },
   table: { label: 'Table' },
+  editTable: { label: 'Edit Table' },
 };
 
 const LANGUAGES: Array<{ code: string; name: string }> = [

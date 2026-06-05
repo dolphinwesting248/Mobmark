@@ -37,6 +37,7 @@ const ALL_TOOLS: ToolbarButton[] = [
   { key: 'hr', icon: 'remove-outline', prefix: '\n---\n', suffix: '' },
   { key: 'pagebreak', textOnly: '§', prefix: '\n<!-- page -->\n', suffix: '' },
   { key: 'table', icon: 'grid-outline', prefix: '', suffix: '' },
+  { key: 'editTable', icon: 'create-outline', prefix: '', suffix: '' },
 ];
 
 const TOOL_MAP = new Map<ToolbarKey, ToolbarButton>();
@@ -45,6 +46,7 @@ ALL_TOOLS.forEach(t => TOOL_MAP.set(t.key, t));
 interface Props {
   onInsert: (prefix: string, suffix: string) => void;
   onTableInsert: () => void;
+  onTableEdit: () => void;
   onImageInsert: () => void;
   hasSelection: boolean;
   textColor: string;
@@ -70,7 +72,7 @@ function lighten(hex: string, factor: number): string {
   return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
 }
 
-export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelection, textColor, mutedColor, accentColor, borderColor, bgColor, toolbarOrder, toolbarDisabled }: Props) {
+export function EditorToolbar({ onInsert, onTableInsert, onTableEdit, onImageInsert, hasSelection, textColor, mutedColor, accentColor, borderColor, bgColor, toolbarOrder, toolbarDisabled }: Props) {
   const buttonBg = lighten(bgColor, 0.96);
   const buttonBorder = lighten(borderColor, 0.5);
   const disabledSet = new Set(toolbarDisabled || []);
@@ -84,6 +86,7 @@ export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelec
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         {tools.map((tool, i) => {
             const isTable = tool.key === 'table';
+            const isEditTable = tool.key === 'editTable';
             const isImage = tool.key === 'image';
             const active = hasSelection && tool.selectionAware;
             return (
@@ -96,6 +99,7 @@ export function EditorToolbar({ onInsert, onTableInsert, onImageInsert, hasSelec
                 ]}
                 onPress={() => {
                   if (isTable) onTableInsert();
+                  else if (isEditTable) onTableEdit();
                   else if (isImage) onImageInsert();
                   else onInsert(tool.prefix, tool.suffix);
                 }}

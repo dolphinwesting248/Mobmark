@@ -377,7 +377,6 @@ export default function EditorScreen() {
   }, [persist, isPreview, css, theme, state.preferences.fontSize, actions]);
 
   const hasTaskItems = ctxMenuStateRef.current.selectedText && /\[[ x]\]/i.test(ctxMenuStateRef.current.selectedText);
-  const hasTable = ctxMenuStateRef.current.selectedText && /\|.+\|/.test(ctxMenuStateRef.current.selectedText);
 
   const ctxActions: ContextMenuAction[] = !isPreview
     ? [
@@ -393,9 +392,6 @@ export default function EditorScreen() {
                 icon: "checkmark-done-outline" as const,
               },
             ]
-          : []),
-        ...(hasTable
-          ? [{ key: "editTable", label: "Edit Table", icon: "grid-outline" as const }]
           : []),
         { key: "addNote", label: "Add Note", icon: "pencil-outline" },
       ]
@@ -447,41 +443,6 @@ export default function EditorScreen() {
           `(function(){var s=window.getSelection();if(!s.rangeCount)return;var r=s.getRangeAt(0);var t=r.toString();if(!t)return;var u=t.replace(/\\[x\\]/gi,'\\uE000').replace(/\\[ \\]/g,'[x]').replace(/\\uE000/g,'[ ]');if(u===t)return;r.deleteContents();var n=document.createTextNode(u);r.insertNode(n);r.setStartAfter(n);r.collapse(true);s.removeAllRanges();s.addRange(r);document.getElementById('editor').dispatchEvent(new Event('input',{bubbles:true}));})();true;`
         );
         break;
-      case 'editTable': {
-        const src = contentRef.current;
-        const sel = ctxMenuStateRef.current.selectedText || '';
-        const lines = src.split(/\r?\n/);
-        // Find line nearest to selection
-        let selLine = 0;
-        let pos = 0;
-        const selIdx = src.indexOf(sel);
-        for (let i = 0; i < lines.length; i++) {
-          if (selIdx >= pos && selIdx <= pos + lines[i].length) { selLine = i; break; }
-          pos += lines[i].length + 1;
-        }
-        // Find all table blocks with their line ranges
-        const blocks: { start: number; end: number; lines: string[] }[] = [];
-        for (let i = 0; i < lines.length; i++) {
-          if (lines[i].includes('|')) {
-            const start = i;
-            while (i < lines.length && lines[i].includes('|')) i++;
-            blocks.push({ start, end: i - 1, lines: lines.slice(start, i) });
-          }
-        }
-        // Find the block containing or nearest to selLine
-        let best: typeof blocks[0] | null = null;
-        let bestDist = Infinity;
-        for (const b of blocks) {
-          if (selLine >= b.start && selLine <= b.end) { best = b; break; }
-          const dist = Math.min(Math.abs(selLine - b.start), Math.abs(selLine - b.end));
-          if (dist < bestDist) { bestDist = dist; best = b; }
-        }
-        if (best) {
-          setTableEditTables(blocks.map(b => b.lines.join('\n')));
-          setTableEditVisible(true);
-        }
-        break;
-      }
       case 'addNote': {
         const text = ctxMenuStateRef.current.selectedText;
         if (text) { setNoteText(text); setNoteInput(''); setNoteInputVisible(true); }
@@ -758,6 +719,22 @@ export default function EditorScreen() {
         <EditorToolbar
           onInsert={handleInsert}
           onTableInsert={() => setTableDimsVisible(true)}
+          onTableEdit={() => {
+            const src = contentRef.current;
+            const lines = src.split(/\r?\n/);
+            const blocks: string[][] = [];
+            for (let i = 0; i < lines.length; i++) {
+              if (lines[i].includes('|')) {
+                const start = i;
+                while (i < lines.length && lines[i].includes('|')) i++;
+                blocks.push(lines.slice(start, i));
+              }
+            }
+            if (blocks.length > 0) {
+              setTableEditTables(blocks.map(b => b.join('\n')));
+              setTableEditVisible(true);
+            }
+          }}
           onImageInsert={handleImageInsert}
           hasSelection={hasSelection}
           textColor={theme.textColor}
