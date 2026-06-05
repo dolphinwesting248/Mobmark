@@ -47,16 +47,16 @@ export async function listRemoteFiles(cfg: WebDAVConfig): Promise<RemoteFile[]> 
     const body = await resp.text();
 
     const files: RemoteFile[] = [];
-    const respRegex = /<[dD]:response>([\s\S]*?)<\/[dD]:response>/g;
+    const respRegex = /<D:response>([\s\S]*?)<\/D:response>/g;
     let m: RegExpExecArray | null;
     while ((m = respRegex.exec(body)) !== null) {
       const entry = m[1];
-      const href = /<[dD]:href>([^<]+)<\/[dD]:href>/.exec(entry)?.[1] || '';
+      const href = /<D:href>([^<]+)<\/D:href>/.exec(entry)?.[1] || '';
       const name = decodeURIComponent(href.replace(/.*\/([^/]+)$/, '$1'));
       if (!name || name === decodeURIComponent((baseUrl(cfg)).replace(/.*\/([^/]+)\/$/, '$1'))) continue;
-      const modStr = /<[dD]:getlastmodified>([^<]+)<\/[dD]:getlastmodified>/.exec(entry)?.[1];
-      const sizeStr = /<[dD]:getcontentlength>(\d+)<\/[dD]:getcontentlength>/.exec(entry)?.[1];
-      const etag = /<[dD]:getetag>([^<]+)<\/[dD]:getetag>/.exec(entry)?.[1];
+      const modStr = /<D:getlastmodified>([^<]+)<\/D:getlastmodified>/.exec(entry)?.[1];
+      const sizeStr = /<D:getcontentlength>(\d+)<\/D:getcontentlength>/.exec(entry)?.[1];
+      const etag = /<D:getetag>([^<]+)<\/D:getetag>/.exec(entry)?.[1];
       files.push({
         path: name,
         lastModified: modStr ? new Date(modStr).getTime() : 0,
@@ -129,15 +129,17 @@ export async function listRemoteFilesRecursive(cfg: WebDAVConfig, dirPath: strin
         Depth: '1',
       },
     });
+    if (!resp.ok) { console.log('[webdav] PROPFIND failed:', resp.status, url); return []; }
     const body = await resp.text();
+    console.log('[webdav] PROPFIND url:', url, 'body length:', body.length, 'body:', body.substring(0, 500));
     const files: RemoteFile[] = [];
-    const respRegex = /<[dD]:response>([\s\S]*?)<\/[dD]:response>/g;
+    const respRegex = /<D:response>([\s\S]*?)<\/D:response>/g;
     let m: RegExpExecArray | null;
     while ((m = respRegex.exec(body)) !== null) {
       const entry = m[1];
-      const href = /<[dD]:href>([^<]+)<\/[dD]:href>/.exec(entry)?.[1] || '';
+      const href = /<D:href>([^<]+)<\/D:href>/.exec(entry)?.[1] || '';
       const name = decodeURIComponent(href.replace(/.*\/([^/]+)$/, '$1'));
-      const isDir = /<[dD]:resourcetype>[\s\S]*<[dD]:collection\s*\/>/.test(entry);
+      const isDir = /<D:resourcetype>[\s\S]*<D:collection\/>/.test(entry);
       // Skip the directory itself
       const baseName = decodeURIComponent((baseUrl(cfg)).replace(/.*\/([^/]+)\/$/, '$1'));
       if (!name || name === baseName) continue;
@@ -146,9 +148,9 @@ export async function listRemoteFilesRecursive(cfg: WebDAVConfig, dirPath: strin
         const sub = await listRemoteFilesRecursive(cfg, subDir);
         files.push(...sub);
       } else if (name.endsWith('.md')) {
-        const modStr = /<[dD]:getlastmodified>([^<]+)<\/[dD]:getlastmodified>/.exec(entry)?.[1];
-        const sizeStr = /<[dD]:getcontentlength>(\d+)<\/[dD]:getcontentlength>/.exec(entry)?.[1];
-        const etag = /<[dD]:getetag>([^<]+)<\/[dD]:getetag>/.exec(entry)?.[1];
+        const modStr = /<D:getlastmodified>([^<]+)<\/D:getlastmodified>/.exec(entry)?.[1];
+        const sizeStr = /<D:getcontentlength>(\d+)<\/D:getcontentlength>/.exec(entry)?.[1];
+        const etag = /<D:getetag>([^<]+)<\/D:getetag>/.exec(entry)?.[1];
         const relPath = dirPath ? dirPath + '/' + name : name;
         files.push({
           path: relPath,

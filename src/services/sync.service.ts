@@ -144,7 +144,6 @@ export async function pullFromRemote(cfg: WebDAVConfig): Promise<number> {
 
   let downloaded = 0;
   for (const r of remoteFiles) {
-    console.log('[pull] checking', r.path, 'inLocal:', localSet.has(r.path));
     const entry = index[r.path];
     if (entry && r.lastModified <= entry.remoteMtime) continue;
     const dir = r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : '';
