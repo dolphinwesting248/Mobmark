@@ -55,7 +55,11 @@ export function TableEditorModal({ visible, tables, onSave, onDelete, onClose }:
 
   useEffect(() => {
     if (!visible) { initRef.current = false; setActiveIdx(0); return; }
-    const table = tables[activeIdx] || '';
+    // Clamp activeIdx when tables array shrinks (e.g. after delete)
+    let idx = activeIdx;
+    if (idx >= tables.length) idx = Math.max(0, tables.length - 1);
+    if (idx !== activeIdx) setActiveIdx(idx);
+    const table = tables[idx] || '';
     const parsed = parseTable(table);
     setHeaders(parsed.headers);
     setRows(parsed.rows);
@@ -121,7 +125,7 @@ export function TableEditorModal({ visible, tables, onSave, onDelete, onClose }:
               {tables.map((_, i) => (
                 <TouchableOpacity
                   key={i}
-                  style={[styles.tab, i === activeIdx && { borderBottomColor: theme.accentColor, borderBottomWidth: 2 }]}
+                  style={[styles.tab, i === 0 && styles.tabFirst, i === tables.length - 1 && styles.tabLast, i === activeIdx && { borderBottomColor: theme.accentColor, borderBottomWidth: 2 }]}
                   onPress={() => setActiveIdx(i)}
                 >
                   <Text style={[styles.tabText, { color: i === activeIdx ? theme.accentColor : theme.mutedColor }]}>
@@ -199,8 +203,11 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   title: { fontSize: 17, fontWeight: '600' },
   close: { fontSize: 20, padding: 4 },
-  tabBar: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(0,0,0,0.1)' },
-  tab: { paddingVertical: 8, paddingHorizontal: 16, marginRight: 4 },
+  tabBar: { flexDirection: 'row', paddingTop: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(0,0,0,0.1)' },
+  tab: { paddingVertical: 8, paddingHorizontal: 14, marginRight: 2 },
+  tabFirst: { marginLeft: 16 },
+  tabLast: { marginRight: 16 },
+
   tabText: { fontSize: 13, fontWeight: '600' },
   colControls: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 10, alignItems: 'flex-end' },
   row: { flexDirection: 'row', paddingHorizontal: 12 },
