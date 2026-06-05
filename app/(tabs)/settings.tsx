@@ -11,6 +11,7 @@ import {
   TextInput,
   Animated,
   LayoutAnimation,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
@@ -30,7 +31,7 @@ import {
   saveTranslateConfig,
 } from "../../src/services/translate.service";
 import { testConnection } from "../../src/services/webdav.service";
-import { pushToRemote, pullFromRemote } from "../../src/services/sync.service";
+import { pushToRemote, pullFromRemote, SyncResult } from "../../src/services/sync.service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
@@ -121,6 +122,8 @@ export default function SettingsScreen() {
     state.preferences.webdavEnabled,
   );
   const [webdavTesting, setWebdavTesting] = useState(false);
+  const [syncLoading, setSyncLoading] = useState(false);
+  const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
 
   // Sync local state when preferences change externally
   useEffect(() => {
@@ -1007,48 +1010,81 @@ export default function SettingsScreen() {
                   { backgroundColor: theme.accentColor + "cc", marginTop: 8 },
                 ]}
                 onPress={async () => {
-                  setWebdavTesting(true);
-                  const raw = await AsyncStorage.getItem(
-                    "mobmark_sync_enabled",
-                  );
-                  const enabledUris = new Set<string>(
-                    raw ? JSON.parse(raw) : [],
-                  );
-                  const r = await pushToRemote(
-                    {
-                      url: webdavUrl,
-                      username: webdavUser,
-                      password: webdavPass,
-                    },
-                    enabledUris,
-                  );
-                  setWebdavTesting(false);
-                  const pushMsg = [r.uploaded.length > 0 ? 'Uploaded:\n' + r.uploaded.map((p: string) => '  + ' + p).join('\n') : '', r.conflicts.length > 0 ? 'Conflicts:\n' + r.conflicts.map((p: string) => '  ⚠ ' + p).join('\n') : ''].filter(Boolean).join('\n\n');
-                  setPrompt({
-                    title: "Push complete",
-                    message: pushMsg || "No changes to push.",
-                    level: "info",
-                  });
+                  setSyncLoading(true);
+                  const raw = await AsyncStorage.getItem("mobmark_sync_enabled");
+                  const enabledUris = new Set<string>(raw ? JSON.parse(raw) : []);
+                  const r = await pushToRemote({ url: webdavUrl, username: webdavUser, password: webdavPass }, enabledUris);
+                  setSyncLoading(false);
+                  setSyncResult(r);
                 }}
               >
-                <Text style={styles.saveBtnText}>
-                  {webdavTesting ? "Pushing..." : "Push to Cloud"}
-                </Text>
+                <Text style={styles.saveBtnText}>Push to Cloud</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.syncBtn, { backgroundColor: theme.accentColor + '99', marginTop: 8 }]}
                 onPress={async () => {
-                  setWebdavTesting(true);
-                  const n = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass });
-                  setWebdavTesting(false);
-                  setPrompt({ title: "Download complete", message: n.length > 0 ? "Downloaded:\n" + n.map((p: string) => "  ↓ " + p).join("\n") : "No new files to download.", level: "info" });
+                  setSyncLoading(true);
+                  const r = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass });
+                  setSyncLoading(false);
+                  setSyncResult(r);
                 }}
               >
-                <Text style={styles.saveBtnText}>
-                  {webdavTesting ? "Pulling..." : "Pull from Cloud"}
-                </Text>
+                <Text style={styles.saveBtnText}>Pull from Cloud</Text>
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Sync loading overlay */}
+      <Modal visible={syncLoading} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.resultCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+            <ActivityIndicator size="large" color={theme.accentColor} style={{ marginBottom: 12 }} />
+            <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Syncing...</Text>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Sync result modal */}
+      <Modal visible={!!syncResult} transparent animationType="fade" onRequestClose={() => setSyncResult(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.resultCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor, maxHeight: '60%' }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Sync Results</Text>
+              <TouchableOpacity onPress={() => setSyncResult(null)}>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+              {syncResult && syncResult.uploaded.length > 0 && (
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={[styles.resultLabel, { color: theme.accentColor }]}>↑ Uploaded ({syncResult.uploaded.length})</Text>
+                  {syncResult.uploaded.map((f, i) => (
+                    <Text key={i} style={[styles.resultItem, { color: theme.textColor }]}>{f}</Text>
+                  ))}
+                </View>
+              )}
+              {syncResult && syncResult.downloaded.length > 0 && (
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={[styles.resultLabel, { color: theme.accentColor }]}>↓ Downloaded ({syncResult.downloaded.length})</Text>
+                  {syncResult.downloaded.map((f, i) => (
+                    <Text key={i} style={[styles.resultItem, { color: theme.textColor }]}>{f}</Text>
+                  ))}
+                </View>
+              )}
+              {syncResult && syncResult.conflicts.length > 0 && (
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={[styles.resultLabel, { color: '#c0392b' }]}>⚠ Conflicts ({syncResult.conflicts.length})</Text>
+                  {syncResult.conflicts.map((f, i) => (
+                    <Text key={i} style={[styles.resultItem, { color: '#c0392b' }]}>{f}</Text>
+                  ))}
+                </View>
+              )}
+              {syncResult && syncResult.uploaded.length === 0 && syncResult.downloaded.length === 0 && syncResult.conflicts.length === 0 && (
+                <Text style={{ color: theme.mutedColor, textAlign: 'center', paddingVertical: 20 }}>No changes detected.</Text>
+              )}
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1207,4 +1243,7 @@ const styles = StyleSheet.create({
   },
   langName: { flex: 1, fontSize: 16 },
   langCode: { fontSize: 13, marginRight: 12 },
+  resultCard: { width: 300, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
+  resultLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4, marginTop: 4 },
+  resultItem: { fontSize: 13, paddingVertical: 3, paddingLeft: 8 },
 });
