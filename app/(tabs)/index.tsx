@@ -73,8 +73,6 @@ export default function FileListScreen() {
   const [fabOpen, setFabOpen] = useState(false);
   const fabAnimY = useRef(new Animated.Value(40)).current;
   const fabAnimOpacity = useRef(new Animated.Value(0)).current;
-  const dirSlideOpacity = useRef(new Animated.Value(1)).current;
-  const dirAnimLock = useRef(false);
   const [loadingFile, setLoadingFile] = useState(false);
   const [initializing, setInitializing] = useState(true);
   const [recentFiles, setRecentFiles] = useState<Array<{uri:string;name:string;time:number}>>([]);
@@ -135,35 +133,19 @@ export default function FileListScreen() {
   }, [currentDir]);
 
   const navigateToFolder = useCallback((dirUri: string) => {
-    if (dirAnimLock.current) return;
     const dir = dirUri.endsWith('/') ? dirUri : dirUri + '/';
-    dirAnimLock.current = true;
-    Animated.timing(dirSlideOpacity, { toValue: 0, duration: 100, useNativeDriver: true }).start(() => {
-      scanDirectory(dir).then(entries => {
-        setCurrentDir(dir);
-        setFiles(entries);
-        Animated.timing(dirSlideOpacity, { toValue: 1, duration: 150, useNativeDriver: true })
-          .start(() => { dirAnimLock.current = false; });
-      }).catch(() => {
-        dirAnimLock.current = false;
-      });
+    scanDirectory(dir).then(entries => {
+      setCurrentDir(dir);
+      setFiles(entries);
     });
   }, []);
 
   const goToParent = useCallback(() => {
-    if (dirAnimLock.current) return;
     const parent = currentDir.replace(/\/$/, '').replace(/\/[^/]+$/, '') + '/';
     if (parent.length < mobmarkRootRef.current.length) return;
-    dirAnimLock.current = true;
-    Animated.timing(dirSlideOpacity, { toValue: 0, duration: 100, useNativeDriver: true }).start(() => {
-      scanDirectory(parent).then(entries => {
-        setCurrentDir(parent);
-        setFiles(entries);
-        Animated.timing(dirSlideOpacity, { toValue: 1, duration: 150, useNativeDriver: true })
-          .start(() => { dirAnimLock.current = false; });
-      }).catch(() => {
-        dirAnimLock.current = false;
-      });
+    scanDirectory(parent).then(entries => {
+      setCurrentDir(parent);
+      setFiles(entries);
     });
   }, [currentDir]);
 
@@ -343,6 +325,8 @@ export default function FileListScreen() {
     if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
     return a.name.localeCompare(b.name);
   });
+  const pinnedItems = sortedFiles.filter(f => pinnedUris.has(f.uri));
+  const unpinnedItems = sortedFiles.filter(f => !pinnedUris.has(f.uri));
 
   const handleImport = async () => {
     setFabOpen(false);
@@ -425,8 +409,8 @@ export default function FileListScreen() {
 
   return (
     <Animated.View style={{ flex: 1, opacity: screenFade }}>
-    <Animated.View
-      style={{ flex: 1, opacity: dirSlideOpacity }}
+    <View
+      style={{ flex: 1 }}
       onTouchStart={e => {
         if (e.nativeEvent.touches.length === 1) {
           touchStartRef.current = { x: e.nativeEvent.touches[0].pageX, y: e.nativeEvent.touches[0].pageY };
@@ -461,21 +445,50 @@ export default function FileListScreen() {
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={sortedFiles}
-        keyExtractor={(item) => item.uri}
-        renderItem={({ item }) => (
-          <FileListItem
-            file={item}
-            isPinned={pinnedUris.has(item.uri)}
-            syncEnabled={syncEnabledUris.has(item.uri)}
-            onPress={() => handleOpenFile(item)}
-            onLongPress={() => handleLongPress(item)}
-          />
+      <ScrollView
+        contentContainerStyle={sortedFiles.length === 0 ? { flexGrow: 1 } : { paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}
+      >
+        {sortedFiles.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <>
+            {pinnedItems.length > 0 && (
+              <>
+                <Text style={[styles.sectionHeader, { color: colors.muted }]}>PINNED</Text>
+                <View style={[styles.sectionCard, { borderColor: colors.border }]}>
+                  {pinnedItems.map((item) => (
+                    <FileListItem
+                      key={item.uri}
+                      file={item}
+                      isPinned={true}
+                      syncEnabled={syncEnabledUris.has(item.uri)}
+                      onPress={() => handleOpenFile(item)}
+                      onLongPress={() => handleLongPress(item)}
+                    />
+                  ))}
+                </View>
+              </>
+            )}
+            {unpinnedItems.length > 0 && (
+              <>
+                <Text style={[styles.sectionHeader, { color: colors.muted, marginTop: pinnedItems.length > 0 ? 22 : 0 }]}>FILES</Text>
+                <View style={[styles.sectionCard, { borderColor: colors.border }]}>
+                  {unpinnedItems.map((item) => (
+                    <FileListItem
+                      key={item.uri}
+                      file={item}
+                      isPinned={false}
+                      syncEnabled={syncEnabledUris.has(item.uri)}
+                      onPress={() => handleOpenFile(item)}
+                      onLongPress={() => handleLongPress(item)}
+                    />
+                  ))}
+                </View>
+              </>
+            )}
+          </>
         )}
-        ListEmptyComponent={<EmptyState />}
-        contentContainerStyle={sortedFiles.length === 0 ? { flex: 1 } : { paddingBottom: insets.bottom + 80 }}
-      />
+      </ScrollView>
 
       {/* Speed Dial FAB */}
       <Animated.View pointerEvents={fabOpen ? 'auto' : 'none'} style={[styles.fabOverlay, { opacity: fabAnimOpacity }]}>
@@ -648,7 +661,7 @@ export default function FileListScreen() {
         </View>
       </Modal>
     </View>
-    </Animated.View>
+    </View>
     </Animated.View>
   );
 }
@@ -676,7 +689,8 @@ const styles = StyleSheet.create({
   modalOk: { fontSize: 16, color: '#bc6a3a', fontWeight: '600' },
   deleteConfirmText: { fontSize: 15, color: '#6b625a', marginBottom: 20, lineHeight: 22 },
   modalDelete: { fontSize: 16, color: '#c0392b', fontWeight: '600' },
-  sectionHeader: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, paddingHorizontal: 20, paddingVertical: 8 },
+  sectionHeader: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 6, paddingHorizontal: 4 },
+  sectionCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, overflow: 'hidden' },
   recentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
   recentName: { fontSize: 15 },
   modalCard: { width: 320, maxHeight: '65%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },

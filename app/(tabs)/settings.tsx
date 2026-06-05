@@ -274,218 +274,87 @@ export default function SettingsScreen() {
           paddingBottom: insets.bottom + 24,
         }}
       >
-        {/* THEME section */}
-        <Text style={[styles.sectionTitle, { color: theme.mutedColor }]}>
-          Theme
+        {/* APPEARANCE section */}
+        <Text style={[styles.listSectionHeader, { color: theme.mutedColor }]}>
+          APPEARANCE
         </Text>
-        <TouchableOpacity
-          style={[
-            styles.sectionCard,
-            {
-              borderColor: theme.borderColor,
-              flexDirection: "row",
-              alignItems: "center",
-            },
-          ]}
-          onPress={() => setThemePickerVisible(true)}
-        >
-          <View
-            style={[
-              styles.themeDot,
-              {
-                backgroundColor: getThemeBg(activeTheme?.cssContent ?? ""),
-                borderColor: theme.borderColor,
-              },
-            ]}
-          />
-          <Text
-            style={[styles.themeName, { color: theme.headingColor, flex: 1 }]}
+        <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
+          <TouchableOpacity
+            style={[styles.listRow, { borderBottomColor: theme.borderColor }]}
+            onPress={() => setThemePickerVisible(true)}
           >
-            {themeName}
-          </Text>
-          <Ionicons name="chevron-forward" size={20} color={theme.mutedColor} />
-        </TouchableOpacity>
+            <View style={[styles.themeDotSmall, { backgroundColor: getThemeBg(activeTheme?.cssContent ?? ""), borderColor: theme.borderColor }]} />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Theme</Text>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>{themeName}</Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+          </TouchableOpacity>
 
-        {/* TRANSLATION section */}
-        <Text
-          style={[
-            styles.sectionTitle,
-            { color: theme.mutedColor, marginTop: 20 },
-          ]}
-        >
-          Translation
-        </Text>
-        <TouchableOpacity
-          style={[
-            styles.sectionCard,
-            {
-              borderColor: theme.borderColor,
-              flexDirection: "row",
-              alignItems: "center",
-            },
-          ]}
-          onPress={() => setTranslateModalVisible(true)}
-        >
-          <Ionicons
-            name="language-outline"
-            size={20}
-            color={theme.accentColor}
-            style={{ marginRight: 12 }}
-          />
-          <View style={{ flex: 1 }}>
-            <Text
-              style={{
-                color: theme.textColor,
-                fontSize: 15,
-                fontWeight: "600",
-              }}
-            >
-              {translateModel || "Not configured"}
-            </Text>
-            <Text
-              style={{ color: theme.mutedColor, fontSize: 12, marginTop: 2 }}
-              numberOfLines={1}
-            >
-              {translateEndpoint
-                ? `${translateEndpoint.split("/").pop()}`
-                : "Tap to configure"}{" "}
-              → {langName}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={theme.mutedColor} />
-        </TouchableOpacity>
-
-        {/* EDITOR section */}
-        <Text
-          style={[
-            styles.sectionTitle,
-            { color: theme.mutedColor, marginTop: 20 },
-          ]}
-        >
-          Editor
-        </Text>
-        <View style={[styles.sectionCard, { borderColor: theme.borderColor }]}>
-          <View style={styles.fieldRow}>
-            <View style={styles.fieldRowHorizontal}>
-              <Text
-                style={[
-                  styles.fieldLabel,
-                  { color: theme.mutedColor, marginBottom: 0 },
-                ]}
-              >
-                Font Size
-              </Text>
-              <View style={styles.fontSizeRow}>
-                <TouchableOpacity
-                  style={[styles.fontBtn, { borderColor: theme.borderColor }]}
-                  onPress={() => adjustFontSize(-1)}
-                >
-                  <Ionicons name="remove" size={18} color={theme.textColor} />
-                </TouchableOpacity>
-                <TextInput
-                  style={[
-                    styles.fontInput,
-                    { color: theme.textColor, borderColor: theme.borderColor },
-                  ]}
-                  value={localFontSize}
-                  onChangeText={setLocalFontSize}
-                  onEndEditing={() => {
-                    const n = parseInt(localFontSize, 10) || 15;
-                    setLocalFontSize(String(Math.min(30, Math.max(10, n))));
-                  }}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                />
-                <TouchableOpacity
-                  style={[styles.fontBtn, { borderColor: theme.borderColor }]}
-                  onPress={() => adjustFontSize(1)}
-                >
-                  <Ionicons name="add" size={18} color={theme.textColor} />
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.fieldRowHorizontal}>
-            <Text
-              style={[
-                styles.fieldLabel,
-                { color: theme.mutedColor, marginBottom: 0 },
-              ]}
-            >
-              Shortcuts
-            </Text>
-            <TouchableOpacity
-              style={[styles.toolbarBtn, { borderColor: theme.borderColor }]}
-              onPress={() => setToolbarModalVisible(true)}
-            >
-              <Text
-                style={{
-                  color: theme.accentColor,
-                  fontSize: 14,
-                  fontWeight: "600",
-                }}
-              >
-                {localToolbarOrder.length - localToolbarDisabled.length}/
-                {localToolbarOrder.length} enabled
-              </Text>
-              <Ionicons
-                name="chevron-forward"
-                size={16}
-                color={theme.accentColor}
-                style={{ marginLeft: 4 }}
+          <View style={styles.listRow}>
+            <Ionicons name="text-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Font Size</Text>
+            <View style={{ flex: 1 }} />
+            <View style={styles.fontSizeRow}>
+              <TouchableOpacity style={[styles.fontBtn, { borderColor: theme.borderColor }]} onPress={() => adjustFontSize(-1)}>
+                <Ionicons name="remove" size={16} color={theme.textColor} />
+              </TouchableOpacity>
+              <TextInput
+                style={[styles.fontInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                value={localFontSize}
+                onChangeText={setLocalFontSize}
+                onEndEditing={() => { const n = parseInt(localFontSize, 10) || 15; setLocalFontSize(String(Math.min(30, Math.max(10, n)))); }}
+                keyboardType="number-pad"
+                maxLength={2}
               />
-            </TouchableOpacity>
+              <TouchableOpacity style={[styles.fontBtn, { borderColor: theme.borderColor }]} onPress={() => adjustFontSize(1)}>
+                <Ionicons name="add" size={16} color={theme.textColor} />
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
-        {/* SYNC section */}
-        <Text
-          style={[
-            styles.sectionTitle,
-            { color: theme.mutedColor, marginTop: 20 },
-          ]}
-        >
-          Sync
+        {/* EDITING section */}
+        <Text style={[styles.listSectionHeader, { color: theme.mutedColor, marginTop: 22 }]}>
+          EDITING
         </Text>
-        <TouchableOpacity
-          style={[
-            styles.sectionCard,
-            {
-              borderColor: theme.borderColor,
-              flexDirection: "row",
-              alignItems: "center",
-            },
-          ]}
-          onPress={() => setSyncModalVisible(true)}
-        >
-          <Ionicons
-            name="cloud-outline"
-            size={20}
-            color={theme.accentColor}
-            style={{ marginRight: 12 }}
-          />
-          <View style={{ flex: 1 }}>
-            <Text
-              style={{
-                color: theme.textColor,
-                fontSize: 15,
-                fontWeight: "600",
-              }}
-            >
-              {webdavUrl ? "WebDAV" : "Not configured"}
+        <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
+          <TouchableOpacity
+            style={[styles.listRow, { borderBottomColor: theme.borderColor }]}
+            onPress={() => setToolbarModalVisible(true)}
+          >
+            <Ionicons name="apps-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Toolbar Shortcuts</Text>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.listRowValue, { color: theme.accentColor }]}>{localToolbarOrder.length - localToolbarDisabled.length}/{localToolbarOrder.length} enabled</Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.listRow} onPress={() => setTranslateModalVisible(true)}>
+            <Ionicons name="language-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Translation</Text>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
+              {translateModel ? `${translateModel} → ${translateTargetLang}` : "Not configured"}
             </Text>
-            <Text
-              style={{ color: theme.mutedColor, fontSize: 12, marginTop: 2 }}
-              numberOfLines={1}
-            >
-              {webdavUrl
-                ? webdavUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")
-                : "Tap to configure cloud sync"}
+            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+          </TouchableOpacity>
+        </View>
+
+        {/* CLOUD section */}
+        <Text style={[styles.listSectionHeader, { color: theme.mutedColor, marginTop: 22 }]}>
+          CLOUD
+        </Text>
+        <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
+          <TouchableOpacity style={styles.listRow} onPress={() => setSyncModalVisible(true)}>
+            <Ionicons name="cloud-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>WebDAV Sync</Text>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
+              {webdavUrl ? webdavUrl.replace(/^https?:\/\//, "").replace(/\/$/, "") : "Not configured"}
             </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={theme.mutedColor} />
-        </TouchableOpacity>
+            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+          </TouchableOpacity>
+        </View>
       </ScrollView>
 
       {/* Theme picker modal */}
@@ -1123,22 +992,35 @@ function getThemeBg(css: string): string {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 20, paddingTop: 12 },
-  sectionTitle: {
-    fontSize: 11,
+  container: { flex: 1, paddingHorizontal: 16, paddingTop: 12 },
+  listSectionHeader: {
+    fontSize: 12,
     fontWeight: "700",
     textTransform: "uppercase",
-    marginBottom: 8,
+    marginBottom: 6,
+    paddingHorizontal: 4,
   },
-  sectionCard: { borderWidth: 1, borderRadius: 10, padding: 14 },
-  themeDot: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  listGroup: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+  listRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  listRowLabel: { fontSize: 15, fontWeight: "500" },
+  listRowValue: { fontSize: 14, maxWidth: 140 },
+  themeDotSmall: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 1,
-    marginRight: 14,
+    marginRight: 12,
   },
-  themeName: { fontSize: 16, fontWeight: "600" },
   importButton: {
     margin: 12,
     marginTop: 8,
@@ -1172,11 +1054,6 @@ const styles = StyleSheet.create({
   modalTitle: { fontSize: 17, fontWeight: "600" },
   modalClose: { fontSize: 20, padding: 4 },
   fieldRow: { marginBottom: 12 },
-  fieldRowHorizontal: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
   fieldLabel: { fontSize: 12, fontWeight: "600", marginBottom: 4 },
   fieldInput: {
     borderWidth: 1,
@@ -1213,14 +1090,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: "center",
     fontWeight: "600",
-  },
-  toolbarBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
   },
   syncBtn: { paddingVertical: 10, borderRadius: 8, alignItems: "center" },
   saveBtnText: { color: "#fff", fontSize: 15, fontWeight: "600" },

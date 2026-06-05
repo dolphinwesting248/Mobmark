@@ -9,7 +9,7 @@
 - **双 WebView 架构** — 预览（HTML 渲染）和编辑（contentEditable）独立 WebView，状态同步
 - **编辑模式** — 源码编辑，工具栏快捷插入格式化语法，选中文字自动包裹，支持撤销/重做
 - **预览模式** — marked.js 渲染，highlight.js 语法高亮，KaTeX 数学公式，自定义 CSS 主题
-- **模式切换** — 编辑→预览自动同步内容（防 debounce 丢数据），预览→编辑直接切换
+- **模式切换** — 编辑→预览自动同步内容（防 debounce 丢数据），预览→编辑直接切换，翻页位置记忆
 
 ### Markdown 语法支持
 
@@ -21,7 +21,6 @@
 - 多表格时顶部 Tab 栏切换，独立解析，修改即时自动保存
 - 双击单元格原地编辑，失焦提交
 - 添加/删除行和列，行列归零时自动删除表格
-- 删除表格按钮
 
 ### 笔记系统
 
@@ -37,7 +36,6 @@
 - 预览模式按分页标记拆分，底部浮动胶囊导航栏
 - 滑动翻页动画，页码记忆
 - 大纲跨页跳转，搜索当前页内查找
-- 翻页自动重置搜索状态
 
 ### 翻译
 
@@ -63,25 +61,35 @@
 ### 主题系统
 
 - CSS 变量驱动，`:root` 变量自动映射到 React Native 样式
-- 预设 Light（暖纸色）和 Dark（暗色）两套主题
+- 预设 Light 和 Dark 两套主题
 - 支持导入自定义 CSS 文件，自动过滤 Typora/桌面专用选择器
-- 链式回退变量（`var(--accent-color, var(--link-color, fallback))`）
+- 链式回退变量
 - 移动端强制样式（代码块换行、表格滚动、图片自适应等）
 
 ### 文件管理
 
-- 文件夹树形导航，进入/退出动画
+- 文件夹树形导航，淡入淡出动画
 - 创建/重命名/移动/删除/分享/导入 `.md` 文件
-- 新建文件夹、文件置顶
+- 新建文件夹、文件置顶、同步开关
 - 最近文件记录，快速访问
-- 大文件优化
+- 硬返回键处理，右滑返回上级目录
+
+### WebDAV 同步
+
+- 坚果云等 WebDAV 服务对接
+- 配置文件级别同步开关，仅同步已启用文件
+- Push to Cloud — 上传本地变更到远程
+- Pull from Cloud — 下载远程文件到本地
+- 冲突检测 — 双方均有修改时另存为 `_conflict.md`
+- 离线队列 — 无网络时暂存操作，恢复后重试
+- 进度条 + 结果文件列表展示
+- 目录结构 1:1 镜像
 
 ### 设置页
 
-- 主题选择
-- 翻译配置
-- 编辑器字体大小
-- 工具栏快捷键管理：启用/禁用 + 排序
+- Appearance：主题选择、编辑器字号
+- Editing：工具栏快捷键管理、翻译 API 配置
+- Cloud：WebDAV 连接配置 
 
 ### 其他
 
@@ -89,7 +97,7 @@
 - 文档内搜索
 - 文件列表/编辑页面切换动画
 - Tab 栏浮动胶囊设计，与分页导航栏风格统一
-- 硬返回键处理
+- 阅读进度百分比显示
 
 ## 技术栈
 
@@ -104,6 +112,7 @@
 | 图标 | @expo/vector-icons (Ionicons) |
 | 文档选择 | expo-document-picker |
 | 分享 | expo-sharing |
+| 同步 | WebDAV (fetch + Basic Auth) |
 
 ## 开发
 
@@ -126,10 +135,13 @@ src/
   types/index.ts                 # TypeScript 类型定义
   context/AppContext.tsx         # 全局状态管理
   services/
-    markdown.service.ts          # Markdown 解析
+    markdown.service.ts          # Markdown 解析与 HTML 生成
     theme.service.ts             # 主题引擎
     file.service.ts              # 文件系统操作
-    translate.service.ts         # 翻译 API 流式调用
+    translate.service.ts         # 翻译 API 流式调用（SSE）
+    webdav.service.ts            # WebDAV 客户端
+    sync.service.ts              # 同步引擎
+    katex-css.ts                 # KaTeX CSS 嵌入
   hooks/useTheme.ts              # 主题 Hook
   components/                    # UI 组件
     EditorToolbar.tsx            # 编辑工具栏
@@ -141,7 +153,8 @@ src/
     PromptModal.tsx              # 通用提示弹窗
     SearchModal.tsx              # 文件搜索
     MoveFileModal.tsx            # 文件移动
-    TableEditorModal.tsx        # 表格编辑器
+    TableEditorModal.tsx         # 表格编辑器
+    EmptyState.tsx               # 空状态占位
   themes/
     default.ts                   # Light 预设 CSS
     dark.ts                      # Dark 预设 CSS

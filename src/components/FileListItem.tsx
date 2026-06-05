@@ -17,38 +17,38 @@ interface Props {
 
 export function FileListItem({ file, isPinned, syncEnabled, onPress, onLongPress }: Props) {
   const { theme } = useTheme();
+  const isFolder = file.isDirectory;
 
   return (
     <TouchableOpacity
-      style={[styles.container, { borderBottomColor: theme.borderColor, backgroundColor: isPinned ? (theme.accentColor + '0c') : syncEnabled ? (theme.accentColor + '08') : 'transparent' }]}
+      style={[styles.container, { borderBottomColor: theme.borderColor }]}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={500}
     >
       <Ionicons
-        name={file.isDirectory ? 'folder-outline' : 'document-text-outline'}
-        size={24}
-        color={file.isDirectory ? theme.accentColor : theme.mutedColor}
+        name={isFolder ? 'folder-outline' : 'document-text-outline'}
+        size={22}
+        color={isFolder ? theme.accentColor : theme.mutedColor}
         style={styles.icon}
       />
       <View style={styles.info}>
-        <Text style={[styles.name, { color: theme.headingColor }]} numberOfLines={1}>
-          {file.name}
-        </Text>
-        {file.isDirectory ? (
-          <Text style={[styles.meta, { color: theme.mutedColor }]}>Folder</Text>
-        ) : (
-          <Text style={[styles.meta, { color: theme.mutedColor }]}>
-            {formatRelativeTime(file.lastModified)} · {formatFileSize(file.size)}
+        <View style={styles.nameRow}>
+          {isPinned && (
+            <Ionicons name="pin" size={11} color={theme.accentColor} style={{ marginRight: 4 }} />
+          )}
+          <Text style={[styles.name, { color: theme.headingColor }]} numberOfLines={1}>
+            {file.name}
           </Text>
-        )}
+        </View>
+        <Text style={[styles.meta, { color: theme.mutedColor }]}>
+          {isFolder ? 'Folder' : `${formatRelativeTime(file.lastModified)} · ${formatFileSize(file.size)}`}
+        </Text>
       </View>
       {syncEnabled && (
-        <Ionicons name="cloud-done" size={14} color={theme.accentColor} style={{ marginLeft: 8 }} />
+        <Ionicons name="cloud-done" size={14} color={theme.accentColor} style={{ marginRight: 4 }} />
       )}
-      {isPinned && (
-        <Ionicons name="pin" size={14} color={theme.accentColor} style={{ marginLeft: 8 }} />
-      )}
+      <Ionicons name="chevron-forward" size={17} color={theme.mutedColor} />
     </TouchableOpacity>
   );
 }
@@ -57,12 +57,13 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 20,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  icon: { marginRight: 14 },
+  icon: { marginRight: 12 },
   info: { flex: 1 },
-  name: { fontSize: 16, marginBottom: 3 },
-  meta: { fontSize: 12 },
+  nameRow: { flexDirection: 'row', alignItems: 'center' },
+  name: { fontSize: 15, fontWeight: '500' },
+  meta: { fontSize: 12, marginTop: 2 },
 });
