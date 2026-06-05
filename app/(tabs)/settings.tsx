@@ -121,7 +121,6 @@ export default function SettingsScreen() {
   const [webdavEnabled, setWebdavEnabled] = useState(
     state.preferences.webdavEnabled,
   );
-  const [webdavTesting, setWebdavTesting] = useState(false);
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
 
@@ -983,13 +982,13 @@ export default function SettingsScreen() {
                     { backgroundColor: theme.accentColor, flex: 1 },
                   ]}
                   onPress={async () => {
-                    setWebdavTesting(true);
+                    setSyncLoading(true);
                     const ok = await testConnection({
                       url: webdavUrl,
                       username: webdavUser,
                       password: webdavPass,
                     });
-                    setWebdavTesting(false);
+                    setSyncLoading(false);
                     setPrompt({
                       title: ok ? "Connected" : "Error",
                       message: ok
@@ -1000,7 +999,7 @@ export default function SettingsScreen() {
                   }}
                 >
                   <Text style={styles.saveBtnText}>
-                    {webdavTesting ? "Testing..." : "Test Connection"}
+                    Test Connection
                   </Text>
                 </TouchableOpacity>
               </View>
