@@ -137,18 +137,22 @@ export async function pullFromRemote(cfg: WebDAVConfig): Promise<number> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const remoteFiles = await listRemoteFilesRecursive(cfg);
+  console.log('[pull] remote count:', remoteFiles.length, 'paths:', remoteFiles.map(f => f.path));
   const index = await loadIndex();
   const localSet = new Set(localFiles.map(f => relPath(f.uri, root)));
 
   let downloaded = 0;
   for (const r of remoteFiles) {
+    if (localSet.has(r.path)) { console.log('[pull] skip exists:', r.path); continue; }
     const entry = index[r.path];
-    if (entry && r.lastModified <= entry.remoteMtime) continue;
+    if (entry && r.lastModified <= entry.remoteMtime) { console.log('[pull] skip uptodate:', r.path); continue; }
+    console.log('[pull] downloading:', r.path, 'to dir:', r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : 'root');
     const dir = r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : '';
     const localDir = dir ? root.replace(/\/$/, '') + '/' + dir : root.replace(/\/$/, '');
     try { await FileSystem.makeDirectoryAsync(localDir, { intermediates: true }); } catch {}
     const localUri = localDir + '/' + r.path.split('/').pop()!;
     const ok = await downloadFile(cfg, r.path, localUri);
+    console.log('[pull] download result:', r.path, ok ? 'OK' : 'FAIL');
     if (ok) {
       index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };
       downloaded++;
