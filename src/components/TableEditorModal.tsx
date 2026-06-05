@@ -35,33 +35,37 @@ function buildTable(headers: string[], rows: string[][]): string {
 
 interface Props {
   visible: boolean;
-  tableText: string;
-  onSave: (newTable: string) => void;
-  onDelete: () => void;
+  tables: string[];
+  onSave: (tableIdx: number, newTable: string) => void;
+  onDelete: (tableIdx: number) => void;
   onClose: () => void;
 }
 
-export function TableEditorModal({ visible, tableText, onSave, onDelete, onClose }: Props) {
+export function TableEditorModal({ visible, tables, onSave, onDelete, onClose }: Props) {
   const { theme } = useTheme();
+  const [activeIdx, setActiveIdx] = useState(0);
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<string[][]>([]);
   const [editingCell, setEditingCell] = useState<{ r: number; c: number; isHeader: boolean } | null>(null);
   const [editValue, setEditValue] = useState('');
   const initRef = useRef(false);
   const lastTapRef = useRef(0);
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
 
   useEffect(() => {
-    if (!visible) { initRef.current = false; return; }
-    const parsed = parseTable(tableText);
+    if (!visible) { initRef.current = false; setActiveIdx(0); return; }
+    const table = tables[activeIdx] || '';
+    const parsed = parseTable(table);
     setHeaders(parsed.headers);
     setRows(parsed.rows);
     initRef.current = false;
-  }, [visible, tableText]);
+  }, [visible, tables, activeIdx]);
 
   useEffect(() => {
     if (!visible) return;
     if (!initRef.current) { initRef.current = true; return; }
-    onSave(buildTable(headers, rows));
+    onSaveRef.current(activeIdx, buildTable(headers, rows));
   }, [headers, rows]);
 
   const commitEdit = useCallback((r: number, c: number, isHeader: boolean, val: string) => {
@@ -81,12 +85,12 @@ export function TableEditorModal({ visible, tableText, onSave, onDelete, onClose
 
   const addRow = () => setRows([...rows, headers.map(() => '')]);
   const delRow = (idx: number) => {
-    if (rows.length <= 1) { onDelete(); return; }
+    if (rows.length <= 1) { onDelete(activeIdx); return; }
     setRows(rows.filter((_, i) => i !== idx));
   };
   const addCol = () => { setHeaders([...headers, '']); setRows(rows.map(r => [...r, ''])); };
   const delCol = (idx: number) => {
-    if (headers.length <= 1) { onDelete(); return; }
+    if (headers.length <= 1) { onDelete(activeIdx); return; }
     setHeaders(headers.filter((_, i) => i !== idx));
     setRows(rows.map(r => r.filter((_, i) => i !== idx)));
   };
@@ -94,6 +98,7 @@ export function TableEditorModal({ visible, tableText, onSave, onDelete, onClose
   if (!visible) return null;
 
   const hasData = headers.length > 0;
+  const multiTable = tables.length > 1;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -102,7 +107,7 @@ export function TableEditorModal({ visible, tableText, onSave, onDelete, onClose
           <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
             <Text style={[styles.title, { color: theme.headingColor }]}>Edit Table</Text>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <TouchableOpacity onPress={onDelete}>
+              <TouchableOpacity onPress={() => onDelete(activeIdx)}>
                 <Ionicons name="trash-outline" size={20} color="#c0392b" />
               </TouchableOpacity>
               <TouchableOpacity onPress={onClose}>
@@ -110,12 +115,28 @@ export function TableEditorModal({ visible, tableText, onSave, onDelete, onClose
               </TouchableOpacity>
             </View>
           </View>
+          {/* Table tabs */}
+          {multiTable && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabBar}>
+              {tables.map((_, i) => (
+                <TouchableOpacity
+                  key={i}
+                  style={[styles.tab, i === activeIdx && { borderBottomColor: theme.accentColor, borderBottomWidth: 2 }]}
+                  onPress={() => setActiveIdx(i)}
+                >
+                  <Text style={[styles.tabText, { color: i === activeIdx ? theme.accentColor : theme.mutedColor }]}>
+                    Table {i + 1}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
           {!hasData ? (
             <Text style={{ color: theme.mutedColor, padding: 24, textAlign: 'center' }}>
-              No table data found in selection.
+              No table data found.
             </Text>
           ) : (
-            <ScrollView style={{ maxHeight: 400 }}>
+            <ScrollView style={{ maxHeight: 360 }}>
               <ScrollView horizontal showsHorizontalScrollIndicator>
                 <View>
                   <View style={styles.colControls}>
@@ -178,6 +199,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   title: { fontSize: 17, fontWeight: '600' },
   close: { fontSize: 20, padding: 4 },
+  tabBar: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(0,0,0,0.1)' },
+  tab: { paddingVertical: 8, paddingHorizontal: 16, marginRight: 4 },
+  tabText: { fontSize: 13, fontWeight: '600' },
   colControls: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 10, alignItems: 'flex-end' },
   row: { flexDirection: 'row', paddingHorizontal: 12 },
   cell: { width: 100, paddingVertical: 8, paddingHorizontal: 8, borderWidth: StyleSheet.hairlineWidth, justifyContent: 'center' },

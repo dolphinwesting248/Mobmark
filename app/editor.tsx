@@ -84,7 +84,7 @@ export default function EditorScreen() {
   const [noteInput, setNoteInput] = useState('');
   const [noteEditText, setNoteEditText] = useState('');
   const [tableEditVisible, setTableEditVisible] = useState(false);
-  const [tableEditText, setTableEditText] = useState('');
+  const [tableEditTables, setTableEditTables] = useState<string[]>([]);
   const [imageViewSrc, setImageViewSrc] = useState('');
   const translateScrollRef = useRef<ScrollView>(null);
   const twRef = useRef<{ buffer: string; pos: number; timer: ReturnType<typeof setTimeout> | null }>({ buffer: '', pos: 0, timer: null });
@@ -477,7 +477,7 @@ export default function EditorScreen() {
           if (dist < bestDist) { bestDist = dist; best = b; }
         }
         if (best) {
-          setTableEditText(best.lines.join('\n'));
+          setTableEditTables(blocks.map(b => b.lines.join('\n')));
           setTableEditVisible(true);
         }
         break;
@@ -610,40 +610,47 @@ export default function EditorScreen() {
     setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
   }, [noteText, noteNotes, persist, updateStats, css, theme, state.preferences.fontSize]);
 
-  const handleTableSave = useCallback((newTable: string) => {
+  const handleTableSave = useCallback((tableIdx: number, newTable: string) => {
     const src = contentRef.current;
-    const oldTable = tableEditText;
+    const oldTable = tableEditTables[tableIdx];
+    if (!oldTable) return;
     const idx = src.indexOf(oldTable);
     if (idx === -1) return;
     const newContent = src.substring(0, idx) + newTable + src.substring(idx + oldTable.length);
     contentRef.current = newContent;
-    setTableEditText(newTable);
+    const next = [...tableEditTables];
+    next[tableIdx] = newTable;
+    setTableEditTables(next);
     persist();
     updateStats(newContent);
     setHeadings(extractHeadings(newContent));
     const body = markdownToHTML(newContent);
     refreshPreview(buildPreviewHTML(body, css));
     setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-  }, [tableEditText, persist, updateStats, css, theme, state.preferences.fontSize]);
+  }, [tableEditTables, persist, updateStats, css, theme, state.preferences.fontSize]);
 
-  const handleTableDelete = useCallback(() => {
+  const handleTableDelete = useCallback((tableIdx: number) => {
     const src = contentRef.current;
-    const oldTable = tableEditText;
+    const oldTable = tableEditTables[tableIdx];
+    if (!oldTable) return;
     const idx = src.indexOf(oldTable);
     if (idx === -1) return;
-    // Remove table block + surrounding blank lines
     const before = src.substring(0, idx).replace(/\n{2,}$/, '\n');
     const after = src.substring(idx + oldTable.length).replace(/^\n{2,}/, '\n');
     const newContent = before + after;
     contentRef.current = newContent;
-    setTableEditVisible(false);
+    if (tableEditTables.length <= 1) {
+      setTableEditVisible(false);
+    } else {
+      setTableEditTables(tableEditTables.filter((_, i) => i !== tableIdx));
+    }
     persist();
     updateStats(newContent);
     setHeadings(extractHeadings(newContent));
     const body = markdownToHTML(newContent);
     refreshPreview(buildPreviewHTML(body, css));
     setEditorHTML(buildEditorHTML(newContent, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-  }, [tableEditText, persist, updateStats, css, theme, state.preferences.fontSize]);
+  }, [tableEditTables, persist, updateStats, css, theme, state.preferences.fontSize]);
 
   // Hardware back button → close overlays first, then history/back
   useEffect(() => {
@@ -890,7 +897,7 @@ export default function EditorScreen() {
 
       <TableEditorModal
         visible={tableEditVisible}
-        tableText={tableEditText}
+        tables={tableEditTables}
         onSave={handleTableSave}
         onDelete={handleTableDelete}
         onClose={() => setTableEditVisible(false)}
