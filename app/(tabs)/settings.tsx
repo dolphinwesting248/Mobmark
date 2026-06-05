@@ -1005,47 +1005,45 @@ export default function SettingsScreen() {
                   </Text>
                 </TouchableOpacity>
               </View>
-              <TouchableOpacity
-                style={[
-                  styles.syncBtn,
-                  { backgroundColor: theme.accentColor + "cc", marginTop: 8 },
-                ]}
-                onPress={async () => {
-                  setSyncLoading(true);
-                  setSyncProgress({ current: 0, total: 0, name: '' });
-                  const raw = await AsyncStorage.getItem("mobmark_sync_enabled");
-                  const enabledUris = new Set<string>(raw ? JSON.parse(raw) : []);
-                  const r = await pushToRemote({ url: webdavUrl, username: webdavUser, password: webdavPass }, enabledUris,
-                    (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
-                  setSyncLoading(false);
-                  setSyncResult(r);
-                }}
-              >
-                <Text style={styles.saveBtnText}>Push to Cloud</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.syncBtn, { backgroundColor: theme.accentColor + '99', marginTop: 8 }]}
-                onPress={async () => {
-                  setSyncLoading(true);
-                  setSyncProgress({ current: 0, total: 0, name: '' });
-                  const r = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass },
-                    (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
-                  // Remove downloaded files from sync enabled set
-                  if (r.downloaded.length > 0) {
-                    const raw = await AsyncStorage.getItem('mobmark_sync_enabled');
-                    const synced = new Set<string>(raw ? JSON.parse(raw) : []);
-                    const root = await ensureMobmarkDir();
-                    for (const f of r.downloaded) {
-                      synced.delete(root + f);
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+                <TouchableOpacity
+                  style={[styles.syncBtn, { backgroundColor: theme.accentColor + 'cc', flex: 1 }]}
+                  onPress={async () => {
+                    setSyncLoading(true);
+                    setSyncProgress({ current: 0, total: 0, name: '' });
+                    const raw = await AsyncStorage.getItem("mobmark_sync_enabled");
+                    const enabledUris = new Set<string>(raw ? JSON.parse(raw) : []);
+                    const r = await pushToRemote({ url: webdavUrl, username: webdavUser, password: webdavPass }, enabledUris,
+                      (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
+                    setSyncLoading(false);
+                    setSyncResult(r);
+                  }}
+                >
+                  <Text style={styles.saveBtnText}>Push to Cloud</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.syncBtn, { backgroundColor: theme.accentColor + '99', flex: 1 }]}
+                  onPress={async () => {
+                    setSyncLoading(true);
+                    setSyncProgress({ current: 0, total: 0, name: '' });
+                    const r = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass },
+                      (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
+                    if (r.downloaded.length > 0) {
+                      const raw = await AsyncStorage.getItem('mobmark_sync_enabled');
+                      const synced = new Set<string>(raw ? JSON.parse(raw) : []);
+                      const root = await ensureMobmarkDir();
+                      for (const f of r.downloaded) {
+                        synced.delete(root + f);
+                      }
+                      await AsyncStorage.setItem('mobmark_sync_enabled', JSON.stringify([...synced]));
                     }
-                    await AsyncStorage.setItem('mobmark_sync_enabled', JSON.stringify([...synced]));
-                  }
-                  setSyncLoading(false);
-                  setSyncResult(r);
-                }}
-              >
-                <Text style={styles.saveBtnText}>Pull from Cloud</Text>
-              </TouchableOpacity>
+                    setSyncLoading(false);
+                    setSyncResult(r);
+                  }}
+                >
+                  <Text style={styles.saveBtnText}>Pull from Cloud</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         </View>
