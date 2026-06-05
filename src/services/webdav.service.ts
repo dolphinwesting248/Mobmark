@@ -75,19 +75,9 @@ export async function downloadFile(cfg: WebDAVConfig, remotePath: string, localU
   try {
     const resp = await webdavFetch(cfg, remotePath);
     if (!resp.ok) return false;
-    const blob = await resp.blob();
-    const reader = new FileReader();
-    return new Promise(resolve => {
-      reader.onload = async () => {
-        try {
-          const base64 = (reader.result as string).split(',')[1];
-          await FileSystem.writeAsStringAsync(localUri, base64, { encoding: FileSystem.EncodingType.Base64 });
-          resolve(true);
-        } catch { resolve(false); }
-      };
-      reader.onerror = () => resolve(false);
-      reader.readAsDataURL(blob);
-    });
+    const text = await resp.text();
+    await FileSystem.writeAsStringAsync(localUri, text, { encoding: FileSystem.EncodingType.UTF8 });
+    return true;
   } catch {
     return false;
   }
