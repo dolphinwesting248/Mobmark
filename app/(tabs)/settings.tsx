@@ -1007,7 +1007,7 @@ export default function SettingsScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
                 <TouchableOpacity
-                  style={[styles.syncBtn, { backgroundColor: theme.accentColor + 'cc', flex: 1 }]}
+                  style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
                   onPress={async () => {
                     setSyncLoading(true);
                     setSyncProgress({ current: 0, total: 0, name: '' });
@@ -1022,7 +1022,7 @@ export default function SettingsScreen() {
                   <Text style={styles.saveBtnText}>Push to Cloud</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.syncBtn, { backgroundColor: theme.accentColor + '99', flex: 1 }]}
+                  style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
                   onPress={async () => {
                     setSyncLoading(true);
                     setSyncProgress({ current: 0, total: 0, name: '' });
