@@ -997,8 +997,8 @@ export default function SettingsScreen() {
                   const r = await pushToRemote({ url: webdavUrl, username: webdavUser, password: webdavPass }, enabledUris);
                   setWebdavTesting(false);
                   const parts: string[] = [];
-                  if (r.uploaded.count > 0) parts.push(`Uploaded (${r.uploaded.count}):\n${r.uploaded.files.join('\n')}`);
-                  if (r.conflicts.count > 0) parts.push(`Conflicts (${r.conflicts.count}):\n${r.conflicts.files.join('\n')}`);
+                  if (r.uploaded.files.length > 0) parts.push('Uploaded:\n' + r.uploaded.files.join('\n'));
+                  if (r.conflicts.files.length > 0) parts.push('Conflicts:\n' + r.conflicts.files.join('\n'));
                   setPrompt({ title: "Push complete", message: parts.join('\n\n') || 'No changes.', level: "info" });
                 }}
               >
@@ -1011,7 +1011,7 @@ export default function SettingsScreen() {
                   setWebdavTesting(true);
                   const r = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass });
                   setWebdavTesting(false);
-                  setPrompt({ title: "Pull complete", message: r.count > 0 ? `Downloaded (${r.count}):\n${r.files.join('\n')}` : 'All files up to date.', level: "info" });
+                  setPrompt({ title: "Pull complete", message: r.files.length > 0 ? 'Downloaded:\n' + r.files.join('\n') : 'All files up to date.', level: "info" });
                 }}
               >
                 {webdavTesting && <ActivityIndicator size="small" color="#fff" />}
