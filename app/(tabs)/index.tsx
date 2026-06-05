@@ -52,6 +52,8 @@ export default function FileListScreen() {
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [currentDir, setCurrentDir] = useState('');
   const mobmarkRootRef = useRef('');
+  const currentDirRef = useRef('');
+  currentDirRef.current = currentDir;
   const [newFileName, setNewFileName] = useState('');
   const [newFolderName, setNewFolderName] = useState('');
   const [showNewFileInput, setShowNewFileInput] = useState(false);
@@ -92,10 +94,12 @@ export default function FileListScreen() {
   useFocusEffect(useCallback(() => {
     screenFade.setValue(0);
     Animated.timing(screenFade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-    if (currentDir) {
-      scanDirectory(currentDir).then(setFiles).catch(() => {});
+    // Reload files when returning from editor
+    const dir = currentDirRef.current;
+    if (dir) {
+      scanDirectory(dir).then(setFiles).catch(() => {});
     }
-  }, [currentDir]));
+  }, []));
 
   // Breadcrumb path relative to mobmark root
   const breadcrumb = currentDir
