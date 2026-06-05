@@ -76,6 +76,7 @@ export default function SettingsScreen() {
   const [langPickerVisible, setLangPickerVisible] = useState(false);
   const [translateModalVisible, setTranslateModalVisible] = useState(false);
   const [toolbarModalVisible, setToolbarModalVisible] = useState(false);
+  const [syncModalVisible, setSyncModalVisible] = useState(false);
   const [localToolbarOrder, setLocalToolbarOrder] = useState<ToolbarKey[]>(state.preferences.toolbarOrder);
   const [localToolbarDisabled, setLocalToolbarDisabled] = useState<ToolbarKey[]>(state.preferences.toolbarDisabled);
   const [localFontSize, setLocalFontSize] = useState(String(state.preferences.fontSize));
@@ -252,70 +253,22 @@ export default function SettingsScreen() {
         </View>
 
         {/* SYNC section */}
-        <Text style={[styles.sectionTitle, { color: theme.mutedColor, marginTop: 20 }]}>Sync (WebDAV)</Text>
-        <View style={[styles.sectionCard, { borderColor: theme.borderColor }]}>
-          <View style={styles.fieldRow}>
-            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>WebDAV URL</Text>
-            <TextInput
-              style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-              value={webdavUrl}
-              onChangeText={setWebdavUrl}
-              placeholder="https://dav.jianguoyun.com/dav/mobmark/"
-              placeholderTextColor={theme.mutedColor}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
+        <Text style={[styles.sectionTitle, { color: theme.mutedColor, marginTop: 20 }]}>Sync</Text>
+        <TouchableOpacity
+          style={[styles.sectionCard, { borderColor: theme.borderColor, flexDirection: 'row', alignItems: 'center' }]}
+          onPress={() => setSyncModalVisible(true)}
+        >
+          <Ionicons name="cloud-outline" size={20} color={theme.accentColor} style={{ marginRight: 12 }} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: theme.textColor, fontSize: 15, fontWeight: '600' }}>
+              {webdavUrl ? 'WebDAV' : 'Not configured'}
+            </Text>
+            <Text style={{ color: theme.mutedColor, fontSize: 12, marginTop: 2 }} numberOfLines={1}>
+              {webdavUrl ? webdavUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') : 'Tap to configure cloud sync'}
+            </Text>
           </View>
-          <View style={styles.fieldRow}>
-            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Username</Text>
-            <TextInput
-              style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-              value={webdavUser}
-              onChangeText={setWebdavUser}
-              placeholder="username"
-              placeholderTextColor={theme.mutedColor}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-          <View style={styles.fieldRow}>
-            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Password</Text>
-            <TextInput
-              style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-              value={webdavPass}
-              onChangeText={setWebdavPass}
-              placeholder="••••••••"
-              placeholderTextColor={theme.mutedColor}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
-            <TouchableOpacity
-              style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
-              onPress={async () => {
-                setWebdavTesting(true);
-                const ok = await testConnection({ url: webdavUrl, username: webdavUser, password: webdavPass });
-                setWebdavTesting(false);
-                setPrompt({ title: ok ? 'Connected' : 'Error', message: ok ? 'WebDAV connection successful.' : 'Connection failed. Check URL and credentials.', level: ok ? 'info' : 'error' });
-              }}
-            >
-              <Text style={styles.saveBtnText}>{webdavTesting ? 'Testing...' : 'Test Connection'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.syncBtn, { backgroundColor: theme.accentColor + 'cc', marginTop: 8 }]}
-              onPress={async () => {
-                setWebdavTesting(true);
-                const r = await syncNow({ url: webdavUrl, username: webdavUser, password: webdavPass });
-                setWebdavTesting(false);
-                setPrompt({ title: 'Sync complete', message: `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}`, level: 'info' });
-              }}
-            >
-              <Text style={styles.saveBtnText}>{webdavTesting ? 'Syncing...' : 'Sync Now'}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+          <Ionicons name="chevron-forward" size={20} color={theme.mutedColor} />
+        </TouchableOpacity>
 
       </ScrollView>
 
@@ -514,6 +467,75 @@ export default function SettingsScreen() {
                   <Text style={{ color: theme.mutedColor, fontSize: 13, fontStyle: 'italic' }}>All shortcuts enabled</Text>
                 )}
               </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Sync config modal */}
+      <Modal visible={syncModalVisible} transparent animationType="fade" onRequestClose={() => setSyncModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.translateModalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Sync (WebDAV)</Text>
+              <TouchableOpacity onPress={() => setSyncModalVisible(false)}>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>WebDAV URL</Text>
+                <TextInput
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={webdavUrl}
+                  onChangeText={setWebdavUrl}
+                  placeholder="https://dav.jianguoyun.com/dav/mobmark/"
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none" autoCorrect={false}
+                />
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Username</Text>
+                <TextInput
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={webdavUser} onChangeText={setWebdavUser}
+                  placeholder="username" placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none" autoCorrect={false}
+                />
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Password</Text>
+                <TextInput
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={webdavPass} onChangeText={setWebdavPass}
+                  placeholder="••••••••" placeholderTextColor={theme.mutedColor}
+                  secureTextEntry autoCapitalize="none" autoCorrect={false}
+                />
+              </View>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+                <TouchableOpacity
+                  style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
+                  onPress={async () => {
+                    setWebdavTesting(true);
+                    const ok = await testConnection({ url: webdavUrl, username: webdavUser, password: webdavPass });
+                    setWebdavTesting(false);
+                    setPrompt({ title: ok ? 'Connected' : 'Error', message: ok ? 'WebDAV connection successful.' : 'Connection failed. Check URL and credentials.', level: ok ? 'info' : 'error' });
+                  }}
+                >
+                  <Text style={styles.saveBtnText}>{webdavTesting ? 'Testing...' : 'Test Connection'}</Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                style={[styles.syncBtn, { backgroundColor: theme.accentColor + 'cc', marginTop: 8 }]}
+                onPress={async () => {
+                  setWebdavTesting(true);
+                  const r = await syncNow({ url: webdavUrl, username: webdavUser, password: webdavPass });
+                  setWebdavTesting(false);
+                  setPrompt({ title: 'Sync complete', message: `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}`, level: 'info' });
+                }}
+              >
+                <Text style={styles.saveBtnText}>{webdavTesting ? 'Syncing...' : 'Sync Now'}</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
