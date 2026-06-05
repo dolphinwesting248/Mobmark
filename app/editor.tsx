@@ -449,17 +449,35 @@ export default function EditorScreen() {
         break;
       case 'editTable': {
         const src = contentRef.current;
+        const sel = ctxMenuStateRef.current.selectedText || '';
         const lines = src.split(/\r?\n/);
-        const tableLines: string[] = [];
-        for (const line of lines) {
-          if (line.includes('|')) {
-            tableLines.push(line);
-          } else if (tableLines.length > 0) {
-            break;
+        // Find line nearest to selection
+        let selLine = 0;
+        let pos = 0;
+        const selIdx = src.indexOf(sel);
+        for (let i = 0; i < lines.length; i++) {
+          if (selIdx >= pos && selIdx <= pos + lines[i].length) { selLine = i; break; }
+          pos += lines[i].length + 1;
+        }
+        // Find all table blocks with their line ranges
+        const blocks: { start: number; end: number; lines: string[] }[] = [];
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i].includes('|')) {
+            const start = i;
+            while (i < lines.length && lines[i].includes('|')) i++;
+            blocks.push({ start, end: i - 1, lines: lines.slice(start, i) });
           }
         }
-        if (tableLines.length > 0) {
-          setTableEditText(tableLines.join('\n'));
+        // Find the block containing or nearest to selLine
+        let best: typeof blocks[0] | null = null;
+        let bestDist = Infinity;
+        for (const b of blocks) {
+          if (selLine >= b.start && selLine <= b.end) { best = b; break; }
+          const dist = Math.min(Math.abs(selLine - b.start), Math.abs(selLine - b.end));
+          if (dist < bestDist) { bestDist = dist; best = b; }
+        }
+        if (best) {
+          setTableEditText(best.lines.join('\n'));
           setTableEditVisible(true);
         }
         break;
