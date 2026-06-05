@@ -9,6 +9,7 @@ import {
   Theme,
   CurrentFile,
   DEFAULT_PREFERENCES,
+  TOOLBAR_KEYS,
 } from '../types';
 import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId } from '../services/theme.service';
 import { ensureMobmarkDir } from '../services/file.service';
@@ -99,6 +100,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (rawPrefs) {
         const stored = JSON.parse(rawPrefs) as Partial<AppPreferences>;
         const prefs: AppPreferences = { ...DEFAULT_PREFERENCES, ...stored };
+        // Ensure new toolbar keys exist in order/disabled
+        if (stored.toolbarOrder) {
+          const allKeys = new Set(TOOLBAR_KEYS);
+          const existing = new Set(prefs.toolbarOrder);
+          for (const k of allKeys) { if (!existing.has(k)) prefs.toolbarOrder.push(k); }
+          prefs.toolbarDisabled = prefs.toolbarDisabled.filter(k => allKeys.has(k));
+        }
         dispatch({ type: 'SET_PREFERENCES', payload: prefs });
       }
     };
