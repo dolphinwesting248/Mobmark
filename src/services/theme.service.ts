@@ -372,7 +372,8 @@ var scrollTimer = null;
 window.addEventListener('scroll', function() {
   if (scrollTimer) clearTimeout(scrollTimer);
   scrollTimer = setTimeout(function() {
-    window.ReactNativeWebView.postMessage(JSON.stringify({scrollY: window.scrollY || 0}));
+    var pct=0;var sh=document.documentElement.scrollHeight-document.documentElement.clientHeight;if(sh>0)pct=Math.round(window.scrollY/sh*100);
+    window.ReactNativeWebView.postMessage(JSON.stringify({scrollY: window.scrollY || 0, progress: pct}));
   }, 150);
 }, {passive: true});
 document.addEventListener('click', function(e) {
@@ -479,7 +480,9 @@ var scrollDebounce;
 window.addEventListener('scroll', function() {
   clearTimeout(scrollDebounce);
   scrollDebounce = setTimeout(function() {
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: window.scrollY || 0}));
+    var e=document.getElementById('editor');var sy=e?e.scrollTop:window.scrollY||0;
+    var pct=0;var sh=(e?e.scrollHeight-e.clientHeight:document.documentElement.scrollHeight-document.documentElement.clientHeight);if(sh>0)pct=Math.round(sy/sh*100);
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: sy, progress: pct}));
   }, 150);
 }, {passive: true});
 var ctxRange = null, ctxTapOnSel = false;

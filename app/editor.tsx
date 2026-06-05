@@ -45,6 +45,7 @@ export default function EditorScreen() {
 
   const [wordCount, setWordCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
+  const [readProgress, setReadProgress] = useState(0);
 
   const isPreview = state.editMode === 'preview';
   const [previewHTML, setPreviewHTML] = useState('');
@@ -228,6 +229,7 @@ export default function EditorScreen() {
         setImageViewAlt(data.alt || '');
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
+        if (typeof data.progress === 'number') setReadProgress(data.progress);
       } else if (data.type === 'contextmenu') {
         ctxMenuStateRef.current = data;
         setCtxMenuVisible(true);
@@ -248,6 +250,7 @@ export default function EditorScreen() {
         }
       } else if (data.type === 'editscroll' && typeof data.scrollY === 'number') {
         editorScrollYRef.current = data.scrollY;
+        if (typeof data.progress === 'number') setReadProgress(data.progress);
       } else if (data.type === 'selection') {
         setHasSelection(data.hasSelection);
       } else if (data.type === 'undostate') {
@@ -1072,6 +1075,7 @@ export default function EditorScreen() {
       </Modal>
 
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
+        <Text style={[styles.progressText, { color: theme.mutedColor }]}>{readProgress}%</Text>
         <Text style={[styles.stats, { color: theme.mutedColor }]}>
           {wordCount} words | {lineCount} lines
         </Text>
@@ -1105,8 +1109,10 @@ const styles = StyleSheet.create({
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16, paddingVertical: 4,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
   },
-  stats: { fontSize: 11, paddingVertical: 6, textAlign: 'right' },
+  progressText: { fontSize: 11, fontWeight: '600', paddingVertical: 6 },
+  stats: { fontSize: 11, paddingVertical: 6 },
   findBar: {
     flexDirection: 'row',
     alignItems: 'center',
