@@ -162,6 +162,7 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <style>${css}</style>
 <style>${FORCED_CSS}</style>
 <style>
+a { word-break: break-word; overflow-wrap: break-word; }
 #write { padding-bottom: 52px; }
 .page-section { display: none; }
 .page-section.active { display: block; }
