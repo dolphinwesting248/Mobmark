@@ -30,7 +30,7 @@ import {
   saveTranslateConfig,
 } from "../../src/services/translate.service";
 import { testConnection } from "../../src/services/webdav.service";
-import { syncNow } from "../../src/services/sync.service";
+import { syncNow, pullFromRemote } from "../../src/services/sync.service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
@@ -1024,14 +1024,27 @@ export default function SettingsScreen() {
                   );
                   setWebdavTesting(false);
                   setPrompt({
-                    title: r.error ? "Sync error" : "Sync complete",
-                    message: r.error || r.debug || `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}`,
-                    level: r.error ? "error" : "info",
+                    title: "Sync complete",
+                    message: `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}`,
+                    level: "info",
                   });
                 }}
               >
                 <Text style={styles.saveBtnText}>
                   {webdavTesting ? "Syncing..." : "Sync Now"}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.syncBtn, { backgroundColor: theme.accentColor + '99', marginTop: 8 }]}
+                onPress={async () => {
+                  setWebdavTesting(true);
+                  const n = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass });
+                  setWebdavTesting(false);
+                  setPrompt({ title: "Download complete", message: `Downloaded ${n} files from cloud.`, level: "info" });
+                }}
+              >
+                <Text style={styles.saveBtnText}>
+                  {webdavTesting ? "Pulling..." : "Pull from Cloud"}
                 </Text>
               </TouchableOpacity>
             </View>
