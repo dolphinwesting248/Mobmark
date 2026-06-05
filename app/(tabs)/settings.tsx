@@ -13,6 +13,8 @@ import { PromptModal } from '../../src/components/PromptModal';
 import { generateThemeId, filterImportedCSS } from '../../src/services/theme.service';
 import { Theme, ToolbarKey } from '../../src/types';
 import { loadTranslateConfig, saveTranslateConfig } from '../../src/services/translate.service';
+import { testConnection } from '../../src/services/webdav.service';
+import { syncNow } from '../../src/services/sync.service';
 
 const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
   h2: { label: 'Heading 2' },
@@ -78,6 +80,11 @@ export default function SettingsScreen() {
   const [localToolbarDisabled, setLocalToolbarDisabled] = useState<ToolbarKey[]>(state.preferences.toolbarDisabled);
   const [localFontSize, setLocalFontSize] = useState(String(state.preferences.fontSize));
   const [swapSource, setSwapSource] = useState<ToolbarKey | null>(null);
+  const [webdavUrl, setWebdavUrl] = useState(state.preferences.webdavUrl);
+  const [webdavUser, setWebdavUser] = useState(state.preferences.webdavUser);
+  const [webdavPass, setWebdavPass] = useState(state.preferences.webdavPass);
+  const [webdavEnabled, setWebdavEnabled] = useState(state.preferences.webdavEnabled);
+  const [webdavTesting, setWebdavTesting] = useState(false);
 
   // Sync local state when preferences change externally
   useEffect(() => {
@@ -113,6 +120,14 @@ export default function SettingsScreen() {
     }, 400);
     return () => clearTimeout(timer);
   }, [localToolbarOrder, localToolbarDisabled]);
+
+  // Auto-save WebDAV config (debounced)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      actions.updatePreferences({ webdavUrl, webdavUser, webdavPass, webdavEnabled });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [webdavUrl, webdavUser, webdavPass, webdavEnabled]);
 
   // Auto-save font size on change (debounced)
   useEffect(() => {
@@ -232,6 +247,72 @@ export default function SettingsScreen() {
                 {localToolbarOrder.length - localToolbarDisabled.length}/{localToolbarOrder.length} enabled
               </Text>
               <Ionicons name="chevron-forward" size={16} color={theme.accentColor} style={{ marginLeft: 4 }} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* SYNC section */}
+        <Text style={[styles.sectionTitle, { color: theme.mutedColor, marginTop: 20 }]}>Sync (WebDAV)</Text>
+        <View style={[styles.sectionCard, { borderColor: theme.borderColor }]}>
+          <View style={styles.fieldRow}>
+            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>WebDAV URL</Text>
+            <TextInput
+              style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+              value={webdavUrl}
+              onChangeText={setWebdavUrl}
+              placeholder="https://dav.jianguoyun.com/dav/mobmark/"
+              placeholderTextColor={theme.mutedColor}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+          <View style={styles.fieldRow}>
+            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Username</Text>
+            <TextInput
+              style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+              value={webdavUser}
+              onChangeText={setWebdavUser}
+              placeholder="username"
+              placeholderTextColor={theme.mutedColor}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+          <View style={styles.fieldRow}>
+            <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Password</Text>
+            <TextInput
+              style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+              value={webdavPass}
+              onChangeText={setWebdavPass}
+              placeholder="••••••••"
+              placeholderTextColor={theme.mutedColor}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+            <TouchableOpacity
+              style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
+              onPress={async () => {
+                setWebdavTesting(true);
+                const ok = await testConnection({ url: webdavUrl, username: webdavUser, password: webdavPass });
+                setWebdavTesting(false);
+                setPrompt({ title: ok ? 'Connected' : 'Error', message: ok ? 'WebDAV connection successful.' : 'Connection failed. Check URL and credentials.', level: ok ? 'info' : 'error' });
+              }}
+            >
+              <Text style={styles.saveBtnText}>{webdavTesting ? 'Testing...' : 'Test Connection'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.syncBtn, { backgroundColor: theme.accentColor + 'cc', marginTop: 8 }]}
+              onPress={async () => {
+                setWebdavTesting(true);
+                const r = await syncNow({ url: webdavUrl, username: webdavUser, password: webdavPass });
+                setWebdavTesting(false);
+                setPrompt({ title: 'Sync complete', message: `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}`, level: 'info' });
+              }}
+            >
+              <Text style={styles.saveBtnText}>{webdavTesting ? 'Syncing...' : 'Sync Now'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -468,6 +549,8 @@ const styles = StyleSheet.create({
   fontBtn: { width: 36, height: 36, borderRadius: 8, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   fontInput: { width: 56, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6, fontSize: 16, textAlign: 'center', fontWeight: '600' },
   toolbarBtn: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },
+  syncBtn: { paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
+  saveBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   translateModalCard: { width: 340, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   toolbarModalCard: { width: 340, maxHeight: '75%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   toolSectionLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 6 },

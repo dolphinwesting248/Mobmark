@@ -60,6 +60,10 @@ export interface AppPreferences {
   fontSize: number;
   toolbarOrder: ToolbarKey[];
   toolbarDisabled: ToolbarKey[];
+  webdavUrl: string;
+  webdavUser: string;
+  webdavPass: string;
+  webdavEnabled: boolean;
 }
 
 /** Global app state */
@@ -104,6 +108,10 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   fontSize: 15,
   toolbarOrder: DEFAULT_TOOLBAR_ORDER,
   toolbarDisabled: [],
+  webdavUrl: '',
+  webdavUser: '',
+  webdavPass: '',
+  webdavEnabled: false,
 };
 
 /** Initial app state */
