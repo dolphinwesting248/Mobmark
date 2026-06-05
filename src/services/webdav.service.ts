@@ -19,14 +19,9 @@ function baseUrl(cfg: WebDAVConfig): string {
   return cfg.url.endsWith('/') ? cfg.url : cfg.url + '/';
 }
 
-function webdavUrl(cfg: WebDAVConfig, path: string): string {
-  // Split path into segments, encode each segment, keep / as separator
-  const segments = path.split('/').map(s => encodeURIComponent(s));
-  return baseUrl(cfg) + segments.join('/');
-}
-
 async function webdavFetch(cfg: WebDAVConfig, path: string, options: RequestInit = {}): Promise<Response> {
-  return fetch(webdavUrl(cfg, path), {
+  const url = baseUrl(cfg) + encodeURIComponent(path);
+  return fetch(url, {
     ...options,
     headers: {
       Authorization: 'Basic ' + btoa(cfg.username + ':' + cfg.password),
@@ -111,6 +106,60 @@ export async function uploadFile(cfg: WebDAVConfig, localUri: string, remotePath
   }
 }
 
+/** Create remote directory */
+export async function mkcol(cfg: WebDAVConfig, dirPath: string): Promise<boolean> {
+  try {
+    const resp = await webdavFetch(cfg, dirPath, { method: 'MKCOL' });
+    return resp.ok || resp.status === 405; // 405 = already exists
+  } catch { return false; }
+}
+
+/** Recursively list all .md files */
+export async function listRemoteFilesRecursive(cfg: WebDAVConfig, dirPath: string = ''): Promise<RemoteFile[]> {
+  try {
+    const url = dirPath ? baseUrl(cfg).replace(/\/$/, '') + '/' + dirPath : baseUrl(cfg);
+    const resp = await fetch(url, {
+      method: 'PROPFIND',
+      headers: {
+        Authorization: 'Basic ' + btoa(cfg.username + ':' + cfg.password),
+        'Content-Type': 'application/xml; charset=utf-8',
+        Depth: '1',
+      },
+    });
+    if (!resp.ok) return [];
+    const body = await resp.text();
+    const files: RemoteFile[] = [];
+    const respRegex = /<D:response>([\s\S]*?)<\/D:response>/g;
+    let m: RegExpExecArray | null;
+    while ((m = respRegex.exec(body)) !== null) {
+      const entry = m[1];
+      const href = /<D:href>([^<]+)<\/D:href>/.exec(entry)?.[1] || '';
+      const name = decodeURIComponent(href.replace(/.*\/([^/]+)$/, '$1'));
+      const isDir = /<D:resourcetype>[\s\S]*<D:collection\/>/.test(entry);
+      // Skip the directory itself
+      const baseName = decodeURIComponent((baseUrl(cfg)).replace(/.*\/([^/]+)\/$/, '$1'));
+      if (!name || name === baseName) continue;
+      if (isDir) {
+        const subDir = dirPath ? dirPath + '/' + name : name;
+        const sub = await listRemoteFilesRecursive(cfg, subDir);
+        files.push(...sub);
+      } else if (name.endsWith('.md')) {
+        const modStr = /<D:getlastmodified>([^<]+)<\/D:getlastmodified>/.exec(entry)?.[1];
+        const sizeStr = /<D:getcontentlength>(\d+)<\/D:getcontentlength>/.exec(entry)?.[1];
+        const etag = /<D:getetag>([^<]+)<\/D:getetag>/.exec(entry)?.[1];
+        const relPath = dirPath ? dirPath + '/' + name : name;
+        files.push({
+          path: relPath,
+          lastModified: modStr ? new Date(modStr).getTime() : 0,
+          size: sizeStr ? parseInt(sizeStr, 10) : 0,
+          etag,
+        });
+      }
+    }
+    return files;
+  } catch { return []; }
+}
+
 /** Delete a remote file */
 export async function deleteRemoteFile(cfg: WebDAVConfig, remotePath: string): Promise<boolean> {
   try {
@@ -119,26 +168,6 @@ export async function deleteRemoteFile(cfg: WebDAVConfig, remotePath: string): P
   } catch {
     return false;
   }
-}
-
-/** Create remote directories for a file path (e.g. "subdir/file.md" → creates "subdir") */
-export async function createRemoteDirs(cfg: WebDAVConfig, remotePath: string): Promise<boolean> {
-  const parts = remotePath.split('/');
-  if (parts.length <= 1) return true; // no parent dirs needed
-  parts.pop(); // remove filename
-  let current = '';
-  for (const part of parts) {
-    current += (current ? '/' : '') + encodeURIComponent(part);
-    try {
-      const resp = await fetch(baseUrl(cfg) + current, {
-        method: 'MKCOL',
-        headers: { Authorization: 'Basic ' + btoa(cfg.username + ':' + cfg.password) },
-      });
-      // 201 = created, 405 = already exists (OK)
-      if (resp.status !== 201 && resp.status !== 405) return false;
-    } catch { return false; }
-  }
-  return true;
 }
 
 /** Test connection */
