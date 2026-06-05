@@ -54,12 +54,20 @@ async function popOfflineQueue(): Promise<OfflineAction[]> {
   return JSON.parse(raw) as OfflineAction[];
 }
 
+/** Normalize URI for comparison — strip trailing slash, decode URI components */
+function normUri(uri: string): string {
+  try { return decodeURIComponent(uri).replace(/\/$/, ''); }
+  catch { return uri.replace(/\/$/, ''); }
+}
+
 /** Check if a file should be synced based on enabled URIs (file itself or parent folder enabled) */
 function isSyncEnabled(fileUri: string, fileParentUri: string, enabledUris: Set<string>): boolean {
-  const parent = fileParentUri.replace(/\/$/, '');
+  const fNorm = normUri(fileUri);
+  const pNorm = normUri(fileParentUri);
   for (const u of enabledUris) {
-    if (u === fileUri) return true;
-    if (u.replace(/\/$/, '') === parent) return true;
+    const un = normUri(u);
+    if (un === fNorm) return true;
+    if (un === pNorm) return true;
   }
   return false;
 }
