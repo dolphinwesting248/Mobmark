@@ -90,7 +90,15 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
   const localFiles = await scanAllFiles(root);
   const enabledNorm = new Set([...enabledUris].map(normUri));
   const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && enabledNorm.has(normUri(f.uri)));
+  console.log('[sync] enabled count:', enabledNorm.size, 'local total:', localFiles.length, 'synced:', syncedFiles.length);
+  if (syncedFiles.length > 0) console.log('[sync] first sync file:', syncedFiles[0].uri, 'rel:', relPath(syncedFiles[0].uri, root));
   const remoteFiles = await listRemoteFilesRecursive(cfg);
+  console.log('[sync] remote count:', remoteFiles.length, 'first:', remoteFiles[0]?.path);
+  for (const f of syncedFiles) {
+    const rp = relPath(f.uri, root);
+    const remote = remoteMap.get(rp);
+    console.log('[sync] check local:', rp, 'remote exists:', !!remote);
+  }
   const index = await loadIndex();
 
   const result = { uploaded: 0, downloaded: 0, conflicts: 0 };
