@@ -19,9 +19,14 @@ function baseUrl(cfg: WebDAVConfig): string {
   return cfg.url.endsWith('/') ? cfg.url : cfg.url + '/';
 }
 
+function webdavUrl(cfg: WebDAVConfig, path: string): string {
+  // Split path into segments, encode each segment, keep / as separator
+  const segments = path.split('/').map(s => encodeURIComponent(s));
+  return baseUrl(cfg) + segments.join('/');
+}
+
 async function webdavFetch(cfg: WebDAVConfig, path: string, options: RequestInit = {}): Promise<Response> {
-  const url = baseUrl(cfg) + encodeURIComponent(path);
-  return fetch(url, {
+  return fetch(webdavUrl(cfg, path), {
     ...options,
     headers: {
       Authorization: 'Basic ' + btoa(cfg.username + ':' + cfg.password),
