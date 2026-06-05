@@ -162,6 +162,9 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
       const ok = await downloadFile(cfg, r.path, localUri);
       console.log('[sync] download', r.path, '→', localUri, ok ? 'OK' : 'FAIL');
       if (ok) {
+        index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };
+        result.downloaded++;
+      }
     }
   }
 
