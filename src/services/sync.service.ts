@@ -137,10 +137,8 @@ export async function pullFromRemote(cfg: WebDAVConfig): Promise<number> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const remoteFiles = await listRemoteFilesRecursive(cfg);
-  console.log('[pull] local:', localFiles.length, 'remote:', remoteFiles.length, 'remote paths:', remoteFiles.map(f => f.path));
   const index = await loadIndex();
   const localSet = new Set(localFiles.map(f => relPath(f.uri, root)));
-  console.log('[pull] localSet:', [...localSet]);
 
   let downloaded = 0;
   for (const r of remoteFiles) {
