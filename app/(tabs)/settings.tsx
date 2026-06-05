@@ -1048,7 +1048,7 @@ export default function SettingsScreen() {
             {syncProgress.total > 0 && (
               <View style={{ marginBottom: 12, width: '100%' }}>
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.borderColor, overflow: 'hidden' }}>
-                  <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.accentColor, width: Math.round(syncProgress.current / syncProgress.total * 100) + '%' }} />
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.accentColor, width: (Math.round(syncProgress.current / syncProgress.total * 100) + '%') as any }} />
                 </View>
                 <Text style={{ color: theme.mutedColor, fontSize: 11, marginTop: 6, textAlign: 'center' }}>
                   {syncProgress.current}/{syncProgress.total}
