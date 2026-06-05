@@ -60,10 +60,26 @@ function normUri(uri: string): string {
   catch { return uri; }
 }
 
+/** Recursively scan for .md files */
+async function scanAllFiles(dirUri: string): Promise<FileInfo[]> {
+  const results: FileInfo[] = [];
+  const entries = await scanDirectory(dirUri);
+  for (const f of entries) {
+    if (f.isDirectory) {
+      const subUri = f.uri.endsWith('/') ? f.uri : f.uri + '/';
+      const sub = await scanAllFiles(subUri);
+      results.push(...sub);
+    } else {
+      results.push(f);
+    }
+  }
+  return results;
+}
+
 /** Full sync: compare local vs remote, upload/download as needed */
 export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; downloaded: number; conflicts: number }> {
   const root = await ensureMobmarkDir();
-  const localFiles = await scanDirectory(root);
+  const localFiles = await scanAllFiles(root);
   const enabledNorm = new Set([...enabledUris].map(normUri));
   const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && enabledNorm.has(normUri(f.uri)));
   const remoteFiles = await listRemoteFiles(cfg);
