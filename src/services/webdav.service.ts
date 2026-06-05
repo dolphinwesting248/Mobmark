@@ -20,7 +20,9 @@ function baseUrl(cfg: WebDAVConfig): string {
 }
 
 async function webdavFetch(cfg: WebDAVConfig, path: string, options: RequestInit = {}): Promise<Response> {
-  const url = baseUrl(cfg) + encodeURIComponent(path);
+  // Encode each segment individually, keeping / as separator
+  const encodedPath = path.split('/').map(s => encodeURIComponent(s)).join('/');
+  const url = baseUrl(cfg) + encodedPath;
   return fetch(url, {
     ...options,
     headers: {
@@ -117,7 +119,8 @@ export async function mkcol(cfg: WebDAVConfig, dirPath: string): Promise<boolean
 /** Recursively list all .md files */
 export async function listRemoteFilesRecursive(cfg: WebDAVConfig, dirPath: string = ''): Promise<RemoteFile[]> {
   try {
-    const url = dirPath ? baseUrl(cfg).replace(/\/$/, '') + '/' + dirPath : baseUrl(cfg);
+    const encodedDir = dirPath ? dirPath.split('/').map(s => encodeURIComponent(s)).join('/') : '';
+    const url = encodedDir ? baseUrl(cfg).replace(/\/$/, '') + '/' + encodedDir : baseUrl(cfg);
     const resp = await fetch(url, {
       method: 'PROPFIND',
       headers: {
