@@ -1024,9 +1024,9 @@ export default function SettingsScreen() {
                   );
                   setWebdavTesting(false);
                   setPrompt({
-                    title: "Sync complete",
-                    message: `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}${r.skipped > 0 ? `, Skipped: ${r.skipped} (duplicate names)` : ''}`,
-                    level: "info",
+                    title: r.error ? "Sync error" : "Sync complete",
+                    message: r.error || `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}`,
+                    level: r.error ? "error" : "info",
                   });
                 }}
               >

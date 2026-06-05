@@ -73,11 +73,15 @@ async function scanAllFiles(dirUri: string): Promise<FileInfo[]> {
   return results;
 }
 
-export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; downloaded: number; conflicts: number }> {
+export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; downloaded: number; conflicts: number; error?: string }> {
+  try {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const enabledNorm = new Set([...enabledUris].map(normUri));
   const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && enabledNorm.has(normUri(f.uri)));
+  if (syncedFiles.length === 0 && enabledUris.size > 0) {
+    console.warn('[sync] No files matched enabled URIs. Local:', localFiles.map(f => normUri(f.uri)), 'Enabled:', [...enabledNorm]);
+  }
   const remoteFiles = await listRemoteFiles(cfg);
   const index = await loadIndex();
 
@@ -144,6 +148,10 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
 
   await saveIndex(index);
   return result;
+  } catch (e: any) {
+    console.error('[sync] Error:', e?.message || e);
+    return { uploaded: 0, downloaded: 0, conflicts: 0, error: e?.message || String(e) };
+  }
 }
 
 export async function processOfflineQueue(cfg: WebDAVConfig): Promise<number> {
