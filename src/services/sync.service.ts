@@ -24,12 +24,6 @@ interface OfflineAction {
   timestamp: number;
 }
 
-let cachedConfig: WebDAVConfig | null = null;
-
-export function setSyncConfig(cfg: WebDAVConfig | null) {
-  cachedConfig = cfg;
-}
-
 async function loadIndex(): Promise<SyncIndex> {
   try {
     const raw = await AsyncStorage.getItem(SYNC_INDEX_KEY);
@@ -162,9 +156,10 @@ export async function pullFromRemote(cfg: WebDAVConfig, onProgress?: ProgressFn)
     // Download if: not local, OR remote is newer than last pull
     if (existsLocally && entry && r.lastModified <= entry.remoteMtime) continue;
     const dir = r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : '';
-    const localDir = dir ? root.replace(/\/$/, '') + '/' + dir : root.replace(/\/$/, '');
+    const localDir = dir ? root.replace(/\/$/, '') + '/' + dir : root;
     try { await FileSystem.makeDirectoryAsync(localDir, { intermediates: true }); } catch {}
-    const localUri = localDir + '/' + r.path.split('/').pop()!;
+    const fileName = r.path.includes('/') ? r.path.split('/').pop()! : r.path;
+    const localUri = localDir.replace(/\/$/, '') + '/' + fileName;
     const ok = await downloadFile(cfg, r.path, localUri);
     if (ok) {
       index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };
