@@ -1039,8 +1039,8 @@ export default function SettingsScreen() {
       {/* Sync loading overlay */}
       <Modal visible={syncLoading} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={[styles.resultCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
-            <ActivityIndicator size="large" color={theme.accentColor} style={{ marginBottom: 12 }} />
+          <View style={[styles.resultCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor, paddingVertical: 28, paddingHorizontal: 32, alignItems: 'center' }]}>
+            <ActivityIndicator size="large" color={theme.accentColor} style={{ marginBottom: 14 }} />
             <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Syncing...</Text>
           </View>
         </View>
