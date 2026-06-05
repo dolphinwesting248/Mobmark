@@ -90,19 +90,12 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
   const localFiles = await scanAllFiles(root);
   const enabledNorm = new Set([...enabledUris].map(normUri));
   const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && enabledNorm.has(normUri(f.uri)));
-  console.log('[sync] enabled count:', enabledNorm.size, 'local total:', localFiles.length, 'synced:', syncedFiles.length);
-  if (syncedFiles.length > 0) console.log('[sync] first sync file:', syncedFiles[0].uri, 'rel:', relPath(syncedFiles[0].uri, root));
   const remoteFiles = await listRemoteFilesRecursive(cfg);
-  console.log('[sync] remote count:', remoteFiles.length, 'first:', remoteFiles[0]?.path);
   const index = await loadIndex();
 
   const result = { uploaded: 0, downloaded: 0, conflicts: 0 };
   const remoteMap = new Map(remoteFiles.map(f => [f.path, f]));
-  for (const f of syncedFiles) {
-    const rp = relPath(f.uri, root);
-    const remote = remoteMap.get(rp);
-    console.log('[sync] check local:', rp, 'remote exists:', !!remote);
-  }
+
   const createdDirs = new Set<string>();
 
   for (const f of syncedFiles) {
@@ -157,19 +150,18 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
 
   // Remote files not in local → download
   for (const r of remoteFiles) {
-    if (localFiles.some(f => relPath(f.uri, root) === r.path)) continue;
-    const entry = index[r.path];
-    if (!entry || r.lastModified > entry.remoteMtime) {
-      const dir = r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : '';
-      const localDir = dir ? root.replace(/\/$/, '') + '/' + dir : root.replace(/\/$/, '');
-      const localUri = localDir + '/' + r.path.split('/').pop();
-      // Ensure local dir exists
-      try { await FileSystem.makeDirectoryAsync(localDir, { intermediates: true }); } catch {}
-      const ok = await downloadFile(cfg, r.path, localUri);
-      if (ok) {
-        index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };
-        result.downloaded++;
-      }
+    // Skip if local file exists and is up-to-date
+    const localMatch = localFiles.find(f => relPath(f.uri, root) === r.path);
+    if (localMatch) continue;
+    // Download — file doesn't exist locally
+    const dir = r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : '';
+    const localDir = dir ? root.replace(/\/$/, '') + '/' + dir : root.replace(/\/$/, '');
+    const localUri = localDir + '/' + r.path.split('/').pop();
+    try { await FileSystem.makeDirectoryAsync(localDir, { intermediates: true }); } catch {}
+    const ok = await downloadFile(cfg, r.path, localUri);
+    if (ok) {
+      index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };
+      result.downloaded++;
     }
   }
 
