@@ -84,8 +84,10 @@ function relPath(fileUri: string, root: string): string {
   return f;
 }
 
+export interface SyncResult { count: number; files: string[]; }
+
 /** Push local enabled files to remote — upload only */
-export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; conflicts: number }> {
+export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: SyncResult; conflicts: SyncResult }> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const enabledNorm = new Set([...enabledUris].map(normUri));
@@ -93,7 +95,8 @@ export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>):
   const remoteFiles = await listRemoteFilesRecursive(cfg);
   const index = await loadIndex();
 
-  const result = { uploaded: 0, conflicts: 0 };
+  const uploaded: string[] = [];
+  const conflicts: string[] = [];
   const remoteMap = new Map(remoteFiles.map(f => [f.path, f]));
   const createdDirs = new Set<string>();
 
@@ -110,18 +113,17 @@ export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>):
     }
 
     if (entry && localMtime > entry.localMtime && remote && remote.lastModified > entry.remoteMtime) {
-      // Both changed → conflict: upload with _conflict suffix
       const conflictRp = rp.replace(/\.md$/, '_conflict.md');
       const ok = await uploadFile(cfg, f.uri, conflictRp);
       if (ok) {
         index[rp] = { path: rp, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
-        result.conflicts++;
+        conflicts.push(rp);
       }
     } else if (!entry || localMtime > entry.localMtime) {
       const ok = await uploadFile(cfg, f.uri, rp);
       if (ok) {
         index[rp] = { path: rp, localMtime, remoteMtime: remote ? remote.lastModified : Date.now(), remoteEtag: remote?.etag };
-        result.uploaded++;
+        uploaded.push(rp);
       } else {
         await addOfflineAction({ action: 'upload', path: rp, timestamp: Date.now() });
       }
@@ -129,37 +131,34 @@ export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>):
   }
 
   await saveIndex(index);
-  return result;
+  return { uploaded: { count: uploaded.length, files: uploaded }, conflicts: { count: conflicts.length, files: conflicts } };
 }
 
 /** Pull remote files not present locally (or newer) */
-export async function pullFromRemote(cfg: WebDAVConfig): Promise<number> {
+export async function pullFromRemote(cfg: WebDAVConfig): Promise<SyncResult> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const remoteFiles = await listRemoteFilesRecursive(cfg);
-  console.log('[pull] remote count:', remoteFiles.length, 'paths:', remoteFiles.map(f => f.path));
   const index = await loadIndex();
   const localSet = new Set(localFiles.map(f => relPath(f.uri, root)));
 
-  let downloaded = 0;
+  const files: string[] = [];
   for (const r of remoteFiles) {
-    if (localSet.has(r.path)) { console.log('[pull] skip exists:', r.path); continue; }
+    if (localSet.has(r.path)) continue;
     const entry = index[r.path];
-    if (entry && r.lastModified <= entry.remoteMtime) { console.log('[pull] skip uptodate:', r.path); continue; }
-    console.log('[pull] downloading:', r.path, 'to dir:', r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : 'root');
+    if (entry && r.lastModified <= entry.remoteMtime) continue;
     const dir = r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : '';
     const localDir = dir ? root.replace(/\/$/, '') + '/' + dir : root.replace(/\/$/, '');
     try { await FileSystem.makeDirectoryAsync(localDir, { intermediates: true }); } catch {}
     const localUri = localDir + '/' + r.path.split('/').pop()!;
     const ok = await downloadFile(cfg, r.path, localUri);
-    console.log('[pull] download result:', r.path, ok ? 'OK' : 'FAIL');
     if (ok) {
       index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };
-      downloaded++;
+      files.push(r.path);
     }
   }
   await saveIndex(index);
-  return downloaded;
+  return { count: files.length, files };
 }
 
 /** Process offline queue */
