@@ -30,7 +30,7 @@ import {
   saveTranslateConfig,
 } from "../../src/services/translate.service";
 import { testConnection } from "../../src/services/webdav.service";
-import { syncNow, pullFromRemote } from "../../src/services/sync.service";
+import { pushToRemote, pullFromRemote } from "../../src/services/sync.service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
@@ -1014,7 +1014,7 @@ export default function SettingsScreen() {
                   const enabledUris = new Set<string>(
                     raw ? JSON.parse(raw) : [],
                   );
-                  const r = await syncNow(
+                  const r = await pushToRemote(
                     {
                       url: webdavUrl,
                       username: webdavUser,
@@ -1024,14 +1024,14 @@ export default function SettingsScreen() {
                   );
                   setWebdavTesting(false);
                   setPrompt({
-                    title: "Sync complete",
-                    message: `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}`,
+                    title: "Push complete",
+                    message: `Uploaded: ${r.uploaded}, Conflicts: ${r.conflicts}`,
                     level: "info",
                   });
                 }}
               >
                 <Text style={styles.saveBtnText}>
-                  {webdavTesting ? "Syncing..." : "Sync Now"}
+                  {webdavTesting ? "Pushing..." : "Push to Cloud"}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity

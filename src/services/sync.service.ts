@@ -84,8 +84,8 @@ function relPath(fileUri: string, root: string): string {
   return f;
 }
 
-/** Full sync: compare local vs remote, upload/download as needed */
-export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; downloaded: number; conflicts: number }> {
+/** Push local enabled files to remote — upload only */
+export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; conflicts: number }> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const enabledNorm = new Set([...enabledUris].map(normUri));
@@ -93,7 +93,7 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
   const remoteFiles = await listRemoteFilesRecursive(cfg);
   const index = await loadIndex();
 
-  const result = { uploaded: 0, downloaded: 0, conflicts: 0 };
+  const result = { uploaded: 0, conflicts: 0 };
   const remoteMap = new Map(remoteFiles.map(f => [f.path, f]));
   const createdDirs = new Set<string>();
 
@@ -103,64 +103,27 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
     const remote = remoteMap.get(rp);
     const localMtime = f.lastModified;
 
-    // Ensure parent dir exists remotely
     const dir = rp.includes('/') ? rp.substring(0, rp.lastIndexOf('/')) : '';
     if (dir && !createdDirs.has(dir)) {
       await mkcol(cfg, dir);
       createdDirs.add(dir);
     }
 
-    if (!remote) {
-      const ok = await uploadFile(cfg, f.uri, rp);
+    if (entry && localMtime > entry.localMtime && remote && remote.lastModified > entry.remoteMtime) {
+      // Both changed → conflict: upload with _conflict suffix
+      const conflictRp = rp.replace(/\.md$/, '_conflict.md');
+      const ok = await uploadFile(cfg, f.uri, conflictRp);
       if (ok) {
-        index[rp] = { path: rp, localMtime, remoteMtime: Date.now() };
-        result.uploaded++;
-      } else {
-        await addOfflineAction({ action: 'upload', path: rp, timestamp: Date.now() });
-      }
-    } else if (entry && localMtime > entry.localMtime && remote.lastModified > entry.remoteMtime) {
-      const content = await readFile(f.uri);
-      const conflictPath = f.uri.replace(/\.md$/, '_conflict.md');
-      await writeFile(conflictPath, content);
-      const dlPath = f.uri.replace(/\.md$/, '_remote.md');
-      const dlOk = await downloadFile(cfg, rp, dlPath);
-      if (dlOk) {
-        result.conflicts++;
         index[rp] = { path: rp, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
+        result.conflicts++;
       }
     } else if (!entry || localMtime > entry.localMtime) {
       const ok = await uploadFile(cfg, f.uri, rp);
       if (ok) {
-        index[rp] = { path: rp, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
+        index[rp] = { path: rp, localMtime, remoteMtime: remote ? remote.lastModified : Date.now(), remoteEtag: remote?.etag };
         result.uploaded++;
       } else {
         await addOfflineAction({ action: 'upload', path: rp, timestamp: Date.now() });
-      }
-    } else if (remote.lastModified > entry.remoteMtime) {
-      const ok = await downloadFile(cfg, rp, f.uri);
-      if (ok) {
-        index[rp] = { path: rp, localMtime: remote.lastModified, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
-        result.downloaded++;
-      } else {
-        await addOfflineAction({ action: 'download', path: rp, timestamp: Date.now() });
-      }
-    }
-  }
-
-  // Remote files not in local → download
-  for (const r of remoteFiles) {
-    if (localFiles.some(f => relPath(f.uri, root) === r.path)) continue;
-    const entry = index[r.path];
-    if (!entry || r.lastModified > entry.remoteMtime) {
-      const dir = r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : '';
-      const localDir = dir ? root.replace(/\/$/, '') + '/' + dir : root.replace(/\/$/, '');
-      const localUri = localDir + '/' + r.path.split('/').pop();
-      // Ensure local dir exists
-      try { await FileSystem.makeDirectoryAsync(localDir, { intermediates: true }); } catch {}
-      const ok = await downloadFile(cfg, r.path, localUri);
-      if (ok) {
-        index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };
-        result.downloaded++;
       }
     }
   }
