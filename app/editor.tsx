@@ -13,7 +13,6 @@ import {
   ScrollView,
   ActivityIndicator,
   Image,
-  Dimensions,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -886,16 +885,7 @@ export default function EditorScreen() {
       {/* Image viewer modal */}
       <Modal visible={!!imageViewSrc} transparent animationType="fade" onRequestClose={() => setImageViewSrc('')}>
         <TouchableOpacity style={styles.imageOverlay} activeOpacity={1} onPress={() => setImageViewSrc('')}>
-          <ScrollView
-            maximumZoomScale={4}
-            minimumZoomScale={1}
-            showsHorizontalScrollIndicator={false}
-            showsVerticalScrollIndicator={false}
-            centerContent
-            style={{ flex: 1, width: '100%' }}
-          >
-            <Image source={{ uri: imageViewSrc }} style={{ width: Dimensions.get('window').width, height: Dimensions.get('window').height * 0.6 }} resizeMode="contain" />
-          </ScrollView>
+          <Image source={{ uri: imageViewSrc }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
           {imageViewAlt ? (
             <View style={styles.imageAltBar}>
               <Text style={styles.imageAltText} numberOfLines={2}>{imageViewAlt}</Text>
