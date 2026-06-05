@@ -13,6 +13,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Image,
+  Dimensions,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -86,6 +87,7 @@ export default function EditorScreen() {
   const [tableEditVisible, setTableEditVisible] = useState(false);
   const [tableEditTables, setTableEditTables] = useState<string[]>([]);
   const [imageViewSrc, setImageViewSrc] = useState('');
+  const [imageViewAlt, setImageViewAlt] = useState('');
   const translateScrollRef = useRef<ScrollView>(null);
   const twRef = useRef<{ buffer: string; pos: number; timer: ReturnType<typeof setTimeout> | null }>({ buffer: '', pos: 0, timer: null });
   const pendingModeSwitchRef = useRef(false);
@@ -224,6 +226,7 @@ export default function EditorScreen() {
         Linking.openURL(data.url).catch(() => {});
       } else if (data.type === 'imageView' && data.src) {
         setImageViewSrc(data.src);
+        setImageViewAlt(data.alt || '');
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
       } else if (data.type === 'contextmenu') {
@@ -884,16 +887,20 @@ export default function EditorScreen() {
       <Modal visible={!!imageViewSrc} transparent animationType="fade" onRequestClose={() => setImageViewSrc('')}>
         <TouchableOpacity style={styles.imageOverlay} activeOpacity={1} onPress={() => setImageViewSrc('')}>
           <ScrollView
-            style={styles.imageScroll}
-            contentContainerStyle={styles.imageScrollContent}
             maximumZoomScale={4}
             minimumZoomScale={1}
             showsHorizontalScrollIndicator={false}
             showsVerticalScrollIndicator={false}
             centerContent
+            style={{ flex: 1, width: '100%' }}
           >
-            <Image source={{ uri: imageViewSrc }} style={styles.imageFull} resizeMode="contain" />
+            <Image source={{ uri: imageViewSrc }} style={{ width: Dimensions.get('window').width, height: Dimensions.get('window').height * 0.6 }} resizeMode="contain" />
           </ScrollView>
+          {imageViewAlt ? (
+            <View style={styles.imageAltBar}>
+              <Text style={styles.imageAltText} numberOfLines={2}>{imageViewAlt}</Text>
+            </View>
+          ) : null}
           <TouchableOpacity style={styles.imageCloseBtn} onPress={() => setImageViewSrc('')}>
             <Ionicons name="close-circle" size={32} color="rgba(255,255,255,0.8)" />
           </TouchableOpacity>
@@ -1102,9 +1109,8 @@ const styles = StyleSheet.create({
     top: 0, left: 0, right: 0, bottom: 0,
   },
   imageOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center' },
-  imageScroll: { flex: 1, width: '100%' },
-  imageScrollContent: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  imageFull: { width: '100%', height: '100%' },
+  imageAltBar: { position: 'absolute', bottom: 40, left: 20, right: 20, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },
+  imageAltText: { color: 'rgba(255,255,255,0.85)', fontSize: 14, textAlign: 'center' },
   imageCloseBtn: { position: 'absolute', top: 48, right: 16, zIndex: 10 },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,

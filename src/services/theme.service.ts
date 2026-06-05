@@ -388,7 +388,7 @@ document.addEventListener('click', function(e) {
   var img = e.target.closest('img');
   if (img && img.src) {
     e.preventDefault();
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'imageView', src: img.src}));
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'imageView', src: img.src, alt: img.getAttribute('alt') || ''}));
   }
 });
 var ctxRange = null, ctxTapOnSel = false;
