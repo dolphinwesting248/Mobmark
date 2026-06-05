@@ -77,7 +77,7 @@ async function scanAllFiles(dirUri: string): Promise<FileInfo[]> {
 }
 
 /** Full sync: compare local vs remote, upload/download as needed */
-export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; downloaded: number; conflicts: number }> {
+export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; downloaded: number; conflicts: number; skipped: number }> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const enabledNorm = new Set([...enabledUris].map(normUri));
@@ -85,65 +85,72 @@ export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Prom
   const remoteFiles = await listRemoteFiles(cfg);
   const index = await loadIndex();
 
-  const result = { uploaded: 0, downloaded: 0, conflicts: 0 };
+  const result = { uploaded: 0, downloaded: 0, conflicts: 0, skipped: 0 };
   const remoteMap = new Map(remoteFiles.map(f => [f.path, f]));
 
-  // Check local files: upload new/changed, handle conflicts
+  // Compute relative path from root
+  function relPath(fileUri: string): string {
+    return fileUri.replace(root, '').replace(/^\//, '');
+  }
+
+  // Deduplicate: skip files with same relPath (keep first)
+  const seenPaths = new Set<string>();
+  const deduped: FileInfo[] = [];
   for (const f of syncedFiles) {
-    const entry = index[f.name];
-    const remote = remoteMap.get(f.name);
+    const rp = relPath(f.uri);
+    if (seenPaths.has(rp)) { result.skipped++; continue; }
+    seenPaths.add(rp);
+    deduped.push(f);
+  }
+
+  // Check local files: upload new/changed, handle conflicts
+  for (const f of deduped) {
+    const rp = relPath(f.uri);
+    const entry = index[rp];
+    const remote = remoteMap.get(rp);
     const localMtime = f.lastModified;
 
     if (!remote) {
-      // New local file → upload
-      const ok = await uploadFile(cfg, f.uri, f.name);
+      const ok = await uploadFile(cfg, f.uri, rp);
       if (ok) {
-        index[f.name] = { path: f.name, localMtime, remoteMtime: Date.now() };
+        index[rp] = { path: rp, localMtime, remoteMtime: Date.now() };
         result.uploaded++;
       } else {
-        await addOfflineAction({ action: 'upload', path: f.name, timestamp: Date.now() });
+        await addOfflineAction({ action: 'upload', path: rp, timestamp: Date.now() });
       }
     } else if (entry && localMtime > entry.localMtime && remote.lastModified > entry.remoteMtime) {
-      // Both changed → conflict
       const content = await readFile(f.uri);
       const conflictName = f.name.replace(/\.md$/, '_conflict.md');
-      await writeFile(root + '/' + conflictName, content);
-      // Download remote version
-      const localUri = root + '/' + f.name.replace('.md', '_remote.md');
-      const dlOk = await downloadFile(cfg, f.name, localUri);
-      if (dlOk) {
-        result.conflicts++;
-        index[f.name] = { path: f.name, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
-      }
+      await writeFile(f.uri.substring(0, f.uri.lastIndexOf('/') + 1) + conflictName, content);
+      result.conflicts++;
+      index[rp] = { path: rp, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
     } else if (!entry || localMtime > entry.localMtime) {
-      // Local changed → upload
-      const ok = await uploadFile(cfg, f.uri, f.name);
+      const ok = await uploadFile(cfg, f.uri, rp);
       if (ok) {
-        index[f.name] = { path: f.name, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
+        index[rp] = { path: rp, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
         result.uploaded++;
       } else {
-        await addOfflineAction({ action: 'upload', path: f.name, timestamp: Date.now() });
+        await addOfflineAction({ action: 'upload', path: rp, timestamp: Date.now() });
       }
     } else if (remote.lastModified > entry.remoteMtime) {
-      // Remote changed → download
-      const localUri = root + '/' + f.name;
-      const ok = await downloadFile(cfg, f.name, localUri);
+      const ok = await downloadFile(cfg, rp, f.uri);
       if (ok) {
-        index[f.name] = { path: f.name, localMtime: remote.lastModified, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
+        index[rp] = { path: rp, localMtime: remote.lastModified, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
         result.downloaded++;
       } else {
-        await addOfflineAction({ action: 'download', path: f.name, timestamp: Date.now() });
+        await addOfflineAction({ action: 'download', path: rp, timestamp: Date.now() });
       }
     }
   }
 
   // Check remote files not in local → download
+  const localPaths = new Set(syncedFiles.map(f => relPath(f.uri)));
   for (const r of remoteFiles) {
     if (!r.path.endsWith('.md')) continue;
-    if (localFiles.some(f => f.name === r.path)) continue;
+    if (localPaths.has(r.path)) continue;
     const entry = index[r.path];
     if (!entry || r.lastModified > entry.remoteMtime) {
-      const localUri = root + '/' + r.path;
+      const localUri = root + r.path;
       const ok = await downloadFile(cfg, r.path, localUri);
       if (ok) {
         index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };

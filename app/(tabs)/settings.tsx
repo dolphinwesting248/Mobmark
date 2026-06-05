@@ -970,6 +970,7 @@ export default function SettingsScreen() {
                   placeholderTextColor={theme.mutedColor}
                   autoCapitalize="none"
                   autoCorrect={false}
+                  placeholder="Password"
                 />
               </View>
               <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
@@ -1007,17 +1008,24 @@ export default function SettingsScreen() {
                 ]}
                 onPress={async () => {
                   setWebdavTesting(true);
-                  const raw = await AsyncStorage.getItem('mobmark_sync_enabled');
-                  const enabledUris = new Set<string>(raw ? JSON.parse(raw) : []);
-                  const r = await syncNow({
-                    url: webdavUrl,
-                    username: webdavUser,
-                    password: webdavPass,
-                  }, enabledUris);
+                  const raw = await AsyncStorage.getItem(
+                    "mobmark_sync_enabled",
+                  );
+                  const enabledUris = new Set<string>(
+                    raw ? JSON.parse(raw) : [],
+                  );
+                  const r = await syncNow(
+                    {
+                      url: webdavUrl,
+                      username: webdavUser,
+                      password: webdavPass,
+                    },
+                    enabledUris,
+                  );
                   setWebdavTesting(false);
                   setPrompt({
                     title: "Sync complete",
-                    message: `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}`,
+                    message: `Uploaded: ${r.uploaded}, Downloaded: ${r.downloaded}, Conflicts: ${r.conflicts}${r.skipped > 0 ? `, Skipped: ${r.skipped} (duplicate names)` : ''}`,
                     level: "info",
                   });
                 }}
