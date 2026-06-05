@@ -36,10 +36,12 @@ export function FileContextMenu({ visible, fileName, isDirectory, isPinned, sync
             <Text style={[styles.rowText, { color: isPinned ? theme.accentColor : theme.textColor }]}>{isPinned ? 'Unpin' : 'Pin to top'}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.row} onPress={onToggleSync}>
-            <Ionicons name={syncEnabled ? 'cloud-done' : 'cloud-outline'} size={20} color={syncEnabled ? theme.accentColor : theme.mutedColor} style={styles.icon} />
-            <Text style={[styles.rowText, { color: syncEnabled ? theme.accentColor : theme.textColor }]}>{syncEnabled ? 'Syncing' : 'Enable sync'}</Text>
-          </TouchableOpacity>
+          {!isDirectory && (
+            <TouchableOpacity style={styles.row} onPress={onToggleSync}>
+              <Ionicons name={syncEnabled ? 'cloud-done' : 'cloud-outline'} size={20} color={syncEnabled ? theme.accentColor : theme.mutedColor} style={styles.icon} />
+              <Text style={[styles.rowText, { color: syncEnabled ? theme.accentColor : theme.textColor }]}>{syncEnabled ? 'Syncing' : 'Enable sync'}</Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity style={styles.row} onPress={onRename}>
             <Ionicons name="pencil-outline" size={20} color={theme.mutedColor} style={styles.icon} />

@@ -54,29 +54,18 @@ async function popOfflineQueue(): Promise<OfflineAction[]> {
   return JSON.parse(raw) as OfflineAction[];
 }
 
-/** Normalize URI for comparison — strip trailing slash, decode URI components */
+/** Normalize URI for comparison — decode URI components */
 function normUri(uri: string): string {
-  try { return decodeURIComponent(uri).replace(/\/$/, ''); }
-  catch { return uri.replace(/\/$/, ''); }
-}
-
-/** Check if a file should be synced based on enabled URIs (file itself or parent folder enabled) */
-function isSyncEnabled(fileUri: string, fileParentUri: string, enabledUris: Set<string>): boolean {
-  const fNorm = normUri(fileUri);
-  const pNorm = normUri(fileParentUri);
-  for (const u of enabledUris) {
-    const un = normUri(u);
-    if (un === fNorm) return true;
-    if (un === pNorm) return true;
-  }
-  return false;
+  try { return decodeURIComponent(uri); }
+  catch { return uri; }
 }
 
 /** Full sync: compare local vs remote, upload/download as needed */
 export async function syncNow(cfg: WebDAVConfig, enabledUris: Set<string>): Promise<{ uploaded: number; downloaded: number; conflicts: number }> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanDirectory(root);
-  const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && isSyncEnabled(f.uri, f.uri.substring(0, f.uri.lastIndexOf('/')), enabledUris));
+  const enabledNorm = new Set([...enabledUris].map(normUri));
+  const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && enabledNorm.has(normUri(f.uri)));
   console.log('[sync] enabledUris:', [...enabledUris], 'total local:', localFiles.length, 'synced:', syncedFiles.length);
   const remoteFiles = await listRemoteFiles(cfg);
   console.log('[sync] remote files:', remoteFiles.length);
