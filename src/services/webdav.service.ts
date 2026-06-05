@@ -1,6 +1,6 @@
 // src/services/webdav.service.ts
 
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 
 export interface WebDAVConfig {
   url: string;
