@@ -254,6 +254,19 @@ export default function FileListScreen() {
     setDeleteConfirmTarget(null);
     removeRecentFile(file.uri);
     await deleteFile(file.uri);
+    // Clean up pinned/sync URIs
+    if (pinnedUris.has(file.uri)) {
+      const next = new Set(pinnedUris);
+      next.delete(file.uri);
+      setPinnedUris(next);
+      await AsyncStorage.setItem(PINNED_KEY, JSON.stringify([...next]));
+    }
+    if (syncEnabledUris.has(file.uri)) {
+      const next = new Set(syncEnabledUris);
+      next.delete(file.uri);
+      setSyncEnabledUris(next);
+      await AsyncStorage.setItem(SYNC_ENABLED_KEY, JSON.stringify([...next]));
+    }
     loadFiles();
   };
 
@@ -267,9 +280,22 @@ export default function FileListScreen() {
   const handleMoveFile = async (targetDir: string) => {
     const file = moveTarget;
     if (!file) return;
+    const oldUri = file.uri;
+    const newUri = targetDir.replace(/\/$/, '') + '/' + file.name;
     setMoveTarget(null);
     try {
       await moveFile(file.uri, targetDir);
+      // Update pinned/sync URIs to new location
+      if (pinnedUris.has(oldUri)) {
+        const next = new Set(pinnedUris); next.delete(oldUri); next.add(newUri);
+        setPinnedUris(next);
+        await AsyncStorage.setItem(PINNED_KEY, JSON.stringify([...next]));
+      }
+      if (syncEnabledUris.has(oldUri)) {
+        const next = new Set(syncEnabledUris); next.delete(oldUri); next.add(newUri);
+        setSyncEnabledUris(next);
+        await AsyncStorage.setItem(SYNC_ENABLED_KEY, JSON.stringify([...next]));
+      }
       loadFiles();
     } catch (err: any) {
       if (err?.message === 'FILE_EXISTS') setPrompt({ title: 'Error', message: 'A file with this name already exists in the target folder.', level: 'error' });
@@ -431,6 +457,7 @@ export default function FileListScreen() {
           <FileListItem
             file={item}
             isPinned={pinnedUris.has(item.uri)}
+            syncEnabled={syncEnabledUris.has(item.uri)}
             onPress={() => handleOpenFile(item)}
             onLongPress={() => handleLongPress(item)}
           />

@@ -10,16 +10,17 @@ import { useTheme } from '../hooks/useTheme';
 interface Props {
   file: FileInfo;
   isPinned?: boolean;
+  syncEnabled?: boolean;
   onPress: () => void;
   onLongPress: () => void;
 }
 
-export function FileListItem({ file, isPinned, onPress, onLongPress }: Props) {
+export function FileListItem({ file, isPinned, syncEnabled, onPress, onLongPress }: Props) {
   const { theme } = useTheme();
 
   return (
     <TouchableOpacity
-      style={[styles.container, { borderBottomColor: theme.borderColor, backgroundColor: isPinned ? (theme.accentColor + '0c') : 'transparent' }]}
+      style={[styles.container, { borderBottomColor: theme.borderColor, backgroundColor: isPinned ? (theme.accentColor + '0c') : syncEnabled ? (theme.accentColor + '08') : 'transparent' }]}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={500}
@@ -42,6 +43,9 @@ export function FileListItem({ file, isPinned, onPress, onLongPress }: Props) {
           </Text>
         )}
       </View>
+      {syncEnabled && (
+        <Ionicons name="cloud-done" size={14} color={theme.accentColor} style={{ marginLeft: 8 }} />
+      )}
       {isPinned && (
         <Ionicons name="pin" size={14} color={theme.accentColor} style={{ marginLeft: 8 }} />
       )}
