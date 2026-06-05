@@ -11,7 +11,6 @@ import {
   TextInput,
   Animated,
   LayoutAnimation,
-  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
@@ -31,7 +30,7 @@ import {
   saveTranslateConfig,
 } from "../../src/services/translate.service";
 import { testConnection } from "../../src/services/webdav.service";
-import { pushToRemote, pullFromRemote, SyncResult } from "../../src/services/sync.service";
+import { pushToRemote, pullFromRemote } from "../../src/services/sync.service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
@@ -895,7 +894,7 @@ export default function SettingsScreen() {
         visible={syncModalVisible}
         transparent
         animationType="fade"
-        onRequestClose={() => { setSyncModalVisible(false); setWebdavTesting(false); }}
+        onRequestClose={() => setSyncModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
           <View
@@ -916,7 +915,7 @@ export default function SettingsScreen() {
               <Text style={[styles.modalTitle, { color: theme.headingColor }]}>
                 WebDAV
               </Text>
-              <TouchableOpacity onPress={() => { setSyncModalVisible(false); setWebdavTesting(false); }}>
+              <TouchableOpacity onPress={() => setSyncModalVisible(false)}>
                 <Text style={[styles.modalClose, { color: theme.mutedColor }]}>
                   ✕
                 </Text>
@@ -976,46 +975,78 @@ export default function SettingsScreen() {
               </View>
               <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
                 <TouchableOpacity
-                  style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }]}
+                  style={[
+                    styles.syncBtn,
+                    { backgroundColor: theme.accentColor, flex: 1 },
+                  ]}
                   onPress={async () => {
                     setWebdavTesting(true);
-                    const ok = await testConnection({ url: webdavUrl, username: webdavUser, password: webdavPass });
+                    const ok = await testConnection({
+                      url: webdavUrl,
+                      username: webdavUser,
+                      password: webdavPass,
+                    });
                     setWebdavTesting(false);
-                    setPrompt({ title: ok ? "Connected" : "Error", message: ok ? "WebDAV connection successful." : "Connection failed. Check URL and credentials.", level: ok ? "info" : "error" });
+                    setPrompt({
+                      title: ok ? "Connected" : "Error",
+                      message: ok
+                        ? "WebDAV connection successful."
+                        : "Connection failed. Check URL and credentials.",
+                      level: ok ? "info" : "error",
+                    });
                   }}
                 >
-                  {webdavTesting && <ActivityIndicator size="small" color="#fff" />}
-                  <Text style={styles.saveBtnText}>{webdavTesting ? "Testing..." : "Test Connection"}</Text>
+                  <Text style={styles.saveBtnText}>
+                    {webdavTesting ? "Testing..." : "Test Connection"}
+                  </Text>
                 </TouchableOpacity>
               </View>
               <TouchableOpacity
-                style={[styles.syncBtn, { backgroundColor: theme.accentColor + "cc", marginTop: 8, flexDirection: 'row', justifyContent: 'center', gap: 6 }]}
+                style={[
+                  styles.syncBtn,
+                  { backgroundColor: theme.accentColor + "cc", marginTop: 8 },
+                ]}
                 onPress={async () => {
                   setWebdavTesting(true);
-                  const raw = await AsyncStorage.getItem("mobmark_sync_enabled");
-                  const enabledUris = new Set<string>(raw ? JSON.parse(raw) : []);
-                  const r = await pushToRemote({ url: webdavUrl, username: webdavUser, password: webdavPass }, enabledUris);
+                  const raw = await AsyncStorage.getItem(
+                    "mobmark_sync_enabled",
+                  );
+                  const enabledUris = new Set<string>(
+                    raw ? JSON.parse(raw) : [],
+                  );
+                  const r = await pushToRemote(
+                    {
+                      url: webdavUrl,
+                      username: webdavUser,
+                      password: webdavPass,
+                    },
+                    enabledUris,
+                  );
                   setWebdavTesting(false);
-                  const parts: string[] = [];
-                  if (r.uploaded.files.length > 0) parts.push('Uploaded:\n' + r.uploaded.files.join('\n'));
-                  if (r.conflicts.files.length > 0) parts.push('Conflicts:\n' + r.conflicts.files.join('\n'));
-                  setPrompt({ title: "Push complete", message: parts.join('\n\n') || 'No changes.', level: "info" });
+                  const pushMsg = [r.uploaded.length > 0 ? 'Uploaded:\n' + r.uploaded.map((p: string) => '  + ' + p).join('\n') : '', r.conflicts.length > 0 ? 'Conflicts:\n' + r.conflicts.map((p: string) => '  ⚠ ' + p).join('\n') : ''].filter(Boolean).join('\n\n');
+                  setPrompt({
+                    title: "Push complete",
+                    message: pushMsg || "No changes to push.",
+                    level: "info",
+                  });
                 }}
               >
-                {webdavTesting && <ActivityIndicator size="small" color="#fff" />}
-                <Text style={styles.saveBtnText}>{webdavTesting ? "Pushing..." : "Push to Cloud"}</Text>
+                <Text style={styles.saveBtnText}>
+                  {webdavTesting ? "Pushing..." : "Push to Cloud"}
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.syncBtn, { backgroundColor: theme.accentColor + '99', marginTop: 8, flexDirection: 'row', justifyContent: 'center', gap: 6 }]}
+                style={[styles.syncBtn, { backgroundColor: theme.accentColor + '99', marginTop: 8 }]}
                 onPress={async () => {
                   setWebdavTesting(true);
-                  const r = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass });
+                  const n = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass });
                   setWebdavTesting(false);
-                  setPrompt({ title: "Pull complete", message: r.files.length > 0 ? 'Downloaded:\n' + r.files.join('\n') : 'All files up to date.', level: "info" });
+                  setPrompt({ title: "Download complete", message: n.length > 0 ? "Downloaded:\n" + n.map((p: string) => "  ↓ " + p).join("\n") : "No new files to download.", level: "info" });
                 }}
               >
-                {webdavTesting && <ActivityIndicator size="small" color="#fff" />}
-                <Text style={styles.saveBtnText}>{webdavTesting ? "Pulling..." : "Pull from Cloud"}</Text>
+                <Text style={styles.saveBtnText}>
+                  {webdavTesting ? "Pulling..." : "Pull from Cloud"}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
