@@ -108,6 +108,7 @@ export interface AppPreferences {
   webdavConfig: WebDAVConfig;
   restConfig: RestSyncConfig;
   aiConfig: AIConfig;
+  aiQuickCommands: string[];
 }
 
 /** Global app state */
@@ -156,6 +157,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   webdavConfig: { url: '', username: '', password: '' },
   restConfig: { url: '', token: '' },
   aiConfig: { endpoint: '', apiKey: '', model: '' },
+  aiQuickCommands: ['翻译', '解释', '总结', '展开说明'],
 };
 
 /** Initial app state */

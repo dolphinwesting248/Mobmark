@@ -16,6 +16,7 @@ import {
 import { WebView } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../hooks/useTheme";
+import { useApp } from "../context/AppContext";
 import { AIMessage, AISession } from "../types";
 import { chatStream } from "../services/ai.service";
 import { markdownToHTML, KATEX_CSS } from "../services/markdown.service";
@@ -49,6 +50,8 @@ interface Props {
 
 export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
   const { theme } = useTheme();
+  const { state } = useApp();
+  const quickCommands = state.preferences.aiQuickCommands;
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [sessions, setSessions] = useState<AISession[]>([]);
@@ -344,7 +347,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
 
           {/* Quick commands */}
           <View style={[styles.cmdRow, { borderTopColor: theme.borderColor }]}>
-            {['翻译', '解释', '总结', '展开说明'].map((cmd) => (
+            {quickCommands.map((cmd) => (
               <TouchableOpacity
                 key={cmd}
                 style={[styles.cmdChip, { borderColor: theme.borderColor }]}

@@ -85,6 +85,8 @@ export default function SettingsScreen() {
     level: "info" | "warning" | "error";
   } | null>(null);
   const [aiModalVisible, setAiModalVisible] = useState(false);
+  const [cmdModalVisible, setCmdModalVisible] = useState(false);
+  const [aiQuickCommands, setAiQuickCommands] = useState(state.preferences.aiQuickCommands);
   const [aiEndpoint, setAiEndpoint] = useState("");
   const [aiApiKey, setAiApiKey] = useState("");
   const [aiModel, setAiModel] = useState("");
@@ -165,10 +167,11 @@ export default function SettingsScreen() {
         syncProviderType,
         webdavConfig,
         restConfig,
+        aiQuickCommands,
       });
     }, 600);
     return () => clearTimeout(timer);
-  }, [syncProviderType, webdavConfig, restConfig]);
+  }, [syncProviderType, webdavConfig, restConfig, aiQuickCommands]);
 
   // Auto-save font size on change (debounced)
   useEffect(() => {
@@ -319,6 +322,16 @@ export default function SettingsScreen() {
             </Text>
             <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
           </TouchableOpacity>
+
+          <TouchableOpacity style={styles.listRow} onPress={() => setCmdModalVisible(true)}>
+            <Ionicons name="flash-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Quick Commands</Text>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
+              {aiQuickCommands.length} commands
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+          </TouchableOpacity>
         </View>
 
         {/* CLOUD section */}
@@ -385,6 +398,46 @@ export default function SettingsScreen() {
                 {importing ? "Importing..." : "Import CSS theme"}
               </Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Quick commands modal */}
+      <Modal visible={cmdModalVisible} transparent animationType="fade" onRequestClose={() => setCmdModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Quick Commands</Text>
+              <TouchableOpacity onPress={() => setCmdModalVisible(false)}>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={{ paddingHorizontal: 16, paddingVertical: 8, maxHeight: 320 }}>
+              <ScrollView showsVerticalScrollIndicator>
+                {aiQuickCommands.map((cmd, idx) => (
+                  <View key={idx} style={[styles.cmdRow2, { borderBottomColor: theme.borderColor }]}>
+                    <TextInput
+                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor, flex: 1 }]}
+                      value={cmd}
+                      onChangeText={v => {
+                        const next = [...aiQuickCommands];
+                        next[idx] = v;
+                        setAiQuickCommands(next);
+                      }}
+                    />
+                    <TouchableOpacity onPress={() => setAiQuickCommands(aiQuickCommands.filter((_, i) => i !== idx))}>
+                      <Ionicons name="close-circle" size={22} color="#c0392b" style={{ marginLeft: 10 }} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </ScrollView>
+              <TouchableOpacity
+                style={[styles.syncBtn, { backgroundColor: theme.accentColor, marginTop: 10 }]}
+                onPress={() => setAiQuickCommands([...aiQuickCommands, ''])}
+              >
+                <Text style={styles.saveBtnText}>+ Add</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -959,4 +1012,5 @@ const styles = StyleSheet.create({
   resultCard: { width: 300, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
   resultLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4, marginTop: 4 },
   resultItem: { fontSize: 13, paddingVertical: 3, paddingLeft: 8 },
+  cmdRow2: { flexDirection: "row", alignItems: "center", paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
 });
