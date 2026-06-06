@@ -61,6 +61,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
 
   const persist = useCallback(
     (updated: AISession[]) => {
+      sessionsRef.current = updated;
       setSessions(updated);
       saveSessions(fileUri, updated);
     },
