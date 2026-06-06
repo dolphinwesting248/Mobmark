@@ -603,7 +603,7 @@ export default function FileListScreen() {
 
       {/* Selection action bar */}
       {selecting && (
-        <View style={[styles.selectBar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: insets.bottom }]}>
+        <View style={[styles.selectBar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: insets.bottom + 52 }]}>
           <TouchableOpacity style={styles.selectAction} onPress={handleBulkTogglePin}>
             <Ionicons name="pin-outline" size={22} color={colors.accent} />
             <Text style={{ fontSize: 11, color: colors.accent, marginTop: 2 }}>Pin</Text>

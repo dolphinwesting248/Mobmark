@@ -23,7 +23,7 @@ export function FileListItem({ file, isPinned, syncEnabled, selecting, isSelecte
 
   return (
     <TouchableOpacity
-      style={[styles.container, { borderBottomColor: theme.borderColor }, isSelected && { backgroundColor: theme.accentColor + '10' }]}
+      style={[styles.container, { borderBottomColor: theme.borderColor }, isSelected && { backgroundColor: theme.accentColor + '15', borderLeftWidth: 3, borderLeftColor: theme.accentColor }]}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={selecting ? 200 : 500}
