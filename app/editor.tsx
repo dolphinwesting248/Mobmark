@@ -935,7 +935,6 @@ export default function EditorScreen() {
               ref={translateScrollRef}
               style={styles.translateBody}
               showsVerticalScrollIndicator
-              onContentSizeChange={() => translateScrollRef.current?.scrollToEnd({ animated: false })}
             >
               {translateError ? (
                 <Text style={[styles.translateError, { color: '#d32f2f' }]}>{translateError}</Text>
