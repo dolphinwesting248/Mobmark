@@ -36,7 +36,7 @@ export function FileListItem({ file, isPinned, syncEnabled, selecting, isSelecte
       />
       <View style={styles.info}>
         <View style={styles.nameRow}>
-          {isPinned && !selecting && (
+          {isPinned && (
             <Ionicons name="pin" size={11} color={theme.accentColor} style={{ marginRight: 4 }} />
           )}
           <Text style={[styles.name, { color: theme.headingColor }]} numberOfLines={1}>
