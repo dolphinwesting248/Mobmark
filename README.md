@@ -1,15 +1,22 @@
 # Mobmark
 
-移动端 Markdown 编辑器，基于 React Native (Expo) + TypeScript 构建
+移动端 Markdown 编辑器，基于 React Native (Expo) + TypeScript 构建，Android 平台运行。
 
 ## 核心功能
 
 ### 编辑与预览
 
 - **双 WebView 架构** — 预览（HTML 渲染）和编辑（contentEditable）独立 WebView，状态同步
-- **编辑模式** — 源码编辑，工具栏快捷插入格式化语法，选中文字自动包裹，支持撤销/重做
+- **编辑模式** — 源码编辑，工具栏快捷插入格式化语法，选中文字自动包裹，支持撤销/重做、查找替换
 - **预览模式** — marked.js 渲染，highlight.js 语法高亮，KaTeX 数学公式，自定义 CSS 主题
-- **模式切换** — 编辑→预览自动同步内容（防 debounce 丢数据），预览→编辑直接切换，翻页位置记忆
+- **模式切换** — 编辑→预览自动同步内容（防 debounce 丢数据），预览→编辑直接切换，翻页位置记忆，切换加载遮罩
+
+### 编辑性能优化
+
+- 增量内容更新 — JS 注入 `innerText`，避免完整 HTML 重建
+- 预览模式下跳过 editorHTML 重建
+- 大纲提取 debounce、统计信息 throttle
+- 大文件编辑进度条恢复
 
 ### Markdown 语法支持
 
@@ -54,6 +61,13 @@
 - 编辑模式顶部 header 栏 ↶ ↷ 按钮，分列文件名两侧
 - 实心/空心图标实时反映可撤销/重做状态
 
+### 查找与替换
+
+- 编辑/预览模式统一的搜索栏
+- 大小写敏感切换
+- 编辑模式下支持替换和全部替换，替换后自动更新匹配计数
+- 替换栏可折叠，点击 ⇄ 按钮切换显示
+
 ### 图片查看
 
 - 预览模式点击图片进入全屏模态框
@@ -68,18 +82,20 @@
 
 ### 文件管理
 
-- 文件夹树形导航，淡入淡出动画
+- 文件夹树形导航
 - 创建/重命名/移动/删除/分享/导入 `.md` 文件
 - 新建文件夹、文件置顶、同步开关
 - 最近文件记录，快速访问
+- iOS 风格分组列表（Pinned / Files 分节）
 - 硬返回键处理，右滑返回上级目录
 
-### WebDAV 同步
+### 同步
 
-- 坚果云等 WebDAV 服务对接
+- **多后端架构** — 统一的 `SyncProvider` 接口，独立配置存储
+- **WebDAV** — 坚果云等 WebDAV 服务对接（Basic Auth）
+- **REST API** — 自建服务器同步（Bearer Token），配套一键启动脚本
 - 配置文件级别同步开关，仅同步已启用文件
-- Push to Cloud — 上传本地变更到远程
-- Pull from Cloud — 下载远程文件到本地
+- Push to Cloud / Pull from Cloud
 - 冲突检测 — 双方均有修改时另存为 `_conflict.md`
 - 离线队列 — 无网络时暂存操作，恢复后重试
 - 进度条 + 结果文件列表展示
@@ -87,9 +103,10 @@
 
 ### 设置页
 
-- Appearance：主题选择、编辑器字号
-- Editing：工具栏快捷键管理、翻译 API 配置
-- Cloud：WebDAV 连接配置 
+- iOS 风格分组列表：Appearance / Editing / Cloud 三大分区
+- Appearance：主题选择、编辑器字号（10-30 步进调节）
+- Editing：工具栏快捷键管理（启用/禁用 + 点击交换排序）、翻译 API 配置
+- Cloud：同步方式选择（WebDAV / REST API）、连接配置、Test Connection、Push/Pull
 
 ### 其他
 
@@ -98,6 +115,30 @@
 - 文件列表/编辑页面切换动画
 - Tab 栏浮动胶囊设计，与分页导航栏风格统一
 - 阅读进度百分比显示
+
+## 同步服务端
+
+`scripts/` 目录下提供 Python 和 Node.js 一键启动脚本：
+
+```bash
+# Python (零依赖)
+python scripts/server.py
+
+# Node.js (零依赖)
+node scripts/server.js
+
+# 自定义配置
+PORT=9090 TOKEN=mysecret DATA_DIR=/path/to/data LOG=basic python server.py
+```
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `PORT` | `8080` | 服务端口 |
+| `TOKEN` | `mobmark` | 认证令牌 |
+| `DATA_DIR` | `./mobmark-data` | 文件存储目录 |
+| `LOG` | `full` | 日志级别：full / basic / none |
+
+Mobmark 中选 REST API provider，填入 `http://<服务器IP>:8080` 和对应 token 即可同步。
 
 ## 技术栈
 
@@ -112,13 +153,13 @@
 | 图标 | @expo/vector-icons (Ionicons) |
 | 文档选择 | expo-document-picker |
 | 分享 | expo-sharing |
-| 同步 | WebDAV (fetch + Basic Auth) |
+| 同步 | WebDAV + REST API（多后端 provider 架构） |
 
 ## 开发
 
 ```bash
 npm install
-npx expo start 
+npx expo start
 ```
 
 ## 项目结构
@@ -140,7 +181,10 @@ src/
     file.service.ts              # 文件系统操作
     translate.service.ts         # 翻译 API 流式调用（SSE）
     webdav.service.ts            # WebDAV 客户端
-    sync.service.ts              # 同步引擎
+    sync.provider.ts             # 同步接口定义
+    sync.webdav.ts               # WebDAV provider
+    sync.rest.ts                 # REST API provider
+    sync.service.ts              # 同步引擎（push/pull/冲突检测）
     katex-css.ts                 # KaTeX CSS 嵌入
   hooks/useTheme.ts              # 主题 Hook
   components/                    # UI 组件
@@ -158,6 +202,9 @@ src/
   themes/
     default.ts                   # Light 预设 CSS
     dark.ts                      # Dark 预设 CSS
+scripts/
+  server.py                      # Python REST 同步服务端
+  server.js                      # Node.js REST 同步服务端
 ```
 
 ## 许可证
