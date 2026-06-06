@@ -54,12 +54,23 @@ export type ToolbarKey = (typeof TOOLBAR_KEYS)[number];
 
 export const DEFAULT_TOOLBAR_ORDER: ToolbarKey[] = [...TOOLBAR_KEYS];
 
+/** Remote file entry from sync provider */
+export interface RemoteFile {
+  path: string;
+  lastModified: number;
+  size: number;
+  etag?: string;
+}
+
+export type SyncProviderType = 'webdav' | 'rest';
+
 /** User preferences */
 export interface AppPreferences {
   defaultDir: string;
   fontSize: number;
   toolbarOrder: ToolbarKey[];
   toolbarDisabled: ToolbarKey[];
+  syncProviderType: SyncProviderType;
   webdavUrl: string;
   webdavUser: string;
   webdavPass: string;
@@ -108,6 +119,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   fontSize: 15,
   toolbarOrder: DEFAULT_TOOLBAR_ORDER,
   toolbarDisabled: [],
+  syncProviderType: 'webdav',
   webdavUrl: '',
   webdavUser: '',
   webdavPass: '',

@@ -2,8 +2,8 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
-import { listRemoteFilesRecursive, downloadFile, uploadFile, mkcol, WebDAVConfig, RemoteFile } from './webdav.service';
-import { scanDirectory, readFile, writeFile, ensureMobmarkDir } from './file.service';
+import { SyncProvider } from './sync.provider';
+import { scanDirectory, ensureMobmarkDir } from './file.service';
 import { FileInfo } from '../types';
 
 const SYNC_INDEX_KEY = 'mobmark_sync_index';
@@ -49,13 +49,11 @@ async function popOfflineQueue(): Promise<OfflineAction[]> {
   return JSON.parse(raw) as OfflineAction[];
 }
 
-/** Normalize URI for comparison — decode URI components */
 function normUri(uri: string): string {
   try { return decodeURIComponent(uri); }
   catch { return uri; }
 }
 
-/** Recursively scan for .md files */
 async function scanAllFiles(dirUri: string): Promise<FileInfo[]> {
   const results: FileInfo[] = [];
   const entries = await scanDirectory(dirUri);
@@ -71,7 +69,6 @@ async function scanAllFiles(dirUri: string): Promise<FileInfo[]> {
   return results;
 }
 
-/** Get relative path from mobmark root */
 function relPath(fileUri: string, root: string): string {
   const r = root.replace(/\/$/, '');
   const f = fileUri.replace(r, '').replace(/^\//, '');
@@ -87,12 +84,12 @@ export interface SyncResult {
 type ProgressFn = (current: number, total: number, fileName: string) => void;
 
 /** Push local enabled files to remote — upload only */
-export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>, onProgress?: ProgressFn): Promise<SyncResult> {
+export async function pushToRemote(provider: SyncProvider, enabledUris: Set<string>, onProgress?: ProgressFn): Promise<SyncResult> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
   const enabledNorm = new Set([...enabledUris].map(normUri));
   const syncedFiles = localFiles.filter(f => !f.isDirectory && f.name.endsWith('.md') && enabledNorm.has(normUri(f.uri)));
-  const remoteFiles = await listRemoteFilesRecursive(cfg);
+  const remoteFiles = await provider.listFiles();
   const index = await loadIndex();
 
   const result: SyncResult = { uploaded: [], downloaded: [], conflicts: [] };
@@ -111,19 +108,19 @@ export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>, 
 
     const dir = rp.includes('/') ? rp.substring(0, rp.lastIndexOf('/')) : '';
     if (dir && !createdDirs.has(dir)) {
-      await mkcol(cfg, dir);
+      await provider.createDir(dir);
       createdDirs.add(dir);
     }
 
     if (entry && localMtime > entry.localMtime && remote && remote.lastModified > entry.remoteMtime) {
       const conflictRp = rp.replace(/\.md$/, '_conflict.md');
-      const ok = await uploadFile(cfg, f.uri, conflictRp);
+      const ok = await provider.uploadFile(f.uri, conflictRp);
       if (ok) {
         index[rp] = { path: rp, localMtime, remoteMtime: remote.lastModified, remoteEtag: remote.etag };
         result.conflicts.push(rp + ' → ' + conflictRp);
       }
     } else if (!entry || localMtime > entry.localMtime) {
-      const ok = await uploadFile(cfg, f.uri, rp);
+      const ok = await provider.uploadFile(f.uri, rp);
       if (ok) {
         index[rp] = { path: rp, localMtime, remoteMtime: remote ? remote.lastModified : Date.now(), remoteEtag: remote?.etag };
         result.uploaded.push(rp);
@@ -138,10 +135,10 @@ export async function pushToRemote(cfg: WebDAVConfig, enabledUris: Set<string>, 
 }
 
 /** Pull remote files not present locally (or newer) */
-export async function pullFromRemote(cfg: WebDAVConfig, onProgress?: ProgressFn): Promise<SyncResult> {
+export async function pullFromRemote(provider: SyncProvider, onProgress?: ProgressFn): Promise<SyncResult> {
   const root = await ensureMobmarkDir();
   const localFiles = await scanAllFiles(root);
-  const remoteFiles = await listRemoteFilesRecursive(cfg);
+  const remoteFiles = await provider.listFiles();
   const index = await loadIndex();
   const localSet = new Set(localFiles.map(f => relPath(f.uri, root)));
 
@@ -153,14 +150,13 @@ export async function pullFromRemote(cfg: WebDAVConfig, onProgress?: ProgressFn)
     onProgress?.(idx, total, r.path);
     const existsLocally = localSet.has(r.path);
     const entry = index[r.path];
-    // Download if: not local, OR remote is newer than last pull
     if (existsLocally && entry && r.lastModified <= entry.remoteMtime) continue;
     const dir = r.path.includes('/') ? r.path.substring(0, r.path.lastIndexOf('/')) : '';
     const localDir = dir ? root.replace(/\/$/, '') + '/' + dir : root;
     try { await FileSystem.makeDirectoryAsync(localDir, { intermediates: true }); } catch {}
     const fileName = r.path.includes('/') ? r.path.split('/').pop()! : r.path;
     const localUri = localDir.replace(/\/$/, '') + '/' + fileName;
-    const ok = await downloadFile(cfg, r.path, localUri);
+    const ok = await provider.downloadFile(r.path, localUri);
     if (ok) {
       index[r.path] = { path: r.path, localMtime: r.lastModified, remoteMtime: r.lastModified, remoteEtag: r.etag };
       result.downloaded.push(r.path);
@@ -171,14 +167,14 @@ export async function pullFromRemote(cfg: WebDAVConfig, onProgress?: ProgressFn)
 }
 
 /** Process offline queue */
-export async function processOfflineQueue(cfg: WebDAVConfig): Promise<number> {
+export async function processOfflineQueue(provider: SyncProvider): Promise<number> {
   const queue = await popOfflineQueue();
   if (queue.length === 0) return 0;
   const root = await ensureMobmarkDir();
   let done = 0;
   for (const act of queue) {
     if (act.action === 'upload') {
-      const ok = await uploadFile(cfg, root + '/' + act.path, act.path);
+      const ok = await provider.uploadFile(root + '/' + act.path, act.path);
       if (ok) done++;
     }
   }

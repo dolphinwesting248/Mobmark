@@ -25,13 +25,15 @@ import {
   generateThemeId,
   filterImportedCSS,
 } from "../../src/services/theme.service";
-import { Theme, ToolbarKey } from "../../src/types";
+import { Theme, ToolbarKey, SyncProviderType } from "../../src/types";
 import {
   loadTranslateConfig,
   saveTranslateConfig,
 } from "../../src/services/translate.service";
-import { testConnection } from "../../src/services/webdav.service";
+import { createWebDAVProvider } from "../../src/services/sync.webdav";
+import { createRestProvider } from "../../src/services/sync.rest";
 import { pushToRemote, pullFromRemote, SyncResult } from "../../src/services/sync.service";
+import { SyncProvider } from "../../src/services/sync.provider";
 import { ensureMobmarkDir } from "../../src/services/file.service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -122,9 +124,18 @@ export default function SettingsScreen() {
   const [webdavEnabled, setWebdavEnabled] = useState(
     state.preferences.webdavEnabled,
   );
+  const [syncProviderType, setSyncProviderType] = useState(state.preferences.syncProviderType);
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
   const [syncProgress, setSyncProgress] = useState({ current: 0, total: 0, name: '' });
+
+  const buildProvider = useCallback((): SyncProvider | null => {
+    if (!webdavUrl || !webdavUser) return null;
+    if (syncProviderType === 'rest') {
+      return createRestProvider({ url: webdavUrl, token: webdavPass });
+    }
+    return createWebDAVProvider({ url: webdavUrl, username: webdavUser, password: webdavPass });
+  }, [syncProviderType, webdavUrl, webdavUser, webdavPass]);
 
   // Sync local state when preferences change externally
   useEffect(() => {
@@ -177,6 +188,7 @@ export default function SettingsScreen() {
   useEffect(() => {
     const timer = setTimeout(() => {
       actions.updatePreferences({
+        syncProviderType,
         webdavUrl,
         webdavUser,
         webdavPass,
@@ -184,7 +196,7 @@ export default function SettingsScreen() {
       });
     }, 600);
     return () => clearTimeout(timer);
-  }, [webdavUrl, webdavUser, webdavPass, webdavEnabled]);
+  }, [syncProviderType, webdavUrl, webdavUser, webdavPass, webdavEnabled]);
 
   // Auto-save font size on change (debounced)
   useEffect(() => {
@@ -347,7 +359,7 @@ export default function SettingsScreen() {
         <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
           <TouchableOpacity style={styles.listRow} onPress={() => setSyncModalVisible(true)}>
             <Ionicons name="cloud-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
-            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>WebDAV Sync</Text>
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>{syncProviderType === 'rest' ? 'REST Sync' : 'WebDAV Sync'}</Text>
             <View style={{ flex: 1 }} />
             <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
               {webdavUrl ? webdavUrl.replace(/^https?:\/\//, "").replace(/\/$/, "") : "Not configured"}
@@ -786,7 +798,7 @@ export default function SettingsScreen() {
               ]}
             >
               <Text style={[styles.modalTitle, { color: theme.headingColor }]}>
-                WebDAV
+                {syncProviderType === 'rest' ? 'REST API' : 'WebDAV'}
               </Text>
               <TouchableOpacity onPress={() => setSyncModalVisible(false)}>
                 <Text style={[styles.modalClose, { color: theme.mutedColor }]}>
@@ -795,18 +807,41 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
             <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+              {/* Provider type selector */}
               <View style={styles.fieldRow}>
                 <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
-                  WebDAV URL
+                  Provider
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {(['webdav', 'rest'] as SyncProviderType[]).map((type) => (
+                    <TouchableOpacity
+                      key={type}
+                      style={[
+                        styles.providerChip,
+                        {
+                          borderColor: syncProviderType === type ? theme.accentColor : theme.borderColor,
+                          backgroundColor: syncProviderType === type ? theme.accentColor + '15' : 'transparent',
+                        },
+                      ]}
+                      onPress={() => setSyncProviderType(type)}
+                    >
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: syncProviderType === type ? theme.accentColor : theme.mutedColor }}>
+                        {type === 'webdav' ? 'WebDAV' : 'REST API'}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
+                  {syncProviderType === 'rest' ? 'Server URL' : 'WebDAV URL'}
                 </Text>
                 <TextInput
-                  style={[
-                    styles.fieldInput,
-                    { color: theme.textColor, borderColor: theme.borderColor },
-                  ]}
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
                   value={webdavUrl}
                   onChangeText={setWebdavUrl}
-                  placeholder="https://dav.jianguoyun.com/dav/mobmark/"
+                  placeholder={syncProviderType === 'rest' ? 'https://myserver.com' : 'https://dav.jianguoyun.com/dav/mobmark/'}
                   placeholderTextColor={theme.mutedColor}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -814,16 +849,13 @@ export default function SettingsScreen() {
               </View>
               <View style={styles.fieldRow}>
                 <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
-                  Username
+                  {syncProviderType === 'rest' ? 'Username' : 'Username'}
                 </Text>
                 <TextInput
-                  style={[
-                    styles.fieldInput,
-                    { color: theme.textColor, borderColor: theme.borderColor },
-                  ]}
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
                   value={webdavUser}
                   onChangeText={setWebdavUser}
-                  placeholder="username"
+                  placeholder={syncProviderType === 'rest' ? 'username (optional)' : 'username'}
                   placeholderTextColor={theme.mutedColor}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -831,58 +863,48 @@ export default function SettingsScreen() {
               </View>
               <View style={styles.fieldRow}>
                 <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
-                  Password
+                  {syncProviderType === 'rest' ? 'Auth Token' : 'Password'}
                 </Text>
                 <TextInput
-                  style={[
-                    styles.fieldInput,
-                    { color: theme.textColor, borderColor: theme.borderColor },
-                  ]}
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
                   value={webdavPass}
                   onChangeText={setWebdavPass}
                   placeholderTextColor={theme.mutedColor}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  placeholder="Password"
+                  placeholder={syncProviderType === 'rest' ? 'Bearer token' : 'Password'}
                 />
               </View>
               <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
                 <TouchableOpacity
-                  style={[
-                    styles.syncBtn,
-                    { backgroundColor: theme.accentColor, flex: 1 },
-                  ]}
+                  style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
                   onPress={async () => {
+                    const p = buildProvider();
+                    if (!p) return;
                     setSyncLoading(true);
-                    const ok = await testConnection({
-                      url: webdavUrl,
-                      username: webdavUser,
-                      password: webdavPass,
-                    });
+                    const ok = await p.testConnection();
                     setSyncLoading(false);
                     setPrompt({
                       title: ok ? "Connected" : "Error",
-                      message: ok
-                        ? "WebDAV connection successful."
-                        : "Connection failed. Check URL and credentials.",
+                      message: ok ? "Connection successful." : "Connection failed. Check URL and credentials.",
                       level: ok ? "info" : "error",
                     });
                   }}
                 >
-                  <Text style={styles.saveBtnText}>
-                    Test Connection
-                  </Text>
+                  <Text style={styles.saveBtnText}>Test Connection</Text>
                 </TouchableOpacity>
               </View>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
                 <TouchableOpacity
                   style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
                   onPress={async () => {
+                    const p = buildProvider();
+                    if (!p) return;
                     setSyncLoading(true);
                     setSyncProgress({ current: 0, total: 0, name: '' });
                     const raw = await AsyncStorage.getItem("mobmark_sync_enabled");
                     const enabledUris = new Set<string>(raw ? JSON.parse(raw) : []);
-                    const r = await pushToRemote({ url: webdavUrl, username: webdavUser, password: webdavPass }, enabledUris,
+                    const r = await pushToRemote(p, enabledUris,
                       (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
                     setSyncLoading(false);
                     setSyncResult(r);
@@ -893,9 +915,11 @@ export default function SettingsScreen() {
                 <TouchableOpacity
                   style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
                   onPress={async () => {
+                    const p = buildProvider();
+                    if (!p) return;
                     setSyncLoading(true);
                     setSyncProgress({ current: 0, total: 0, name: '' });
-                    const r = await pullFromRemote({ url: webdavUrl, username: webdavUser, password: webdavPass },
+                    const r = await pullFromRemote(p,
                       (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
                     if (r.downloaded.length > 0) {
                       const raw = await AsyncStorage.getItem('mobmark_sync_enabled');
@@ -1092,6 +1116,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   syncBtn: { paddingVertical: 10, borderRadius: 8, alignItems: "center" },
+  providerChip: { borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 14 },
   saveBtnText: { color: "#fff", fontSize: 15, fontWeight: "600" },
   translateModalCard: {
     width: 340,

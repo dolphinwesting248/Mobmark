@@ -200,7 +200,7 @@ export default function EditorScreen() {
 
   toggleEditModeRef.current = actions.toggleEditMode;
 
-  // Toggle edit/preview mode — set target HTML before switching so WebView loads correct source first
+  // Toggle edit/preview mode — flush edit content before switching
   const handleToggleMode = useCallback(() => {
     setModeSwitching(true);
     if (!isPreview && editorRef.current) {
@@ -211,26 +211,27 @@ export default function EditorScreen() {
       setTimeout(() => {
         if (pendingModeSwitchRef.current) {
           pendingModeSwitchRef.current = false;
-          persist();
-          const text = contentRef.current;
-          updateStats(text);
-          setHeadings(extractHeadings(text));
-          let body = '';
-          if (text) { try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; } }
-          setPreviewHTML(buildPreviewHTML(body, css));
           actions.toggleEditMode();
         }
       }, 500);
     } else {
-      setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
-      setHeadings(extractHeadings(contentRef.current));
       actions.toggleEditMode();
     }
-  }, [isPreview, actions, css, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize, persist, updateStats]);
+  }, [isPreview, actions]);
 
-  // Restore editor HTML after coming back from preview — set in handleToggleMode for initial switch
+  // Mode switch
   useEffect(() => {
-    if (!isPreview) {
+    if (isPreview) {
+      persist();
+      const text = contentRef.current;
+      updateStats(text);
+      setHeadings(extractHeadings(text));
+      let body: string;
+      if (!text) body = '';
+      else { try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; } }
+      refreshPreview(buildPreviewHTML(body, css));
+    } else {
+      // Rebuild editor HTML with latest content before WebView mounts
       setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       setHeadings(extractHeadings(contentRef.current));
     }

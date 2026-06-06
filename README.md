@@ -1,6 +1,6 @@
 # Mobmark
 
-移动端 Markdown 编辑器，基于 React Native (Expo) + TypeScript 构建，Android 平台运行。
+移动端 Markdown 编辑器，基于 React Native (Expo) + TypeScript 构建
 
 ## 核心功能
 
