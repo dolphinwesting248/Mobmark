@@ -47,7 +47,7 @@ export function FileListItem({ file, isPinned, syncEnabled, selecting, isSelecte
           {isFolder ? 'Folder' : `${formatRelativeTime(file.lastModified)} · ${formatFileSize(file.size)}`}
         </Text>
       </View>
-      {syncEnabled && !selecting && (
+      {syncEnabled && (
         <Ionicons name="cloud-done" size={14} color={theme.accentColor} style={{ marginRight: 4 }} />
       )}
       <Ionicons name="chevron-forward" size={17} color={theme.mutedColor} />
