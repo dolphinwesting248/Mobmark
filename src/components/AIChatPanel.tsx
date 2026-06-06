@@ -26,21 +26,17 @@ import {
 } from "../services/ai-sessions.service";
 
 function MarkdownBlock({ content, theme }: { content: string; theme: any }) {
-  const [height, setHeight] = useState(40);
+  const estLines = Math.max(2, (content || "").split("\n").length);
+  const estHeight = Math.max(60, estLines * 24 + 20);
   const source = useMemo(() => ({
-    html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>body{font-size:15px;font-family:-apple-system,system-ui,sans-serif;color:${theme.textColor};background:transparent;padding:0;margin:0;line-height:1.55;word-break:break-word}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{border-collapse:collapse}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}ul,ol{padding-left:20px}</style></head><body>${markdownToHTML(content)}</body></html>`,
+    html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>body{font-size:15px;font-family:-apple-system,system-ui,sans-serif;color:${theme.textColor};background:transparent;padding:10px 0;margin:0;line-height:1.55;word-break:break-word}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{border-collapse:collapse}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}ul,ol{padding-left:20px}p{margin:4px 0}</style></head><body>${markdownToHTML(content)}</body></html>`,
   }), [content, theme]);
   return (
     <WebView
       source={source}
-      style={{ height, backgroundColor: "transparent" }}
+      style={{ height: estHeight, backgroundColor: "transparent" }}
       scrollEnabled={false}
       originWhitelist={["*"]}
-      onMessage={(e) => {
-        const h = parseInt(e.nativeEvent.data || "", 10);
-        if (h > 0 && h !== height) setHeight(h);
-      }}
-      injectedJavaScript="setTimeout(function(){window.ReactNativeWebView.postMessage(String(document.body.scrollHeight+10))},150);true;"
     />
   );
 }
