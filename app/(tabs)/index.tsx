@@ -590,6 +590,8 @@ export default function FileListScreen() {
                       file={item}
                       isPinned={false}
                       syncEnabled={syncEnabledUris.has(item.uri)}
+                      selecting={selecting}
+                      isSelected={selectedUris.has(item.uri)}
                       onPress={() => handleOpenFile(item)}
                       onLongPress={() => handleLongPress(item)}
                     />
