@@ -191,7 +191,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
       <KeyboardAvoidingView
         style={[styles.container, { backgroundColor: "rgba(0,0,0,0.35)" }]}
         behavior="padding"
-        keyboardVerticalOffset={0}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : -80}={0}
       >
         <View
           style={[
