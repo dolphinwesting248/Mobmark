@@ -35,6 +35,8 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [sessions, setSessions] = useState<AISession[]>([]);
+  const sessionsRef = useRef(sessions);
+  sessionsRef.current = sessions;
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [streamText, setStreamText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -68,10 +70,10 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
   const ensureSession = useCallback((): AISession => {
     if (activeSession) return activeSession;
     const s = createSession(fileUri, contextText, contextText.substring(0, 60));
-    persist([...sessions, s]);
+    persist([...sessionsRef.current, s]);
     setActiveSessionId(s.id);
     return s;
-  }, [activeSession, sessions, fileUri, contextText, persist]);
+  }, [activeSession, fileUri, contextText, persist]);
 
   const handleSend = useCallback(async () => {
     const text = input.trim();
@@ -108,7 +110,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
       messages: [...session.messages, userMsg],
       updatedAt: Date.now(),
     };
-    persist(sessions.map((s) => (s.id === updated.id ? updated : s)));
+    persist(sessionsRef.current.map((s) => (s.id === updated.id ? updated : s)));
 
     setStreaming(true);
     setStreamText("");
@@ -136,9 +138,9 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
         ],
         updatedAt: Date.now(),
       };
-      persist(sessions.map((s) => (s.id === final.id ? final : s)));
+      persist(sessionsRef.current.map((s) => (s.id === final.id ? final : s)));
     }
-  }, [input, streaming, contextText, ensureSession, persist, sessions]);
+  }, [input, streaming, contextText, ensureSession, persist]);
 
   const handleNewSession = useCallback(() => {
     setActiveSessionId(null);
@@ -148,12 +150,12 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
 
   const handleDeleteSession = useCallback(
     (id: string) => {
-      const next = sessions.filter((s) => s.id !== id);
+      const next = sessionsRef.current.filter((s) => s.id !== id);
       persist(next);
       if (activeSessionId === id)
         setActiveSessionId(next.length > 0 ? next[next.length - 1].id : null);
     },
-    [sessions, activeSessionId, persist],
+    [activeSessionId, persist],
   );
 
   const renderMessage = (msg: AIMessage, idx: number) => {
