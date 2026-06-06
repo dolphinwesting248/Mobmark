@@ -70,7 +70,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
     if (streamText) {
       const safe = JSON.stringify('<div style="display:flex;justify-content:flex-start;margin-bottom:12px"><div style="max-width:88%;background:' + theme.borderColor + '40;border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:' + theme.textColor + ';word-break:break-word;white-space:pre-wrap">' + escapeHTML(streamText) + '</div></div>');
       chatRef.current?.injectJavaScript(
-        `var el=document.getElementById('stream-msg');if(!el){el=document.createElement('div');el.id='stream-msg';document.body.appendChild(el);}el.innerHTML=${safe};window.scrollTo(0,document.body.scrollHeight);true;`
+        `var el=document.getElementById('stream-msg');if(!el){el=document.createElement('div');el.id='stream-msg';document.body.appendChild(el);}el.innerHTML=${safe};true;`
       );
     } else {
       chatRef.current?.injectJavaScript("var el=document.getElementById('stream-msg');if(el){el.remove();}true;");
@@ -311,9 +311,8 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
             source={chatSource}
             style={styles.msgList}
             scrollEnabled={true}
-            showsVerticalScrollIndicator={false}
             originWhitelist={["*"]}
-            onLoadEnd={() => chatRef.current?.injectJavaScript("window.scrollTo(0,document.body.scrollHeight);true;")}
+            showsVerticalScrollIndicator={false}
           />
           {streaming && !streamText && (
             <ActivityIndicator size="small" color={theme.accentColor} style={{ paddingVertical: 8 }} />
