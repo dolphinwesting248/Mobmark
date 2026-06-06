@@ -140,10 +140,11 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={styles.container}
+        style={[styles.container, { backgroundColor: 'rgba(0,0,0,0.35)' }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
         <View style={[styles.panel, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
           {/* Header */}
           <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
@@ -244,13 +245,13 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'flex-end' },
+  container: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16 },
   panel: {
-    height: '75%',
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    width: '100%',
+    maxHeight: '85%',
+    borderRadius: 18,
     borderWidth: 1,
-    borderBottomWidth: 0,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
