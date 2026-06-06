@@ -43,3 +43,4 @@ yarn-error.*
 .claude/
 .codegraph/
 CLAUDE.md
+large.md
