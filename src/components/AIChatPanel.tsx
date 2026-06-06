@@ -248,7 +248,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16 },
   panel: {
     width: '100%',
-    maxHeight: '85%',
+    height: '80%',
+    maxHeight: '90%',
     borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
