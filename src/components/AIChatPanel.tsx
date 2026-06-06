@@ -1,6 +1,6 @@
 // src/components/AIChatPanel.tsx
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import {
   View,
   Text,
@@ -13,15 +13,37 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { WebView } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../hooks/useTheme";
 import { AIMessage, AISession } from "../types";
 import { chatStream } from "../services/ai.service";
+import { markdownToHTML } from "../services/markdown.service";
 import {
   createSession,
   loadSessions,
   saveSessions,
 } from "../services/ai-sessions.service";
+
+function MarkdownBlock({ content, theme }: { content: string; theme: any }) {
+  const [height, setHeight] = useState(40);
+  const source = useMemo(() => ({
+    html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>body{font-size:15px;font-family:-apple-system,system-ui,sans-serif;color:${theme.textColor};background:transparent;padding:0;margin:0;line-height:1.55;word-break:break-word}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{border-collapse:collapse}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}ul,ol{padding-left:20px}</style></head><body>${markdownToHTML(content)}</body></html>`,
+  }), [content, theme]);
+  return (
+    <WebView
+      source={source}
+      style={{ height, backgroundColor: "transparent" }}
+      scrollEnabled={false}
+      originWhitelist={["*"]}
+      onMessage={(e) => {
+        const h = parseInt(e.nativeEvent.data || "", 10);
+        if (h > 0 && h !== height) setHeight(h);
+      }}
+      injectedJavaScript="setTimeout(function(){window.ReactNativeWebView.postMessage(String(document.body.scrollHeight+10))},150);true;"
+    />
+  );
+}
 
 interface Props {
   visible: boolean;
@@ -176,9 +198,13 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
             },
           ]}
         >
-          <Text style={[styles.msgText, { color: theme.textColor }]} selectable>
-            {msg.content}
-          </Text>
+          {isUser ? (
+            <Text style={[styles.msgText, { color: theme.textColor }]} selectable>
+              {msg.content}
+            </Text>
+          ) : (
+            <MarkdownBlock content={msg.content} theme={theme} />
+          )}
         </View>
       </View>
     );
@@ -312,12 +338,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
                   ]}
                 >
                   {streamText ? (
-                    <Text
-                      style={[styles.msgText, { color: theme.textColor }]}
-                      selectable
-                    >
-                      {streamText}
-                    </Text>
+                    <MarkdownBlock content={streamText} theme={theme} />
                   ) : (
                     <ActivityIndicator size="small" color={theme.accentColor} />
                   )}
