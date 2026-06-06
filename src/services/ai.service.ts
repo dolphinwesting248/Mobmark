@@ -1,15 +1,35 @@
 // src/services/ai.service.ts
 
-import { AIMessage } from '../types';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AIMessage, AIConfig } from '../types';
 import { loadTranslateConfig } from './translate.service';
+
+export const AI_CONFIG_KEY = 'mobmark_ai_config';
+
+export async function loadAIConfig(): Promise<AIConfig | null> {
+  try {
+    const raw = await AsyncStorage.getItem(AI_CONFIG_KEY);
+    if (raw) return JSON.parse(raw) as AIConfig;
+    // Fallback: try translation config
+    const tc = await loadTranslateConfig();
+    if (tc?.endpoint && tc?.apiKey && tc?.model) {
+      return { endpoint: tc.endpoint, apiKey: tc.apiKey, model: tc.model };
+    }
+    return null;
+  } catch { return null; }
+}
+
+export async function saveAIConfig(config: AIConfig): Promise<void> {
+  await AsyncStorage.setItem(AI_CONFIG_KEY, JSON.stringify(config));
+}
 
 export async function chatStream(
   messages: AIMessage[],
   onChunk: (chunk: string) => void,
 ): Promise<void> {
-  const config = await loadTranslateConfig();
+  const config = await loadAIConfig();
   if (!config || !config.endpoint || !config.apiKey || !config.model) {
-    throw new Error('Translation/AI not configured. Set up in Settings.');
+    throw new Error('AI not configured. Set up in Settings → AI.');
   }
 
   const url = config.endpoint.includes('/chat/completions')

@@ -25,11 +25,12 @@ import {
   generateThemeId,
   filterImportedCSS,
 } from "../../src/services/theme.service";
-import { Theme, ToolbarKey, SyncProviderType } from "../../src/types";
+import { Theme, ToolbarKey, SyncProviderType, AIConfig } from "../../src/types";
 import {
   loadTranslateConfig,
   saveTranslateConfig,
 } from "../../src/services/translate.service";
+import { loadAIConfig, saveAIConfig } from "../../src/services/ai.service";
 import { createWebDAVProvider } from "../../src/services/sync.webdav";
 import { createRestProvider } from "../../src/services/sync.rest";
 import { pushToRemote, pullFromRemote, SyncResult } from "../../src/services/sync.service";
@@ -106,6 +107,10 @@ export default function SettingsScreen() {
   const [translateModel, setTranslateModel] = useState("");
   const [langPickerVisible, setLangPickerVisible] = useState(false);
   const [translateModalVisible, setTranslateModalVisible] = useState(false);
+  const [aiModalVisible, setAiModalVisible] = useState(false);
+  const [aiEndpoint, setAiEndpoint] = useState("");
+  const [aiApiKey, setAiApiKey] = useState("");
+  const [aiModel, setAiModel] = useState("");
   const [toolbarModalVisible, setToolbarModalVisible] = useState(false);
   const [syncModalVisible, setSyncModalVisible] = useState(false);
   const [localToolbarOrder, setLocalToolbarOrder] = useState<ToolbarKey[]>(
@@ -169,6 +174,26 @@ export default function SettingsScreen() {
     }, 600);
     return () => clearTimeout(timer);
   }, [translateEndpoint, translateApiKey, translateTargetLang, translateModel]);
+
+  // Load AI config
+  useEffect(() => {
+    loadAIConfig().then((c) => {
+      if (c) { setAiEndpoint(c.endpoint); setAiApiKey(c.apiKey); setAiModel(c.model); }
+    });
+  }, []);
+
+  // Auto-save AI config on change (debounced)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const endpoint = aiEndpoint.trim();
+      const key = aiApiKey.trim();
+      const model = aiModel.trim();
+      if (endpoint && key && model) {
+        saveAIConfig({ endpoint, apiKey: key, model });
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [aiEndpoint, aiApiKey, aiModel]);
 
   // Auto-save toolbar prefs on change (debounced)
   useEffect(() => {
@@ -342,6 +367,16 @@ export default function SettingsScreen() {
             <View style={{ flex: 1 }} />
             <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
               {translateModel ? `${translateModel} → ${translateTargetLang}` : "Not configured"}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.listRow} onPress={() => setAiModalVisible(true)}>
+            <Ionicons name="bulb-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>AI</Text>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
+              {aiModel || "Not configured"}
             </Text>
             <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
           </TouchableOpacity>
@@ -521,6 +556,61 @@ export default function SettingsScreen() {
                   />
                 </TouchableOpacity>
               </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* AI config modal */}
+      <Modal visible={aiModalVisible} transparent animationType="fade" onRequestClose={() => setAiModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.translateModalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>AI</Text>
+              <TouchableOpacity onPress={() => setAiModalVisible(false)}>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>API Endpoint</Text>
+                <TextInput
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={aiEndpoint}
+                  onChangeText={setAiEndpoint}
+                  placeholder="https://api.openai.com/v1/chat/completions"
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>API Key</Text>
+                <TextInput
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={aiApiKey}
+                  onChangeText={setAiApiKey}
+                  placeholder="sk-..."
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Model</Text>
+                <TextInput
+                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                  value={aiModel}
+                  onChangeText={setAiModel}
+                  placeholder="gpt-4o-mini"
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+              <Text style={[styles.fieldLabel, { color: theme.mutedColor, marginTop: 8 }]}>
+                Leave empty to use Translation config as fallback.
+              </Text>
             </View>
           </View>
         </View>

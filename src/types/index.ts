@@ -92,6 +92,12 @@ export interface RestSyncConfig {
   token: string;
 }
 
+export interface AIConfig {
+  endpoint: string;
+  apiKey: string;
+  model: string;
+}
+
 /** User preferences */
 export interface AppPreferences {
   defaultDir: string;
@@ -101,6 +107,7 @@ export interface AppPreferences {
   syncProviderType: SyncProviderType;
   webdavConfig: WebDAVConfig;
   restConfig: RestSyncConfig;
+  aiConfig: AIConfig;
 }
 
 /** Global app state */
@@ -148,6 +155,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   syncProviderType: 'webdav',
   webdavConfig: { url: '', username: '', password: '' },
   restConfig: { url: '', token: '' },
+  aiConfig: { endpoint: '', apiKey: '', model: '' },
 };
 
 /** Initial app state */
