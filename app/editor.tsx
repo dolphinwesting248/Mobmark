@@ -25,6 +25,7 @@ import { OutlineModal } from '../src/components/OutlineModal';
 import { PromptModal } from '../src/components/PromptModal';
 import { ContextMenuModal, ContextMenuAction } from '../src/components/ContextMenuModal';
 import { TableEditorModal } from '../src/components/TableEditorModal';
+import { AIChatPanel } from '../src/components/AIChatPanel';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
 import { writeFile, readFile, addRecentFile } from '../src/services/file.service';
@@ -80,6 +81,8 @@ export default function EditorScreen() {
   const [imageViewSrc, setImageViewSrc] = useState('');
   const [imageViewAlt, setImageViewAlt] = useState('');
   const [modeSwitching, setModeSwitching] = useState(false);
+  const [aiPanelVisible, setAiPanelVisible] = useState(false);
+  const [aiContextText, setAiContextText] = useState('');
   const translateScrollRef = useRef<ScrollView>(null);
   const twRef = useRef<{ buffer: string; pos: number; timer: ReturnType<typeof setTimeout> | null }>({ buffer: '', pos: 0, timer: null });
   const pendingModeSwitchRef = useRef(false);
@@ -458,6 +461,11 @@ export default function EditorScreen() {
                 label: "Translate",
                 icon: "language-outline" as const,
               },
+              {
+                key: "askAI",
+                label: "Ask AI",
+                icon: "bulb-outline" as const,
+              },
             ]
           : []),
       ];
@@ -496,6 +504,11 @@ export default function EditorScreen() {
         const text = ctxMenuStateRef.current.selectedText;
         if (!text) break;
         doTranslate(text);
+        break;
+      }
+      case 'askAI': {
+        const text = ctxMenuStateRef.current.selectedText;
+        if (text) { setAiContextText(text); setAiPanelVisible(true); }
         break;
       }
     }
@@ -951,6 +964,13 @@ export default function EditorScreen() {
           <ActivityIndicator size="large" color={theme.accentColor} />
         </View>
       </Modal>
+
+      <AIChatPanel
+        visible={aiPanelVisible}
+        fileUri={state.currentFile?.uri ?? ''}
+        contextText={aiContextText}
+        onClose={() => setAiPanelVisible(false)}
+      />
     </View>
   );
 }

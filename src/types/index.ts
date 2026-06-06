@@ -62,6 +62,23 @@ export interface RemoteFile {
   etag?: string;
 }
 
+/** AI chat message */
+export interface AIMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+/** AI chat session stored as sidecar file */
+export interface AISession {
+  id: string;
+  title: string;
+  fileUri: string;
+  context: string;
+  messages: AIMessage[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type SyncProviderType = 'webdav' | 'rest';
 
 export interface WebDAVConfig {
