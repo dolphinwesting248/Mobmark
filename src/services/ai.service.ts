@@ -2,7 +2,6 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AIMessage, AIConfig } from '../types';
-import { loadTranslateConfig } from './translate.service';
 
 export const AI_CONFIG_KEY = 'mobmark_ai_config';
 
@@ -10,11 +9,6 @@ export async function loadAIConfig(): Promise<AIConfig | null> {
   try {
     const raw = await AsyncStorage.getItem(AI_CONFIG_KEY);
     if (raw) return JSON.parse(raw) as AIConfig;
-    // Fallback: try translation config
-    const tc = await loadTranslateConfig();
-    if (tc?.endpoint && tc?.apiKey && tc?.model) {
-      return { endpoint: tc.endpoint, apiKey: tc.apiKey, model: tc.model };
-    }
     return null;
   } catch { return null; }
 }

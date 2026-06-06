@@ -608,9 +608,6 @@ export default function SettingsScreen() {
                   autoCorrect={false}
                 />
               </View>
-              <Text style={[styles.fieldLabel, { color: theme.mutedColor, marginTop: 8 }]}>
-                Leave empty to use Translation config as fallback.
-              </Text>
             </View>
           </View>
         </View>
