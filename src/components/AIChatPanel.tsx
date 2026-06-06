@@ -125,7 +125,12 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
       {
         role: "system",
         content:
-          "You are a helpful assistant. Use the provided context to answer questions accurately.",
+          "You are a helpful assistant. Follow these format rules:\n" +
+          "- Use Markdown: **bold**, *italic*, `code`, code blocks, lists, tables.\n" +
+          "- Inline math: $...$ (e.g. $a^2+b^2=c^2$). NEVER use \\(...\\).\n" +
+          "- Display math: $$...$$ on its own line. NEVER use \\[...\\].\n" +
+          "- No spaces inside $ delimiters: $x+1$ not $ x+1 $.\n" +
+          "Use the provided context to answer accurately.",
       },
     ];
     if (
