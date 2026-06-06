@@ -375,11 +375,12 @@ export default function EditorScreen() {
     const q = findQuery.trim();
     const r = replaceQuery;
     if (!q || isPreview) return;
-    const esc = JSON.stringify(r);
+    const rxEscaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "\\'");
+    const csFlag = findCaseSensitive ? '' : 'i';
     editorRef.current?.injectJavaScript(
-      `(function(){var el=document.getElementById('editor');el.focus();var sel=window.getSelection();if(!sel.rangeCount||sel.isCollapsed)return;var range=sel.getRangeAt(0);range.deleteContents();if(${esc}.length){range.insertNode(document.createTextNode(${esc}));range.collapse(false);}sel.removeAllRanges();sel.addRange(range);el.dispatchEvent(new Event('input',{bubbles:true}));})();true;`
+      `(function(){var el=document.getElementById('editor');el.focus();var sel=window.getSelection();if(!sel.rangeCount||sel.isCollapsed)return;var range=sel.getRangeAt(0);range.deleteContents();var rep=${JSON.stringify(r)};if(rep.length){var tn=document.createTextNode(rep);range.insertNode(tn);range.collapse(false);}sel.removeAllRanges();sel.addRange(range);el.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(function(){var t=el.innerText;var m=t.match(new RegExp('${rxEscaped}','g${csFlag}'));var total=m?m.length:0;var cur=window.__findIdx;if(cur>total)cur=total||0;window.__findTotal=total;window.__findIdx=cur;window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:cur,total:total}));},60);})();true;`
     );
-  }, [findQuery, replaceQuery, isPreview]);
+  }, [findQuery, replaceQuery, findCaseSensitive, isPreview]);
 
   const handleReplaceAll = useCallback(() => {
     const q = findQuery.trim();
@@ -388,7 +389,7 @@ export default function EditorScreen() {
     const rxEscaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "\\'");
     const csFlag = findCaseSensitive ? '' : 'i';
     editorRef.current?.injectJavaScript(
-      `(function(){var el=document.getElementById('editor');var t=el.innerText;var rx=new RegExp('${rxEscaped}','g${csFlag}');var m=t.match(rx);var c=m?m.length:0;if(!c)return;el.innerText=t.replace(rx,${JSON.stringify(r)}.replace(/\\$/g,'$$$$'));el.dispatchEvent(new Event('input',{bubbles:true}));window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:0,total:0}));})();true;`
+      `(function(){var el=document.getElementById('editor');var t=el.innerText;var rx=new RegExp('${rxEscaped}','g${csFlag}');var m=t.match(rx);var c=m?m.length:0;if(!c)return;el.innerText=t.replace(rx,${JSON.stringify(r)}.replace(/\\$/g,'$$$$'));el.dispatchEvent(new Event('input',{bubbles:true}));window.__findTotal=0;window.__findIdx=0;window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:0,total:0}));})();true;`
     );
   }, [findQuery, replaceQuery, findCaseSensitive, isPreview]);
 
