@@ -118,26 +118,21 @@ export default function SettingsScreen() {
     String(state.preferences.fontSize),
   );
   const [swapSource, setSwapSource] = useState<ToolbarKey | null>(null);
-  const [webdavUrl, setWebdavUrl] = useState(state.preferences.webdavUrl);
-  const [webdavUser, setWebdavUser] = useState(state.preferences.webdavUser);
-  const [webdavPass, setWebdavPass] = useState(state.preferences.webdavPass);
-  const [webdavEnabled, setWebdavEnabled] = useState(
-    state.preferences.webdavEnabled,
-  );
+  const [webdavConfig, setWebdavConfig] = useState(state.preferences.webdavConfig);
+  const [restConfig, setRestConfig] = useState(state.preferences.restConfig);
   const [syncProviderType, setSyncProviderType] = useState(state.preferences.syncProviderType);
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
   const [syncProgress, setSyncProgress] = useState({ current: 0, total: 0, name: '' });
 
   const buildProvider = useCallback((): SyncProvider | null => {
-    if (!webdavUrl) return null;
     if (syncProviderType === 'rest') {
-      if (!webdavPass) return null;
-      return createRestProvider({ url: webdavUrl, token: webdavPass });
+      if (!restConfig.url || !restConfig.token) return null;
+      return createRestProvider(restConfig);
     }
-    if (!webdavUser || !webdavPass) return null;
-    return createWebDAVProvider({ url: webdavUrl, username: webdavUser, password: webdavPass });
-  }, [syncProviderType, webdavUrl, webdavUser, webdavPass]);
+    if (!webdavConfig.url || !webdavConfig.username || !webdavConfig.password) return null;
+    return createWebDAVProvider(webdavConfig);
+  }, [syncProviderType, webdavConfig, restConfig]);
 
   // Sync local state when preferences change externally
   useEffect(() => {
@@ -186,19 +181,17 @@ export default function SettingsScreen() {
     return () => clearTimeout(timer);
   }, [localToolbarOrder, localToolbarDisabled]);
 
-  // Auto-save WebDAV config (debounced)
+  // Auto-save sync config (debounced)
   useEffect(() => {
     const timer = setTimeout(() => {
       actions.updatePreferences({
         syncProviderType,
-        webdavUrl,
-        webdavUser,
-        webdavPass,
-        webdavEnabled,
+        webdavConfig,
+        restConfig,
       });
     }, 600);
     return () => clearTimeout(timer);
-  }, [syncProviderType, webdavUrl, webdavUser, webdavPass, webdavEnabled]);
+  }, [syncProviderType, webdavConfig, restConfig]);
 
   // Auto-save font size on change (debounced)
   useEffect(() => {
@@ -364,7 +357,9 @@ export default function SettingsScreen() {
             <Text style={[styles.listRowLabel, { color: theme.textColor }]}>{syncProviderType === 'rest' ? 'REST Sync' : 'WebDAV Sync'}</Text>
             <View style={{ flex: 1 }} />
             <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
-              {webdavUrl ? webdavUrl.replace(/^https?:\/\//, "").replace(/\/$/, "") : "Not configured"}
+              {(syncProviderType === 'rest' ? restConfig.url : webdavConfig.url)
+                ? (syncProviderType === 'rest' ? restConfig.url : webdavConfig.url).replace(/^https?:\/\//, "").replace(/\/$/, "")
+                : "Not configured"}
             </Text>
             <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
           </TouchableOpacity>
@@ -835,48 +830,73 @@ export default function SettingsScreen() {
                 </View>
               </View>
 
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
-                  {syncProviderType === 'rest' ? 'Server URL' : 'WebDAV URL'}
-                </Text>
-                <TextInput
-                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-                  value={webdavUrl}
-                  onChangeText={setWebdavUrl}
-                  placeholder={syncProviderType === 'rest' ? 'https://myserver.com' : 'https://dav.jianguoyun.com/dav/mobmark/'}
-                  placeholderTextColor={theme.mutedColor}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
-                  {syncProviderType === 'rest' ? 'Username' : 'Username'}
-                </Text>
-                <TextInput
-                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-                  value={webdavUser}
-                  onChangeText={setWebdavUser}
-                  placeholder={syncProviderType === 'rest' ? 'username (optional)' : 'username'}
-                  placeholderTextColor={theme.mutedColor}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
-                  {syncProviderType === 'rest' ? 'Auth Token' : 'Password'}
-                </Text>
-                <TextInput
-                  style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-                  value={webdavPass}
-                  onChangeText={setWebdavPass}
-                  placeholderTextColor={theme.mutedColor}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder={syncProviderType === 'rest' ? 'Bearer token' : 'Password'}
-                />
-              </View>
+              {syncProviderType === 'webdav' ? (
+                <>
+                  <View style={styles.fieldRow}>
+                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>WebDAV URL</Text>
+                    <TextInput
+                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      value={webdavConfig.url}
+                      onChangeText={v => setWebdavConfig({ ...webdavConfig, url: v })}
+                      placeholder="https://dav.jianguoyun.com/dav/mobmark/"
+                      placeholderTextColor={theme.mutedColor}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                  <View style={styles.fieldRow}>
+                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Username</Text>
+                    <TextInput
+                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      value={webdavConfig.username}
+                      onChangeText={v => setWebdavConfig({ ...webdavConfig, username: v })}
+                      placeholder="username"
+                      placeholderTextColor={theme.mutedColor}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                  <View style={styles.fieldRow}>
+                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Password</Text>
+                    <TextInput
+                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      value={webdavConfig.password}
+                      onChangeText={v => setWebdavConfig({ ...webdavConfig, password: v })}
+                      placeholder="Password"
+                      placeholderTextColor={theme.mutedColor}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                </>
+              ) : (
+                <>
+                  <View style={styles.fieldRow}>
+                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Server URL</Text>
+                    <TextInput
+                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      value={restConfig.url}
+                      onChangeText={v => setRestConfig({ ...restConfig, url: v })}
+                      placeholder="https://myserver.com"
+                      placeholderTextColor={theme.mutedColor}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                  <View style={styles.fieldRow}>
+                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Auth Token</Text>
+                    <TextInput
+                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      value={restConfig.token}
+                      onChangeText={v => setRestConfig({ ...restConfig, token: v })}
+                      placeholder="Bearer token"
+                      placeholderTextColor={theme.mutedColor}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                </>
+              )}
               <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
                 <TouchableOpacity
                   style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}

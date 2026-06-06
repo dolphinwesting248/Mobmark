@@ -98,10 +98,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const rawPrefs = await AsyncStorage.getItem(PREFS_KEY);
       if (rawPrefs) {
-        const stored = JSON.parse(rawPrefs) as Partial<AppPreferences>;
+        const stored: any = JSON.parse(rawPrefs);
+        // Migrate old flat webdav fields to nested config objects
+        if (!stored.webdavConfig && (stored.webdavUrl || stored.webdavUser || stored.webdavPass)) {
+          stored.webdavConfig = {
+            url: stored.webdavUrl ?? '',
+            username: stored.webdavUser ?? '',
+            password: stored.webdavPass ?? '',
+          };
+          stored.restConfig = { url: '', token: '' };
+        }
         const prefs: AppPreferences = { ...DEFAULT_PREFERENCES, ...stored };
         // Ensure new toolbar keys exist in order/disabled
-        if (stored.toolbarOrder) {
+        if (prefs.toolbarOrder) {
           const allKeys = new Set(TOOLBAR_KEYS);
           const existing = new Set(prefs.toolbarOrder);
           for (const k of allKeys) { if (!existing.has(k)) prefs.toolbarOrder.push(k); }

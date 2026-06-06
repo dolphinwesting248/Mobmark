@@ -64,6 +64,17 @@ export interface RemoteFile {
 
 export type SyncProviderType = 'webdav' | 'rest';
 
+export interface WebDAVConfig {
+  url: string;
+  username: string;
+  password: string;
+}
+
+export interface RestSyncConfig {
+  url: string;
+  token: string;
+}
+
 /** User preferences */
 export interface AppPreferences {
   defaultDir: string;
@@ -71,10 +82,8 @@ export interface AppPreferences {
   toolbarOrder: ToolbarKey[];
   toolbarDisabled: ToolbarKey[];
   syncProviderType: SyncProviderType;
-  webdavUrl: string;
-  webdavUser: string;
-  webdavPass: string;
-  webdavEnabled: boolean;
+  webdavConfig: WebDAVConfig;
+  restConfig: RestSyncConfig;
 }
 
 /** Global app state */
@@ -120,10 +129,8 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   toolbarOrder: DEFAULT_TOOLBAR_ORDER,
   toolbarDisabled: [],
   syncProviderType: 'webdav',
-  webdavUrl: '',
-  webdavUser: '',
-  webdavPass: '',
-  webdavEnabled: false,
+  webdavConfig: { url: '', username: '', password: '' },
+  restConfig: { url: '', token: '' },
 };
 
 /** Initial app state */

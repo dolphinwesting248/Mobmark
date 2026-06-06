@@ -1,11 +1,7 @@
 // src/services/sync.rest.ts
 
 import { SyncProvider } from './sync.provider';
-
-export interface RestSyncConfig {
-  url: string;
-  token: string;
-}
+import { RestSyncConfig } from '../types';
 
 function baseUrl(cfg: RestSyncConfig): string {
   return cfg.url.endsWith('/') ? cfg.url : cfg.url + '/';
