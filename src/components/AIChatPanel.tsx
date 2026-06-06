@@ -60,10 +60,26 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
   const [contextExpanded, setContextExpanded] = useState(true);
   const chatRef = useRef<WebView>(null);
 
+  const scrollYRef = useRef(0);
+
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;
   const chatSource = useMemo(() => ({
     html: buildChatHTML(theme, activeSession?.messages || []),
   }), [theme, activeSession?.messages]);
+
+  // Save scroll before source reload, restore after
+  const onChatMessage = useCallback((e: any) => {
+    const d = (e.nativeEvent.data || '');
+    if (d.startsWith('s:')) {
+      scrollYRef.current = parseInt(d.slice(2), 10) || 0;
+    }
+  }, []);
+
+  const restoreScroll = useCallback(() => {
+    if (scrollYRef.current > 0) {
+      chatRef.current?.injectJavaScript(`window.scrollTo(0,${scrollYRef.current});true;`);
+    }
+  }, []);
 
   // Stream text pushed via JS injection — doesn't reload WebView
   useEffect(() => {
@@ -313,6 +329,9 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
             scrollEnabled={true}
             originWhitelist={["*"]}
             showsVerticalScrollIndicator={false}
+            onMessage={onChatMessage}
+            onLoadEnd={restoreScroll}
+            injectedJavaScript="setInterval(function(){window.ReactNativeWebView.postMessage('s:'+window.scrollY)},300);true;"
           />
           {streaming && !streamText && (
             <ActivityIndicator size="small" color={theme.accentColor} style={{ paddingVertical: 8 }} />
