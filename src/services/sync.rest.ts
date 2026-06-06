@@ -25,7 +25,7 @@ export function createRestProvider(cfg: RestSyncConfig): SyncProvider {
 
     listFiles: async (dirPath = '') => {
       try {
-        const q = dirPath ? `?dir=${encodeURIComponent(dirPath)}` : '';
+        const q = dirPath ? `?dir=${encodeURIComponent(dirPath)}&recursive=true` : '?recursive=true';
         const resp = await restFetch(cfg, `api/files${q}`);
         if (!resp.ok) return [];
         return await resp.json();
