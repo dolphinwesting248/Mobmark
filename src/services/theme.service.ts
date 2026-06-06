@@ -59,9 +59,6 @@ mark{background-color:var(--accent-color,var(--link-color,var(--primary-color,rg
 sup,sub{font-size:0.8em}
 .footnotes{font-size:.85em;color:var(--control-text-color,#777);border-top:1px solid var(--border-color,#ddd);margin-top:2em;padding-top:1em}
 .footnotes a{color:var(--accent-color,var(--link-color,#06c))}
-.note-highlight{background-color:inherit!important;border-bottom:1.5px dashed var(--accent-color,var(--link-color,var(--primary-color,rgba(70,130,180,0.5))));padding:0 2px;color:inherit;border-radius:2px 2px 0 0}
-.note-marker{cursor:pointer;font-size:0.85em;margin-left:1px}
-.note-marker a{text-decoration:none!important}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
@@ -378,15 +375,6 @@ window.addEventListener('scroll', function() {
   }, 150);
 }, {passive: true});
 document.addEventListener('click', function(e) {
-  var m = e.target.closest('.note-marker');
-  if (m) {
-    e.preventDefault();
-    var notesAttr = m.getAttribute('data-notes');
-    var notes = [];
-    try { notes = JSON.parse(notesAttr); } catch(e) {}
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'note', notes: notes, text: m.getAttribute('data-text')}));
-    return;
-  }
   var img = e.target.closest('img');
   if (img && img.src) {
     e.preventDefault();

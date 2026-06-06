@@ -75,17 +75,6 @@ export default function EditorScreen() {
   const [translateResult, setTranslateResult] = useState('');
   const [translating, setTranslating] = useState(false);
   const [translateError, setTranslateError] = useState<string | null>(null);
-  const [noteModalVisible, setNoteModalVisible] = useState(false);
-  interface NoteEntry { c: string; s?: string; }
-  const [noteNotes, setNoteNotes] = useState<NoteEntry[]>([]);
-  const [noteText, setNoteText] = useState('');
-  const [noteView, setNoteView] = useState<'list' | 'detail'>('list');
-  const [selectedNoteIdx, setSelectedNoteIdx] = useState(0);
-  const [noteShowText, setNoteShowText] = useState(true);
-  const [noteEditing, setNoteEditing] = useState(false);
-  const [noteInputVisible, setNoteInputVisible] = useState(false);
-  const [noteInput, setNoteInput] = useState('');
-  const [noteEditText, setNoteEditText] = useState('');
   const [tableEditVisible, setTableEditVisible] = useState(false);
   const [tableEditTables, setTableEditTables] = useState<string[]>([]);
   const [imageViewSrc, setImageViewSrc] = useState('');
@@ -241,13 +230,7 @@ export default function EditorScreen() {
   const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (data.type === 'note' && data.notes) {
-        setNoteText(data.text || '');
-        setNoteNotes(data.notes.length > 0 && typeof data.notes[0] === 'object' ? data.notes : data.notes.map((n: string) => ({ c: n })));
-        setNoteView('list');
-        setNoteShowText(true);
-        setNoteModalVisible(true);
-      } else if (data.type === 'find') {
+      if (data.type === 'find') {
         setFindStats({ current: data.current || 0, total: data.total || 0 });
       } else if (data.type === 'page' && typeof data.page === 'number') {
         previewPageRef.current = data.page;
@@ -460,7 +443,6 @@ export default function EditorScreen() {
               },
             ]
           : []),
-        { key: "addNote", label: "Add Note", icon: "pencil-outline" },
       ]
     : [
         ...(ctxMenuStateRef.current.hasSelection
@@ -510,11 +492,6 @@ export default function EditorScreen() {
           `(function(){var s=window.getSelection();if(!s.rangeCount)return;var r=s.getRangeAt(0);var t=r.toString();if(!t)return;var u=t.replace(/\\[x\\]/gi,'\\uE000').replace(/\\[ \\]/g,'[x]').replace(/\\uE000/g,'[ ]');if(u===t)return;r.deleteContents();var n=document.createTextNode(u);r.insertNode(n);r.setStartAfter(n);r.collapse(true);s.removeAllRanges();s.addRange(r);document.getElementById('editor').dispatchEvent(new Event('input',{bubbles:true}));})();true;`
         );
         break;
-      case 'addNote': {
-        const text = ctxMenuStateRef.current.selectedText;
-        if (text) { setNoteText(text); setNoteInput(''); setNoteInputVisible(true); }
-        break;
-      }
       case 'translate': {
         const text = ctxMenuStateRef.current.selectedText;
         if (!text) break;
@@ -547,90 +524,6 @@ export default function EditorScreen() {
       setTranslating(false);
     }
   }, [feedTypewriter, resetTypewriter]);
-
-  const handleAddNote = useCallback((note: string) => {
-    setNoteInputVisible(false);
-    if (!note.trim() || !noteText) return;
-    const src = contentRef.current;
-    const idx = src.indexOf(noteText);
-    if (idx === -1) return;
-    const noteRegex = /==([\s\S]+?)==((?:\{[^}]*\})+)/g;
-    let m: RegExpExecArray | null;
-    while ((m = noteRegex.exec(src)) !== null) {
-      if (idx >= m.index && idx < m.index + m[0].length) {
-        const tagged = noteText.trim() !== m[1].trim() ? note.trim() + '::' + noteText.trim() : note.trim();
-        const newBlock = m[2] + '{' + tagged + '}';
-        const newContent = src.substring(0, m.index) + '==' + m[1] + '==' + newBlock + src.substring(m.index + m[0].length);
-        contentRef.current = newContent;
-        persist();
-        syncStats(newContent);
-        syncHeadings(newContent);
-        const body = markdownToHTML(newContent);
-        refreshPreview(buildPreviewHTML(body, css));
-        if (!isPreviewRef.current) updateEditorContent(newContent);
-        return;
-      }
-    }
-    const before = src.substring(0, idx);
-    const after = src.substring(idx + noteText.length);
-    const newContent = before + '==' + noteText + '=={' + note.trim() + '}' + after;
-    contentRef.current = newContent;
-    persist();
-    syncStats(newContent);
-    syncHeadings(newContent);
-    const body = markdownToHTML(newContent);
-    refreshPreview(buildPreviewHTML(body, css));
-    if (!isPreviewRef.current) updateEditorContent(newContent);
-  }, [noteText, persist, css, updateEditorContent, syncStats, syncHeadings]);
-
-  const handleDeleteNote = useCallback((idx: number) => {
-    const src = contentRef.current;
-    const fmt = (n: NoteEntry) => '{' + n.c + (n.s ? '::' + n.s : '') + '}';
-    const notesBlock = noteNotes.map(fmt).join('');
-    const fullPattern = '==' + noteText + '==' + notesBlock;
-    const pos = src.indexOf(fullPattern);
-    if (pos === -1) return;
-    const remaining = noteNotes.filter((_, i) => i !== idx);
-    let newContent: string;
-    if (remaining.length === 0) {
-      newContent = src.substring(0, pos) + noteText + src.substring(pos + fullPattern.length);
-    } else {
-      const newBlock = remaining.map(fmt).join('');
-      newContent = src.substring(0, pos) + '==' + noteText + '==' + newBlock + src.substring(pos + fullPattern.length);
-    }
-    setNoteNotes(remaining);
-    if (remaining.length === 0) setNoteModalVisible(false); else setNoteView('list');
-    contentRef.current = newContent;
-    persist();
-    syncStats(newContent);
-    syncHeadings(newContent);
-    const body = markdownToHTML(newContent);
-    refreshPreview(buildPreviewHTML(body, css));
-    if (!isPreviewRef.current) updateEditorContent(newContent);
-  }, [noteText, noteNotes, persist, css, updateEditorContent, syncStats, syncHeadings]);
-
-  const handleEditNote = useCallback((idx: number, newText: string) => {
-    if (!newText.trim()) return;
-    const src = contentRef.current;
-    const fmt = (n: NoteEntry) => '{' + n.c + (n.s ? '::' + n.s : '') + '}';
-    const notesBlock = noteNotes.map(fmt).join('');
-    const fullPattern = '==' + noteText + '==' + notesBlock;
-    const pos = src.indexOf(fullPattern);
-    if (pos === -1) return;
-    const updated = noteNotes.map((n, i) => i === idx ? { ...n, c: newText.trim() } : n);
-    const newBlock = updated.map(fmt).join('');
-    const newContent = src.substring(0, pos) + '==' + noteText + '==' + newBlock + src.substring(pos + fullPattern.length);
-    setNoteNotes(updated);
-    setNoteEditText('');
-    setNoteView('detail');
-    contentRef.current = newContent;
-    persist();
-    syncStats(newContent);
-    syncHeadings(newContent);
-    const body = markdownToHTML(newContent);
-    refreshPreview(buildPreviewHTML(body, css));
-    if (!isPreviewRef.current) updateEditorContent(newContent);
-  }, [noteText, noteNotes, persist, css, updateEditorContent, syncStats, syncHeadings]);
 
   const handleTableSave = useCallback((tableIdx: number, newTable: string) => {
     const src = contentRef.current;
@@ -1016,126 +909,6 @@ export default function EditorScreen() {
         onClose={() => setImageError(null)}
       />
 
-      <Modal visible={noteInputVisible} transparent animationType="fade" onRequestClose={() => setNoteInputVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.translateCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
-            <View style={[styles.translateHeader, { borderBottomColor: theme.borderColor }]}>
-              <Text style={[styles.translateTitle, { color: theme.headingColor }]}>Add Note</Text>
-              <TouchableOpacity onPress={() => setNoteInputVisible(false)}>
-                <Ionicons name="close" size={22} color={theme.mutedColor} />
-              </TouchableOpacity>
-            </View>
-            <TextInput
-              style={[styles.noteInput, { color: theme.textColor, borderColor: theme.borderColor }]}
-              value={noteInput}
-              onChangeText={setNoteInput}
-              placeholder="Write your note..."
-              placeholderTextColor={theme.mutedColor}
-              multiline
-              autoFocus
-            />
-            <TouchableOpacity
-              style={[styles.saveBtn, { backgroundColor: theme.accentColor, marginHorizontal: 18, marginBottom: 12 }]}
-              onPress={() => handleAddNote(noteInput)}
-            >
-              <Text style={styles.saveBtnText}>Add</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal visible={noteModalVisible} transparent animationType="fade" onRequestClose={() => { setNoteEditing(false); setNoteModalVisible(false); }}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.translateCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
-            {noteView === 'detail' ? (
-              <>
-                <View style={[styles.translateHeader, { borderBottomColor: theme.borderColor }]}>
-                  <TouchableOpacity onPress={() => { setNoteEditing(false); setNoteView('list'); }}>
-                    <Ionicons name="chevron-back" size={22} color={theme.accentColor} />
-                  </TouchableOpacity>
-                  <Text style={[styles.translateTitle, { color: theme.headingColor, flex: 1, textAlign: 'center' }]}>Note</Text>
-                  <TouchableOpacity onPress={() => { setNoteEditing(false); setNoteModalVisible(false); }}>
-                    <Ionicons name="close" size={22} color={theme.mutedColor} />
-                  </TouchableOpacity>
-                </View>
-                <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator>
-                  {/* Note section with edit */}
-                  <View style={[styles.noteSectionHeader, { marginTop: 12 }]}>
-                    <Text style={[styles.translateLabel, { color: theme.mutedColor }]}>Note</Text>
-                    {!noteEditing && (
-                      <TouchableOpacity onPress={() => { setNoteEditing(true); setNoteEditText(noteNotes[selectedNoteIdx]?.c || ''); }}>
-                        <Ionicons name="pencil-outline" size={16} color={theme.accentColor} />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                  {noteEditing ? (
-                    <View style={[styles.noteContentCard, { backgroundColor: theme.borderColor + '10', borderColor: theme.accentColor, borderWidth: 1.5 }]}>
-                      <TextInput
-                        style={[styles.translateText, { color: theme.textColor, paddingVertical: 8, paddingHorizontal: 10 }]}
-                        value={noteEditText}
-                        onChangeText={setNoteEditText}
-                        onBlur={() => { handleEditNote(selectedNoteIdx, noteEditText); setNoteEditing(false); }}
-                        autoFocus
-                        multiline
-                        selectTextOnFocus
-                      />
-                    </View>
-                  ) : (
-                    <View style={[styles.noteContentCard, { backgroundColor: theme.borderColor + '10', borderColor: theme.borderColor }]}>
-                      <Text style={[styles.translateText, { color: theme.textColor }]}>{noteNotes[selectedNoteIdx]?.c || ''}</Text>
-                    </View>
-                  )}
-                  {/* Text section with toggle */}
-                  <View style={[styles.noteSectionHeader, { marginTop: 12 }]}>
-                    <Text style={[styles.translateLabel, { color: theme.mutedColor }]}>Text</Text>
-                    <TouchableOpacity onPress={() => setNoteShowText(!noteShowText)}>
-                      <Ionicons name={noteShowText ? 'eye-outline' : 'eye-off-outline'} size={18} color={theme.mutedColor} />
-                    </TouchableOpacity>
-                  </View>
-                  {noteShowText && (
-                    <View style={[styles.noteTextCard, { backgroundColor: theme.borderColor + '20', borderColor: theme.borderColor }]}>
-                      <Text style={[styles.translateText, { color: theme.headingColor }]}>{noteNotes[selectedNoteIdx]?.s || noteText}</Text>
-                    </View>
-                  )}
-                </ScrollView>
-                <View style={[styles.translateFooter, { borderTopColor: theme.borderColor }]}>
-                  <TouchableOpacity onPress={() => handleDeleteNote(selectedNoteIdx)}>
-                    <Text style={{ color: '#d32f2f', fontSize: 14, fontWeight: '600' }}>Delete</Text>
-                  </TouchableOpacity>
-                </View>
-              </>
-            ) : (
-              <>
-                <View style={[styles.translateHeader, { borderBottomColor: theme.borderColor }]}>
-                  <Text style={[styles.translateTitle, { color: theme.headingColor }]}>Notes</Text>
-                  <TouchableOpacity onPress={() => setNoteModalVisible(false)}>
-                    <Ionicons name="close" size={22} color={theme.mutedColor} />
-                  </TouchableOpacity>
-                </View>
-                <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator>
-                  {noteNotes.map((n, i) => (
-                    <TouchableOpacity
-                      key={i}
-                      style={[styles.noteItem, { borderBottomColor: theme.borderColor }]}
-                      onPress={() => { setSelectedNoteIdx(i); setNoteShowText(true); setNoteEditing(false); setNoteView('detail'); }}
-                    >
-                      <Text style={[styles.noteItemText, { color: theme.textColor }]} numberOfLines={2}>{n.c}</Text>
-                      <Ionicons name="arrow-forward" size={16} color={theme.mutedColor} />
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-                <TouchableOpacity
-                  style={[styles.saveBtn, { backgroundColor: theme.accentColor, marginHorizontal: 18, marginVertical: 12 }]}
-                  onPress={() => { setNoteInput(''); setNoteInputVisible(true); setNoteModalVisible(false); }}
-                >
-                  <Text style={styles.saveBtnText}>Add Note</Text>
-                </TouchableOpacity>
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
-
       <Modal visible={translateVisible} transparent animationType="fade" onRequestClose={() => { setTranslateVisible(false); resetTypewriter(); }}>
         <View style={styles.modalOverlay}>
           <View style={[styles.translateCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
@@ -1255,14 +1028,8 @@ const styles = StyleSheet.create({
   translateText: { fontSize: 15, lineHeight: 22, paddingHorizontal: 18, paddingVertical: 14 },
   translateError: { fontSize: 14, textAlign: 'center', paddingVertical: 16 },
   translateFooter: { flexDirection: 'row', justifyContent: 'flex-end', borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 10, paddingHorizontal: 18, gap: 20 },
-  noteInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, minHeight: 80, marginHorizontal: 18, marginTop: 12, marginBottom: 8 },
   saveBtn: { paddingVertical: 10, borderRadius: 8, alignItems: 'center', marginTop: 4 },
   saveBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  noteItem: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
-  noteItemText: { flex: 1, fontSize: 15, lineHeight: 22 },
-  noteSectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingTop: 10 },
-  noteTextCard: { borderWidth: 1, borderRadius: 8, padding: 10, marginHorizontal: 18, marginTop: 4 },
-  noteContentCard: { borderWidth: 1, borderRadius: 8, padding: 10, marginHorizontal: 18, marginBottom: 14 },
   translateLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 },
   switchOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', alignItems: 'center' },
 });

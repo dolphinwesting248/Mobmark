@@ -133,65 +133,6 @@ function restoreFootnotes(html: string): string {
   return refs + footnotes;
 }
 
-// Note stash: ==text=={note1}{note2}... → placeholder (before highlight extension processes ==)
-// Per-note metadata: {c: content, s?: selectedText} — s is the fragment user selected, not stored in markdown
-interface NoteEntry { c: string; s?: string; }
-const noteStash: Array<{ text: string; notes: NoteEntry[] }> = [];
-const NOTE_PREFIX = 'NTE_';
-
-function stashNotes(md: string): string {
-  noteStash.length = 0;
-  let idx = 0;
-  return md.replace(/==([\s\S]+?)==((?:\{[^}]*\})+)/g, (_, text, notesBlock) => {
-    const ph = NOTE_PREFIX + idx++;
-    const notes: NoteEntry[] = (notesBlock.match(/\{([^}]*)\}/g) as string[]).map(n => { const raw = n.slice(1, -1); const sep = raw.indexOf('::'); if (sep === -1) return { c: raw.trim() }; return { c: raw.substring(0, sep).trim(), s: raw.substring(sep + 2).trim() }; }).filter(x => x.c);
-    noteStash.push({ text: text.trim(), notes });
-    return ph;
-  });
-}
-
-/** Render note text through secondary pipeline (KaTeX → emoji → marked, no notes/footnotes) */
-function renderNoteText(text: string): string {
-  const lines = text.split(/\n/);
-  return lines.map(line => {
-    if (!line.trim()) return '';
-    let content = line.trim();
-    // Convert list markers to inline bullets for visual structure
-    const ulMatch = content.match(/^[\-\*\+]\s+/);
-    const olMatch = content.match(/^\d+[.)]\s+/);
-    const taskMatch = content.match(/^[\-\*\+]\s+\[([ x])\]\s+/);
-    if (taskMatch) {
-      content = (taskMatch[1] === 'x' ? '☑ ' : '☐ ') + content.substring(taskMatch[0].length);
-    } else if (ulMatch) {
-      content = '• ' + content.substring(ulMatch[0].length);
-    } else if (olMatch) {
-      // Keep original numbered prefix as-is
-      content = olMatch[0].trimEnd() + ' ' + content.substring(olMatch[0].length).trimStart();
-    }
-    const withKatex = stashKatex(content);
-    const withEmoji = withKatex.replace(/:([\w+-]+):/g, (_, name) => EMOJI[name.toLowerCase()] || _);
-    const parsed = marked.parseInline(withEmoji) as string;
-    return restoreKatex(parsed);
-  }).join('<br>');
-}
-
-function restoreNotes(html: string): string {
-  let result = html;
-  noteStash.forEach(({ text, notes }, i) => {
-    const rendered = renderNoteText(text);
-    const escapedText = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    // Serialize notes with content + selected text
-    const notesData = notes.map(n => ({ c: n.c, s: n.s || '' }));
-    const notesJson = JSON.stringify(notesData).replace(/"/g, '&quot;');
-    const marker = notes.length > 1 ? `✎${notes.length}` : '✎';
-    result = result.replace(
-      NOTE_PREFIX + i,
-      `<mark class="note-highlight">${rendered} <sup class="note-marker" data-notes="${notesJson}" data-text="${escapedText}"><a href="javascript:void(0)">${marker}</a></sup></mark>`
-    );
-  });
-  return result;
-}
-
 // KaTeX stash: HTML → placeholder before marked, restore after (avoids ^/~ in katex HTML triggering extensions)
 const katexStash: string[] = [];
 const KATEX_PREFIX = 'KTXP_';
@@ -234,10 +175,8 @@ function restoreKatex(html: string): string {
 
 /** Convert markdown string to HTML body (no wrapper) */
 export function markdownToHTML(md: string): string {
-  // Notes → placeholders (before highlight extension processes ==)
-  const withNotes = stashNotes(md);
   // KaTeX → placeholders (before footnotes, so math in footnote defs is stashed)
-  const withKatex = stashKatex(withNotes);
+  const withKatex = stashKatex(md);
   // Footnote pre-processing (before superscript to avoid ^ conflict)
   const fnStashed = stashFootnotes(withKatex);
   // Emoji pre-processing
@@ -252,10 +191,8 @@ export function markdownToHTML(md: string): string {
   const withFootnotes = restoreFootnotes(parsed);
   // Restore KaTeX HTML (after footnotes so math in footnote defs renders)
   const withKatexRestored = restoreKatex(withFootnotes);
-  // Restore notes last (after all other processing)
-  const withNotesRestored = restoreNotes(withKatexRestored);
   // Split into pages by <!-- page --> marker
-  return wrapPages(withNotesRestored);
+  return wrapPages(withKatexRestored);
 }
 
 /** Split HTML by <!-- page --> comments and wrap each segment in a page container */
