@@ -263,13 +263,6 @@ export default function FileListScreen() {
     loadFiles();
   }, [selectedUris]);
 
-  const handleBulkTogglePin = useCallback(async () => {
-    for (const uri of selectedUris) togglePin(uri);
-    setBulkCtxMenuVisible(false);
-    setSelectedUris(new Set());
-    setSelecting(false);
-  }, [selectedUris, togglePin]);
-
   const handleBulkToggleSync = useCallback(async () => {
     for (const uri of selectedUris) {
       if (!files.find(f => f.uri === uri)?.isDirectory) toggleSyncEnabled(uri);
@@ -727,7 +720,6 @@ export default function FileListScreen() {
         visible={bulkCtxMenuVisible}
         count={selectedUris.size}
         allFiles={selectedAllFiles}
-        onTogglePin={handleBulkTogglePin}
         onToggleSync={handleBulkToggleSync}
         onDelete={handleBulkDelete}
         onMove={handleBulkMove}

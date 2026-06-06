@@ -9,14 +9,13 @@ interface Props {
   visible: boolean;
   count: number;
   allFiles: boolean; // true = no folders in selection
-  onTogglePin: () => void;
   onToggleSync: () => void;
   onDelete: () => void;
   onMove: () => void;
   onClose: () => void;
 }
 
-export function BulkContextMenu({ visible, count, allFiles, onTogglePin, onToggleSync, onDelete, onMove, onClose }: Props) {
+export function BulkContextMenu({ visible, count, allFiles, onToggleSync, onDelete, onMove, onClose }: Props) {
   const { theme } = useTheme();
 
   return (
@@ -39,11 +38,6 @@ export function BulkContextMenu({ visible, count, allFiles, onTogglePin, onToggl
               </TouchableOpacity>
             </>
           )}
-
-          <TouchableOpacity style={styles.row} onPress={onTogglePin}>
-            <Ionicons name="pin-outline" size={20} color={theme.mutedColor} style={styles.icon} />
-            <Text style={[styles.rowText, { color: theme.textColor }]}>Toggle Pin</Text>
-          </TouchableOpacity>
 
           <TouchableOpacity style={styles.row} onPress={onDelete}>
             <Ionicons name="trash-outline" size={20} color="#c0392b" style={styles.icon} />
