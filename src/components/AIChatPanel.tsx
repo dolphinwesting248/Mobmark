@@ -312,6 +312,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
             style={styles.msgList}
             scrollEnabled={true}
             originWhitelist={["*"]}
+            onLoadEnd={() => chatRef.current?.injectJavaScript("window.scrollTo(0,document.body.scrollHeight);true;")}
             showsVerticalScrollIndicator={false}
           />
           {streaming && !streamText && (
