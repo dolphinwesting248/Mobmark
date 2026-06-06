@@ -429,21 +429,15 @@ document.addEventListener('touchend', function(e) {
 
 /** Build a complete HTML document with contentEditable for source editing */
 export function buildEditorHTML(content: string, bgColor: string, textColor: string, accentColor: string, fontSize: number): string {
-  let body: string;
-  // For large files, skip heading span wrapping (saves ~200ms per line iteration)
-  if (content.length > 100000) {
-    body = content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  } else {
-    body = content.split('\n').map(line => {
-      const match = line.match(/^(#{1,6})\s+(.*)/);
-      if (match) {
-        const text = match[2];
-        const id = text.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
-        return `<span id="${id}">${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`;
-      }
-      return line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }).join('\n');
-  }
+  const body = content.split('\n').map(line => {
+    const match = line.match(/^(#{1,6})\s+(.*)/);
+    if (match) {
+      const text = match[2];
+      const id = text.toLowerCase().replace(/[^\w一-鿿\s-]/g, '').replace(/\s+/g, '-');
+      return `<span id="${id}">${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`;
+    }
+    return line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }).join('\n');
 
   return `<!DOCTYPE html>
 <html>
@@ -481,8 +475,8 @@ var scrollDebounce;
 window.addEventListener('scroll', function() {
   clearTimeout(scrollDebounce);
   scrollDebounce = setTimeout(function() {
-    var e=document.getElementById('editor');var sy=e?e.scrollTop:window.scrollY||0;
-    var pct=0;var sh=(e?e.scrollHeight-e.clientHeight:document.documentElement.scrollHeight-document.documentElement.clientHeight);if(sh>0)pct=Math.round(sy/sh*100);
+    var sy=window.scrollY||0;
+    var pct=0;var sh=document.documentElement.scrollHeight-document.documentElement.clientHeight;if(sh>0)pct=Math.round(sy/sh*100);
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll', scrollY: sy, progress: pct}));
   }, 150);
 }, {passive: true});
