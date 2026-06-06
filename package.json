@@ -30,6 +30,10 @@
     "remark-rehype": "^11.1.2",
     "unified": "^11.0.5"
   },
+  "overrides": {
+    "react-dom": "19.2.3",
+    "react-native-worklets": "0.8.3"
+  },
   "devDependencies": {
     "@types/react": "~19.2.2",
     "typescript": "~6.0.3"
