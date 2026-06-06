@@ -18,7 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../hooks/useTheme";
 import { AIMessage, AISession } from "../types";
 import { chatStream } from "../services/ai.service";
-import { markdownToHTML } from "../services/markdown.service";
+import { markdownToHTML, KATEX_CSS } from "../services/markdown.service";
 import {
   createSession,
   loadSessions,
@@ -40,7 +40,7 @@ function buildChatHTML(theme: any, messages: { role: string; content: string }[]
     const st = streamText.replace(/\\\[([\s\S]*?)\\\]/g, '$$$$$1$$$$').replace(/\\\(([\s\S]*?)\\\)/g, '$$$1$$');
     rows += `<div style="display:flex;justify-content:flex-start;margin-bottom:12px"><div style="max-width:88%;background:${theme.borderColor + '40'};border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:${theme.textColor};word-break:break-word">${markdownToHTML(st)}</div></div>`;
   }
-  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px 14px;color:${theme.textColor}}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{border-collapse:collapse}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}ul,ol{padding-left:20px}</style></head><body>${rows}</body></html>`;
+  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>${KATEX_CSS}</style><style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px 14px;color:${theme.textColor}}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{border-collapse:collapse}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}ul,ol{padding-left:20px}.page-section{display:block!important}</style></head><body>${rows}</body></html>`;
 }
 
 function escapeHTML(s: string): string {
