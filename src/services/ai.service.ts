@@ -40,7 +40,6 @@ export async function chatStream(
       model: config.model,
       messages,
       stream: true,
-      max_tokens: 16384,
     }),
   });
 

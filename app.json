@@ -15,9 +15,7 @@
         "foregroundImage": "./assets/logo.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.westing271831.Mobmark",
-      "enableProguardInReleaseBuilds": true,
-      "enableShrinkResourcesInReleaseBuilds": true
+      "package": "com.westing271831.Mobmark"
     },
     "web": {
       "favicon": "./assets/logo.png"
@@ -26,8 +24,7 @@
     "plugins": [
       "expo-router",
       "expo-splash-screen",
-      "expo-sharing",
-      "./plugins/withAndroidABIFilter"
+      "expo-sharing"
     ],
     "extra": {
       "router": {},
