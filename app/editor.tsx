@@ -60,6 +60,7 @@ export default function EditorScreen() {
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
   const [replaceQuery, setReplaceQuery] = useState('');
+  const [showReplace, setShowReplace] = useState(false);
   const [tableDimsVisible, setTableDimsVisible] = useState(false);
   const [tableRows, setTableRows] = useState('3');
   const [tableCols, setTableCols] = useState('3');
@@ -769,11 +770,19 @@ export default function EditorScreen() {
             <TouchableOpacity onPress={handleFindNext} style={styles.findBtn}>
               <Ionicons name="chevron-down" size={20} color={theme.accentColor} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); setReplaceQuery(''); }} style={styles.findBtn}>
+            {!isPreview && (
+              <TouchableOpacity
+                onPress={() => setShowReplace(!showReplace)}
+                style={[styles.findBtn, showReplace && { backgroundColor: 'rgba(188,106,58,0.15)', borderRadius: 4 }]}
+              >
+                <Ionicons name="swap-horizontal-outline" size={18} color={showReplace ? theme.accentColor : '#999'} />
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); setReplaceQuery(''); setShowReplace(false); }} style={styles.findBtn}>
               <Ionicons name="close" size={20} color="#999" />
             </TouchableOpacity>
           </View>
-          {!isPreview && (
+          {!isPreview && showReplace && (
             <View style={styles.findRow}>
               <TextInput
                 style={[styles.findInput, { color: theme.textColor }]}
