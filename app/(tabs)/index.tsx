@@ -264,13 +264,18 @@ export default function FileListScreen() {
   }, [selectedUris]);
 
   const handleBulkToggleSync = useCallback(async () => {
+    const next = new Set(syncEnabledUris);
     for (const uri of selectedUris) {
-      if (!files.find(f => f.uri === uri)?.isDirectory) toggleSyncEnabled(uri);
+      if (!files.find(f => f.uri === uri)?.isDirectory) {
+        if (next.has(uri)) next.delete(uri); else next.add(uri);
+      }
     }
+    setSyncEnabledUris(next);
+    await AsyncStorage.setItem(SYNC_ENABLED_KEY, JSON.stringify([...next]));
     setBulkCtxMenuVisible(false);
     setSelectedUris(new Set());
     setSelecting(false);
-  }, [selectedUris, files, toggleSyncEnabled]);
+  }, [selectedUris, files, syncEnabledUris]);
 
   const handleBulkMove = useCallback(() => {
     setBulkCtxMenuVisible(false);
