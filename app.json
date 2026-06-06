@@ -26,7 +26,8 @@
     "plugins": [
       "expo-router",
       "expo-splash-screen",
-      "expo-sharing"
+      "expo-sharing",
+      "./plugins/withAndroidABIFilter"
     ],
     "extra": {
       "router": {},
