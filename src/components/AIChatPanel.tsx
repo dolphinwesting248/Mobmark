@@ -311,9 +311,9 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
             source={chatSource}
             style={styles.msgList}
             scrollEnabled={true}
+            showsVerticalScrollIndicator={false}
             originWhitelist={["*"]}
             onLoadEnd={() => chatRef.current?.injectJavaScript("window.scrollTo(0,document.body.scrollHeight);true;")}
-            showsVerticalScrollIndicator={false}
           />
           {streaming && !streamText && (
             <ActivityIndicator size="small" color={theme.accentColor} style={{ paddingVertical: 8 }} />
