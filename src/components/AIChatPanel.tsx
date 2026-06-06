@@ -29,8 +29,8 @@ function buildChatHTML(theme: any, messages: { role: string; content: string }[]
   let rows = messages.map(m => {
     const isUser = m.role === "user";
     let content = isUser ? m.content : m.content
-      .replace(/\\\[([\s\S]*?)\\\]/g, '$$$$$1$$$$')
-      .replace(/\\\(([\s\S]*?)\\\)/g, '$$$1$$');
+      .replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => '$$' + m.trim() + '$$')
+      .replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => '$' + m.trim() + '$');
     const body = isUser ? escapeHTML(content) : markdownToHTML(content);
     const bubbleColor = isUser ? (theme.accentColor + '20') : (theme.borderColor + '40');
     const align = isUser ? 'flex-end' : 'flex-start';
