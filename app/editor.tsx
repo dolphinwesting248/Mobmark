@@ -26,10 +26,9 @@ import { PromptModal } from '../src/components/PromptModal';
 import { ContextMenuModal, ContextMenuAction } from '../src/components/ContextMenuModal';
 import { TableEditorModal } from '../src/components/TableEditorModal';
 import { AIChatPanel } from '../src/components/AIChatPanel';
-import { markdownToHTML, extractHeadings, HeadingItem, KATEX_CSS } from '../src/services/markdown.service';
+import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
 import { writeFile, readFile, addRecentFile } from '../src/services/file.service';
-import { loadTranslateConfig, translateTextStream } from '../src/services/translate.service';
 import * as DocumentPicker from 'expo-document-picker';
 
 export default function EditorScreen() {
@@ -72,10 +71,6 @@ export default function EditorScreen() {
   const [canRedo, setCanRedo] = useState(false);
   const [ctxMenuVisible, setCtxMenuVisible] = useState(false);
   const ctxMenuStateRef = useRef<{ hasSelection: boolean; selectedText?: string }>({ hasSelection: false });
-  const [translateVisible, setTranslateVisible] = useState(false);
-  const [translateResult, setTranslateResult] = useState('');
-  const [translating, setTranslating] = useState(false);
-  const [translateError, setTranslateError] = useState<string | null>(null);
   const [tableEditVisible, setTableEditVisible] = useState(false);
   const [tableEditTables, setTableEditTables] = useState<string[]>([]);
   const [imageViewSrc, setImageViewSrc] = useState('');
@@ -83,7 +78,6 @@ export default function EditorScreen() {
   const [modeSwitching, setModeSwitching] = useState(false);
   const [aiPanelVisible, setAiPanelVisible] = useState(false);
   const [aiContextText, setAiContextText] = useState('');
-  const twRef = useRef<{ buffer: string; pos: number; timer: ReturnType<typeof setTimeout> | null }>({ buffer: '', pos: 0, timer: null });
   const pendingModeSwitchRef = useRef(false);
   const toggleEditModeRef = useRef<() => void>(() => {});
   const previewPageRef = useRef(0);
@@ -92,28 +86,6 @@ export default function EditorScreen() {
   isPreviewRef.current = isPreview;
   const headingsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const statsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const feedTypewriter = useCallback((chunk: string) => {
-    if (!chunk || typeof chunk !== 'string') return;
-    const tw = twRef.current;
-    tw.buffer += chunk;
-    if (tw.timer) return;
-    const pump = () => {
-      if (tw.pos >= tw.buffer.length) { tw.timer = null; return; }
-      const ch = tw.buffer[tw.pos];
-      tw.pos++;
-      if (ch !== undefined) setTranslateResult(prev => prev + ch);
-      tw.timer = setTimeout(pump, 20);
-    };
-    pump();
-  }, []);
-
-  const resetTypewriter = useCallback(() => {
-    const tw = twRef.current;
-    if (tw.timer) { clearTimeout(tw.timer); tw.timer = null; }
-    tw.buffer = '';
-    tw.pos = 0;
-  }, []);
 
   const fileBaseUrl = state.currentFile
     ? state.currentFile.uri.substring(0, state.currentFile.uri.lastIndexOf('/') + 1)
@@ -456,11 +428,6 @@ export default function EditorScreen() {
                 icon: "checkbox-outline" as const,
               },
               {
-                key: "translate",
-                label: "Translate",
-                icon: "language-outline" as const,
-              },
-              {
                 key: "askAI",
                 label: "Ask AI",
                 icon: "bulb-outline" as const,
@@ -499,12 +466,6 @@ export default function EditorScreen() {
           `(function(){var s=window.getSelection();if(!s.rangeCount)return;var r=s.getRangeAt(0);var t=r.toString();if(!t)return;var u=t.replace(/\\[x\\]/gi,'\\uE000').replace(/\\[ \\]/g,'[x]').replace(/\\uE000/g,'[ ]');if(u===t)return;r.deleteContents();var n=document.createTextNode(u);r.insertNode(n);r.setStartAfter(n);r.collapse(true);s.removeAllRanges();s.addRange(r);document.getElementById('editor').dispatchEvent(new Event('input',{bubbles:true}));})();true;`
         );
         break;
-      case 'translate': {
-        const text = ctxMenuStateRef.current.selectedText;
-        if (!text) break;
-        doTranslate(text);
-        break;
-      }
       case 'askAI': {
         const text = ctxMenuStateRef.current.selectedText;
         if (text) { setAiContextText(text); setAiPanelVisible(true); }
@@ -512,30 +473,6 @@ export default function EditorScreen() {
       }
     }
   }, [isPreview]);
-
-  const doTranslate = useCallback(async (text: string) => {
-    setTranslateVisible(true);
-    setTranslateResult('');
-    setTranslating(true);
-    setTranslateError(null);
-    resetTypewriter();
-    try {
-      const config = await loadTranslateConfig();
-      if (!config || !config.endpoint || !config.apiKey || !config.targetLang || !config.model) {
-        setTranslateError('Translation not configured. Fill all fields in Settings.');
-        return;
-      }
-      let first = true;
-      await translateTextStream(text, config, (chunk) => {
-        if (first) { first = false; setTranslating(false); }
-        feedTypewriter(chunk);
-      });
-    } catch (e: any) {
-      setTranslateError(e?.message || 'Translation failed');
-    } finally {
-      setTranslating(false);
-    }
-  }, [feedTypewriter, resetTypewriter]);
 
   const handleTableSave = useCallback((tableIdx: number, newTable: string) => {
     const src = contentRef.current;
@@ -921,34 +858,6 @@ export default function EditorScreen() {
         onClose={() => setImageError(null)}
       />
 
-      <Modal visible={translateVisible} transparent animationType="fade" onRequestClose={() => { setTranslateVisible(false); resetTypewriter(); }}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.translateCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
-            <View style={[styles.translateHeader, { borderBottomColor: theme.borderColor }]}>
-              <Text style={[styles.translateTitle, { color: theme.headingColor }]}>Translation</Text>
-              <TouchableOpacity onPress={() => { setTranslateVisible(false); resetTypewriter(); }}>
-                <Ionicons name="close" size={22} color={theme.mutedColor} />
-              </TouchableOpacity>
-            </View>
-            {translateError ? (
-              <Text style={[styles.translateError, { color: '#d32f2f' }]}>{translateError}</Text>
-            ) : (
-              <>
-                {translating && <ActivityIndicator size="small" color={theme.accentColor} style={{ paddingVertical: 8 }} />}
-                {translateResult ? (
-                  <WebView
-                    source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>${KATEX_CSS}</style><style>body{font-family:-apple-system,system-ui,sans-serif;font-size:15px;color:${theme.textColor};background:transparent;padding:8px 14px;margin:0;line-height:1.6;word-break:break-word}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;white-space:pre-wrap}table{display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}.page-section{display:block!important}.katex-display{overflow-x:auto}.katex{font-size:1em!important}</style></head><body>${markdownToHTML(translateResult)}</body></html>` }}
-                    style={{ height: 260 }}
-                    scrollEnabled={true}
-                    originWhitelist={["*"]}
-                  />
-                ) : null}
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
-
       <View style={[styles.footer, { borderTopColor: theme.borderColor, paddingBottom: insets.bottom }]}>
         <Text style={[styles.progressText, { color: theme.mutedColor }]}>{readProgress}%</Text>
         <Text style={[styles.stats, { color: theme.mutedColor }]}>
@@ -1038,15 +947,7 @@ const styles = StyleSheet.create({
   modalButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 20 },
   modalCancel: { fontSize: 16, color: '#999' },
   modalOk: { fontSize: 16, color: '#bc6a3a', fontWeight: '600' },
-  translateCard: { width: 320, maxHeight: '60%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
-  translateHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  translateTitle: { fontSize: 16, fontWeight: '600' },
-  translateBody: { flexShrink: 1 },
-  translateText: { fontSize: 15, lineHeight: 22, paddingHorizontal: 18, paddingVertical: 14 },
-  translateError: { fontSize: 14, textAlign: 'center', paddingVertical: 16 },
-  translateFooter: { flexDirection: 'row', justifyContent: 'flex-end', borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 10, paddingHorizontal: 18, gap: 20 },
   saveBtn: { paddingVertical: 10, borderRadius: 8, alignItems: 'center', marginTop: 4 },
   saveBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  translateLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 },
   switchOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', alignItems: 'center' },
 });
