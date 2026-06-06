@@ -87,6 +87,9 @@ export async function createFile(dirUri: string, name: string): Promise<FileInfo
 /** Delete a file */
 export async function deleteFile(uri: string): Promise<void> {
   await FileSystem.deleteAsync(uri, { idempotent: true });
+  // Also delete AI session sidecar if exists
+  const sidecar = uri.replace(/\.md$/, '.md.ai.json');
+  try { await FileSystem.deleteAsync(sidecar, { idempotent: true }); } catch {}
 }
 
 /** Move a file or folder to a target directory */
@@ -97,6 +100,12 @@ export async function moveFile(sourceUri: string, targetDir: string): Promise<vo
   const existing = await FileSystem.getInfoAsync(destUri);
   if (existing.exists) throw new Error('FILE_EXISTS');
   await FileSystem.moveAsync({ from: sourceUri, to: destUri });
+  // Also move AI session sidecar if exists
+  if (sourceUri.endsWith('.md')) {
+    const srcSidecar = sourceUri.replace(/\.md$/, '.md.ai.json');
+    const dstSidecar = destUri.replace(/\.md$/, '.md.ai.json');
+    try { await FileSystem.moveAsync({ from: srcSidecar, to: dstSidecar }); } catch {}
+  }
 }
 
 export interface FolderEntry {
@@ -174,6 +183,12 @@ export async function renameFile(uri: string, newName: string, isDirectory?: boo
   }
 
   await FileSystem.moveAsync({ from: uri, to: newUri });
+  // Also rename AI session sidecar if exists
+  if (uri.endsWith('.md')) {
+    const srcSidecar = uri.replace(/\.md$/, '.md.ai.json');
+    const dstSidecar = newUri.replace(/\.md$/, '.md.ai.json');
+    try { await FileSystem.moveAsync({ from: srcSidecar, to: dstSidecar }); } catch {}
+  }
   return { uri: newUri, name: safeName, size: 0, lastModified: Date.now(), isDirectory };
 }
 
