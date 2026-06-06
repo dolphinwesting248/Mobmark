@@ -88,6 +88,7 @@ export default function EditorScreen() {
   const [tableEditTables, setTableEditTables] = useState<string[]>([]);
   const [imageViewSrc, setImageViewSrc] = useState('');
   const [imageViewAlt, setImageViewAlt] = useState('');
+  const [modeSwitching, setModeSwitching] = useState(false);
   const translateScrollRef = useRef<ScrollView>(null);
   const twRef = useRef<{ buffer: string; pos: number; timer: ReturnType<typeof setTimeout> | null }>({ buffer: '', pos: 0, timer: null });
   const pendingModeSwitchRef = useRef(false);
@@ -199,11 +200,11 @@ export default function EditorScreen() {
 
   // Toggle edit/preview mode — flush edit content before switching
   const handleToggleMode = useCallback(() => {
+    setModeSwitching(true);
     if (!isPreview && editorRef.current) {
       pendingModeSwitchRef.current = true;
-      // Flush latest scroll position before switching
       editorRef.current.injectJavaScript(
-        `(function(){var el=document.getElementById('editor');var sy=el?el.scrollTop:window.scrollY||0;var sh=el?el.scrollHeight-el.clientHeight:document.documentElement.scrollHeight-document.documentElement.clientHeight;var pct=sh>0?Math.round(sy/sh*100):0;window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll',scrollY:sy,progress:pct}));window.ReactNativeWebView.postMessage(JSON.stringify({type:'content',text:el?el.innerText:''}));})();true;`
+        `window.ReactNativeWebView.postMessage(JSON.stringify({type:'content', text: document.getElementById('editor').innerText}));true;`
       );
       setTimeout(() => {
         if (pendingModeSwitchRef.current) {
@@ -228,6 +229,7 @@ export default function EditorScreen() {
       else { try { body = markdownToHTML(text); } catch { body = '<p>Render error</p>'; } }
       refreshPreview(buildPreviewHTML(body, css));
     } else {
+      // Rebuild editor HTML with latest content before WebView mounts
       setEditorHTML(buildEditorHTML(contentRef.current, theme.bgColor, theme.textColor, theme.accentColor, state.preferences.fontSize));
       setHeadings(extractHeadings(contentRef.current));
     }
@@ -290,6 +292,7 @@ export default function EditorScreen() {
 
   // Restore preview scroll
   const handlePreviewLoadEnd = useCallback(() => {
+    setModeSwitching(false);
     if (webViewScrollYRef.current > 0) {
       previewRef.current?.injectJavaScript(
         `requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,${webViewScrollYRef.current});});});true;`
@@ -306,10 +309,10 @@ export default function EditorScreen() {
 
   // Restore editor scroll + progress after WebView loads
   const handleEditorLoadEnd = useCallback(() => {
-    const sy = editorScrollYRef.current;
-    if (sy > 0) {
+    setModeSwitching(false);
+    if (editorScrollYRef.current > 0) {
       editorRef.current?.injectJavaScript(
-        `(function(){var el=document.getElementById('editor');if(el){el.scrollTop=${sy};var sh=el.scrollHeight-el.clientHeight;var pct=sh>0?Math.round(${sy}/sh*100):0;window.ReactNativeWebView.postMessage(JSON.stringify({type:'editscroll',scrollY:${sy},progress:pct}));}})();true;`
+        `requestAnimationFrame(function(){window.scrollTo(0,${editorScrollYRef.current});});true;`
       );
     }
   }, []);
@@ -1110,6 +1113,12 @@ export default function EditorScreen() {
           {wordCount} words | {lineCount} lines
         </Text>
       </View>
+
+      <Modal visible={modeSwitching} transparent animationType="fade">
+        <View style={styles.switchOverlay}>
+          <ActivityIndicator size="large" color={theme.accentColor} />
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1186,4 +1195,5 @@ const styles = StyleSheet.create({
   noteTextCard: { borderWidth: 1, borderRadius: 8, padding: 10, marginHorizontal: 18, marginTop: 4 },
   noteContentCard: { borderWidth: 1, borderRadius: 8, padding: 10, marginHorizontal: 18, marginBottom: 14 },
   translateLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 },
+  switchOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', alignItems: 'center' },
 });
