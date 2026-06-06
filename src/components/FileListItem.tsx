@@ -23,7 +23,7 @@ export function FileListItem({ file, isPinned, syncEnabled, selecting, isSelecte
 
   return (
     <TouchableOpacity
-      style={[styles.container, { borderBottomColor: theme.borderColor }, isSelected && { backgroundColor: theme.accentColor + '15', borderLeftWidth: 3, borderLeftColor: theme.accentColor }]}
+      style={[styles.container, { borderBottomColor: theme.borderColor }, isSelected && { backgroundColor: theme.accentColor + '20', borderLeftWidth: 4, borderLeftColor: theme.accentColor }]}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={selecting ? 200 : 500}
@@ -31,9 +31,9 @@ export function FileListItem({ file, isPinned, syncEnabled, selecting, isSelecte
       {selecting ? (
         <Ionicons
           name={isSelected ? 'checkbox' : 'square-outline'}
-          size={22}
-          color={isSelected ? theme.accentColor : theme.mutedColor}
-          style={styles.icon}
+          size={24}
+          color={isSelected ? theme.accentColor : theme.borderColor}
+          style={[styles.icon, isSelected && { opacity: 1 }]}
         />
       ) : (
         <Ionicons

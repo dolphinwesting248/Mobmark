@@ -601,32 +601,6 @@ export default function FileListScreen() {
         )}
       </ScrollView>
 
-      {/* Selection action bar */}
-      {selecting && (
-        <View style={[styles.selectBar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: insets.bottom + 52 }]}>
-          <TouchableOpacity style={styles.selectAction} onPress={handleBulkTogglePin}>
-            <Ionicons name="pin-outline" size={22} color={colors.accent} />
-            <Text style={{ fontSize: 11, color: colors.accent, marginTop: 2 }}>Pin</Text>
-          </TouchableOpacity>
-          {selectedAllFiles && (
-            <>
-              <TouchableOpacity style={styles.selectAction} onPress={handleBulkToggleSync}>
-                <Ionicons name="cloud-outline" size={22} color={colors.accent} />
-                <Text style={{ fontSize: 11, color: colors.accent, marginTop: 2 }}>Sync</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.selectAction} onPress={handleBulkMove}>
-                <Ionicons name="move-outline" size={22} color={colors.accent} />
-                <Text style={{ fontSize: 11, color: colors.accent, marginTop: 2 }}>Move</Text>
-              </TouchableOpacity>
-            </>
-          )}
-          <TouchableOpacity style={styles.selectAction} onPress={handleBulkDelete}>
-            <Ionicons name="trash-outline" size={22} color="#c0392b" />
-            <Text style={{ fontSize: 11, color: '#c0392b', marginTop: 2 }}>Delete</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
       {/* Speed Dial FAB */}
       {!selecting && <>
         <Animated.View pointerEvents={fabOpen ? 'auto' : 'none'} style={[styles.fabOverlay, { opacity: fabAnimOpacity }]}>
@@ -842,8 +816,6 @@ const styles = StyleSheet.create({
   modalDelete: { fontSize: 16, color: '#c0392b', fontWeight: '600' },
   sectionHeader: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 6, paddingHorizontal: 4 },
   sectionCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, overflow: 'hidden' },
-  selectBar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 20 },
-  selectAction: { alignItems: 'center', paddingHorizontal: 16, paddingVertical: 4 },
   recentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
   recentName: { fontSize: 15 },
   modalCard: { width: 320, maxHeight: '65%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
