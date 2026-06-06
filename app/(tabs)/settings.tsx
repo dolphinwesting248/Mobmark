@@ -862,7 +862,7 @@ export default function SettingsScreen() {
                       style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
                       value={webdavConfig.password}
                       onChangeText={v => setWebdavConfig({ ...webdavConfig, password: v })}
-                      placeholder="Password"
+                      placeholder="password"
                       placeholderTextColor={theme.mutedColor}
                       autoCapitalize="none"
                       autoCorrect={false}

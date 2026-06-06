@@ -99,7 +99,6 @@
 - 冲突检测 — 双方均有修改时另存为 `_conflict.md`
 - 离线队列 — 无网络时暂存操作，恢复后重试
 - 进度条 + 结果文件列表展示
-- 目录结构 1:1 镜像
 
 ### 设置页
 
@@ -137,8 +136,6 @@ PORT=9090 TOKEN=mysecret DATA_DIR=/path/to/data LOG=basic python server.py
 | `TOKEN` | `mobmark` | 认证令牌 |
 | `DATA_DIR` | `./mobmark-data` | 文件存储目录 |
 | `LOG` | `full` | 日志级别：full / basic / none |
-
-Mobmark 中选 REST API provider，填入 `http://<服务器IP>:8080` 和对应 token 即可同步。
 
 ## 技术栈
 
@@ -184,7 +181,7 @@ src/
     sync.provider.ts             # 同步接口定义
     sync.webdav.ts               # WebDAV provider
     sync.rest.ts                 # REST API provider
-    sync.service.ts              # 同步引擎（push/pull/冲突检测）
+    sync.service.ts              # 同步引擎
     katex-css.ts                 # KaTeX CSS 嵌入
   hooks/useTheme.ts              # 主题 Hook
   components/                    # UI 组件
