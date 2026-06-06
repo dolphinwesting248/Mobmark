@@ -68,12 +68,20 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;
   const chatSource = useMemo(() => ({
-    html: buildChatHTML(theme, activeSession?.messages || [], streamText),
-  }), [theme, activeSession?.messages, streamText]);
+    html: buildChatHTML(theme, activeSession?.messages || [], ''),
+  }), [theme, activeSession?.messages]);
 
+  // Stream text pushed via JS injection — doesn't reload WebView
   useEffect(() => {
-    setTimeout(() => chatRef.current?.injectJavaScript("window.scrollTo(0,document.body.scrollHeight);true;"), 80);
-  }, [sessions, streamText]);
+    if (streamText) {
+      const safe = JSON.stringify('<div style="display:flex;justify-content:flex-start;margin-bottom:12px"><div style="max-width:88%;background:' + theme.borderColor + '40;border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:' + theme.textColor + ';word-break:break-word;white-space:pre-wrap">' + escapeHTML(streamText) + '</div></div>');
+      chatRef.current?.injectJavaScript(
+        `var el=document.getElementById('stream-msg');if(!el){el=document.createElement('div');el.id='stream-msg';document.body.appendChild(el);}el.innerHTML=${safe};window.scrollTo(0,document.body.scrollHeight);true;`
+      );
+    } else {
+      chatRef.current?.injectJavaScript("var el=document.getElementById('stream-msg');if(el){el.remove();}true;");
+    }
+  }, [streamText, theme.textColor, theme.borderColor]);
 
   useEffect(() => {
     if (visible && fileUri) {
