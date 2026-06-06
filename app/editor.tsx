@@ -59,6 +59,7 @@ export default function EditorScreen() {
   const [findQuery, setFindQuery] = useState('');
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [findStats, setFindStats] = useState({ current: 0, total: 0 });
+  const [replaceQuery, setReplaceQuery] = useState('');
   const [tableDimsVisible, setTableDimsVisible] = useState(false);
   const [tableRows, setTableRows] = useState('3');
   const [tableCols, setTableCols] = useState('3');
@@ -368,6 +369,28 @@ export default function EditorScreen() {
   const handleFindPrev = useCallback(() => {
     if (findQuery.trim()) doFind(findQuery.trim(), true);
   }, [findQuery, doFind]);
+
+  const handleReplace = useCallback(() => {
+    const q = findQuery.trim();
+    const r = replaceQuery;
+    if (!q || isPreview) return;
+    const esc = JSON.stringify(r);
+    editorRef.current?.injectJavaScript(
+      `(function(){var el=document.getElementById('editor');el.focus();var sel=window.getSelection();if(!sel.rangeCount||sel.isCollapsed)return;var range=sel.getRangeAt(0);range.deleteContents();if(${esc}.length){range.insertNode(document.createTextNode(${esc}));range.collapse(false);}sel.removeAllRanges();sel.addRange(range);el.dispatchEvent(new Event('input',{bubbles:true}));})();true;`
+    );
+  }, [findQuery, replaceQuery, isPreview]);
+
+  const handleReplaceAll = useCallback(() => {
+    const q = findQuery.trim();
+    const r = replaceQuery;
+    if (!q || isPreview) return;
+    const esc = JSON.stringify(q);
+    const rep = JSON.stringify(r);
+    const csFlag = findCaseSensitive ? '' : 'i';
+    editorRef.current?.injectJavaScript(
+      `(function(){var el=document.getElementById('editor');var t=el.innerText;var rx=new RegExp(${esc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')},'g${csFlag}');var m=t.match(rx);var c=m?m.length:0;if(!c)return;el.innerText=t.replace(rx,${rep});el.dispatchEvent(new Event('input',{bubbles:true}));window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:0,total:0}));})();true;`
+    );
+  }, [findQuery, replaceQuery, findCaseSensitive, isPreview]);
 
   const handleImageInsert = useCallback(async () => {
     try {
@@ -719,36 +742,63 @@ export default function EditorScreen() {
 
       {findVisible && (
         <View style={[styles.findBar, { borderBottomColor: theme.borderColor, backgroundColor: theme.bgColor }]}>
-          <TextInput
-            style={[styles.findInput, { color: theme.textColor }]}
-            placeholder="Find in document..."
-            placeholderTextColor={theme.mutedColor}
-            value={findQuery}
-            onChangeText={setFindQuery}
-            autoFocus
-            returnKeyType="search"
-            onSubmitEditing={handleFindSubmit}
-          />
-          {findQuery.trim() !== '' && (
-            <Text style={[styles.findStats, { color: theme.mutedColor }]}>
-              {findStats.current}/{findStats.total}
-            </Text>
+          <View style={styles.findRow}>
+            <TextInput
+              style={[styles.findInput, { color: theme.textColor }]}
+              placeholder="Find..."
+              placeholderTextColor={theme.mutedColor}
+              value={findQuery}
+              onChangeText={setFindQuery}
+              autoFocus
+              returnKeyType="search"
+              onSubmitEditing={handleFindSubmit}
+            />
+            {findQuery.trim() !== '' && (
+              <Text style={[styles.findStats, { color: theme.mutedColor }]}>
+                {findStats.current}/{findStats.total}
+              </Text>
+            )}
+            <TouchableOpacity
+              onPress={() => { setFindCaseSensitive(!findCaseSensitive); if (findQuery.trim()) doFind(findQuery.trim(), false, true); }}
+              style={[styles.findBtn, findCaseSensitive && { backgroundColor: 'rgba(188,106,58,0.15)', borderRadius: 4 }]}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: findCaseSensitive ? theme.accentColor : '#999' }}>Aa</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleFindPrev} style={styles.findBtn}>
+              <Ionicons name="chevron-up" size={20} color={theme.accentColor} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleFindNext} style={styles.findBtn}>
+              <Ionicons name="chevron-down" size={20} color={theme.accentColor} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); setReplaceQuery(''); }} style={styles.findBtn}>
+              <Ionicons name="close" size={20} color="#999" />
+            </TouchableOpacity>
+          </View>
+          {!isPreview && (
+            <View style={styles.findRow}>
+              <TextInput
+                style={[styles.findInput, { color: theme.textColor }]}
+                placeholder="Replace with..."
+                placeholderTextColor={theme.mutedColor}
+                value={replaceQuery}
+                onChangeText={setReplaceQuery}
+                returnKeyType="done"
+                onSubmitEditing={handleReplace}
+              />
+              <TouchableOpacity
+                onPress={handleReplace}
+                style={[styles.replaceBtn, { borderColor: theme.borderColor }]}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '600', color: findQuery.trim() ? theme.accentColor : theme.mutedColor }}>Replace</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleReplaceAll}
+                style={[styles.replaceBtn, { borderColor: theme.borderColor }]}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '600', color: findQuery.trim() ? theme.accentColor : theme.mutedColor }}>All</Text>
+              </TouchableOpacity>
+            </View>
           )}
-          <TouchableOpacity
-            onPress={() => { setFindCaseSensitive(!findCaseSensitive); if (findQuery.trim()) doFind(findQuery.trim(), false, true); }}
-            style={[styles.findBtn, findCaseSensitive && { backgroundColor: 'rgba(188,106,58,0.15)', borderRadius: 4 }]}
-          >
-            <Text style={{ fontSize: 13, fontWeight: '700', color: findCaseSensitive ? theme.accentColor : '#999' }}>Aa</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleFindPrev} style={styles.findBtn}>
-            <Ionicons name="chevron-up" size={20} color={theme.accentColor} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleFindNext} style={styles.findBtn}>
-            <Ionicons name="chevron-down" size={20} color={theme.accentColor} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => { setFindVisible(false); setFindQuery(''); }} style={styles.findBtn}>
-            <Ionicons name="close" size={20} color="#999" />
-          </TouchableOpacity>
         </View>
       )}
 
@@ -1153,12 +1203,15 @@ const styles = StyleSheet.create({
   progressText: { fontSize: 11, fontWeight: '600', paddingVertical: 6 },
   stats: { fontSize: 11, paddingVertical: 6 },
   findBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
     backgroundColor: '#f0ede8',
+  },
+  findRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 3,
   },
   findInput: {
     flex: 1,
@@ -1168,6 +1221,13 @@ const styles = StyleSheet.create({
   },
   findBtn: { padding: 6, marginLeft: 4 },
   findStats: { fontSize: 12, marginRight: 4 },
+  replaceBtn: {
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    marginLeft: 6,
+  },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', alignItems: 'center' },
   modalCard: { width: 260, backgroundColor: '#fcfaf7', borderRadius: 14, padding: 22, borderWidth: 1, borderColor: '#ddd5ca', elevation: 10 },
   modalTitle: { fontSize: 16, fontWeight: '600', color: '#1c1815', marginBottom: 18, textAlign: 'center' },
