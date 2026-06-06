@@ -17,10 +17,11 @@ interface Props {
   onDelete: () => void;
   onTogglePin: () => void;
   onToggleSync: () => void;
+  onSelect: () => void;
   onClose: () => void;
 }
 
-export function FileContextMenu({ visible, fileName, isDirectory, isPinned, syncEnabled, onRename, onMove, onShare, onDelete, onTogglePin, onToggleSync, onClose }: Props) {
+export function FileContextMenu({ visible, fileName, isDirectory, isPinned, syncEnabled, onRename, onMove, onShare, onDelete, onTogglePin, onToggleSync, onSelect, onClose }: Props) {
   const { theme } = useTheme();
 
   return (
@@ -30,6 +31,11 @@ export function FileContextMenu({ visible, fileName, isDirectory, isPinned, sync
           <Text style={[styles.fileName, { color: theme.headingColor }]} numberOfLines={1}>
             {fileName}
           </Text>
+
+          <TouchableOpacity style={styles.row} onPress={onSelect}>
+            <Ionicons name="checkbox-outline" size={20} color={theme.mutedColor} style={styles.icon} />
+            <Text style={[styles.rowText, { color: theme.textColor }]}>Select</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity style={styles.row} onPress={onTogglePin}>
             <Ionicons name={isPinned ? 'pin' : 'pin-outline'} size={20} color={isPinned ? theme.accentColor : theme.mutedColor} style={styles.icon} />

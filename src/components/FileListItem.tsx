@@ -11,30 +11,41 @@ interface Props {
   file: FileInfo;
   isPinned?: boolean;
   syncEnabled?: boolean;
+  selecting?: boolean;
+  isSelected?: boolean;
   onPress: () => void;
   onLongPress: () => void;
 }
 
-export function FileListItem({ file, isPinned, syncEnabled, onPress, onLongPress }: Props) {
+export function FileListItem({ file, isPinned, syncEnabled, selecting, isSelected, onPress, onLongPress }: Props) {
   const { theme } = useTheme();
   const isFolder = file.isDirectory;
 
   return (
     <TouchableOpacity
-      style={[styles.container, { borderBottomColor: theme.borderColor }]}
+      style={[styles.container, { borderBottomColor: theme.borderColor }, isSelected && { backgroundColor: theme.accentColor + '10' }]}
       onPress={onPress}
       onLongPress={onLongPress}
-      delayLongPress={500}
+      delayLongPress={selecting ? 200 : 500}
     >
-      <Ionicons
-        name={isFolder ? 'folder-outline' : 'document-text-outline'}
-        size={22}
-        color={isFolder ? theme.accentColor : theme.mutedColor}
-        style={styles.icon}
-      />
+      {selecting ? (
+        <Ionicons
+          name={isSelected ? 'checkbox' : 'square-outline'}
+          size={22}
+          color={isSelected ? theme.accentColor : theme.mutedColor}
+          style={styles.icon}
+        />
+      ) : (
+        <Ionicons
+          name={isFolder ? 'folder-outline' : 'document-text-outline'}
+          size={22}
+          color={isFolder ? theme.accentColor : theme.mutedColor}
+          style={styles.icon}
+        />
+      )}
       <View style={styles.info}>
         <View style={styles.nameRow}>
-          {isPinned && (
+          {isPinned && !selecting && (
             <Ionicons name="pin" size={11} color={theme.accentColor} style={{ marginRight: 4 }} />
           )}
           <Text style={[styles.name, { color: theme.headingColor }]} numberOfLines={1}>
@@ -45,10 +56,12 @@ export function FileListItem({ file, isPinned, syncEnabled, onPress, onLongPress
           {isFolder ? 'Folder' : `${formatRelativeTime(file.lastModified)} · ${formatFileSize(file.size)}`}
         </Text>
       </View>
-      {syncEnabled && (
+      {syncEnabled && !selecting && (
         <Ionicons name="cloud-done" size={14} color={theme.accentColor} style={{ marginRight: 4 }} />
       )}
-      <Ionicons name="chevron-forward" size={17} color={theme.mutedColor} />
+      {!selecting && (
+        <Ionicons name="chevron-forward" size={17} color={theme.mutedColor} />
+      )}
     </TouchableOpacity>
   );
 }

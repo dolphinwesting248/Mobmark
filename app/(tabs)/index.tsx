@@ -21,6 +21,7 @@ import { useApp } from '../../src/context/AppContext';
 import { useTheme } from '../../src/hooks/useTheme';
 import { FileListItem } from '../../src/components/FileListItem';
 import { FileContextMenu } from '../../src/components/FileContextMenu';
+import { BulkContextMenu } from '../../src/components/BulkContextMenu';
 import { EmptyState } from '../../src/components/EmptyState';
 import { PromptModal } from '../../src/components/PromptModal';
 import { SearchModal } from '../../src/components/SearchModal';
@@ -78,6 +79,9 @@ export default function FileListScreen() {
   const [recentFiles, setRecentFiles] = useState<Array<{uri:string;name:string;time:number}>>([]);
   const [pinnedUris, setPinnedUris] = useState<Set<string>>(new Set());
   const [syncEnabledUris, setSyncEnabledUris] = useState<Set<string>>(new Set());
+  const [selecting, setSelecting] = useState(false);
+  const [selectedUris, setSelectedUris] = useState<Set<string>>(new Set());
+  const [bulkCtxMenuVisible, setBulkCtxMenuVisible] = useState(false);
 
   useEffect(() => {
     Animated.parallel([
@@ -151,9 +155,13 @@ export default function FileListScreen() {
 
   const isRoot = currentDir === mobmarkRootRef.current;
 
-  // Hardware back → go to parent directory if not at root
+  const selectingRef = useRef(selecting);
+  selectingRef.current = selecting;
+
+  // Hardware back → exit selecting → go to parent directory
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (selectingRef.current) { handleExitSelecting(); return true; }
       const rootLen = mobmarkRootRef.current.replace(/\/$/, '').length;
       const curLen = currentDir.replace(/\/$/, '').length;
       if (!currentDir || curLen <= rootLen) return false;
@@ -164,6 +172,14 @@ export default function FileListScreen() {
   }, [currentDir, goToParent]);
 
   const handleOpenFile = async (file: FileInfo) => {
+    if (selecting) {
+      if (selectedUris.has(file.uri)) {
+        setBulkCtxMenuVisible(true);
+      } else {
+        toggleSelect(file.uri);
+      }
+      return;
+    }
     if (file.isDirectory) {
       navigateToFolder(file.uri);
       return;
@@ -215,6 +231,71 @@ export default function FileListScreen() {
     setPinnedUris(next);
     await AsyncStorage.setItem(PINNED_KEY, JSON.stringify([...next]));
   }, [pinnedUris]);
+
+  const toggleSelect = useCallback((uri: string) => {
+    const next = new Set(selectedUris);
+    if (next.has(uri)) {
+      next.delete(uri);
+      if (next.size === 0) setSelecting(false);
+    } else {
+      next.add(uri);
+      setSelecting(true);
+    }
+    setSelectedUris(next);
+  }, [selectedUris]);
+
+  const handleExitSelecting = useCallback(() => {
+    setSelecting(false);
+    setSelectedUris(new Set());
+  }, []);
+
+  const selectedAllFiles = [...selectedUris].every(uri => {
+    const f = files.find(x => x.uri === uri);
+    return f && !f.isDirectory;
+  });
+
+  const handleBulkDelete = useCallback(async () => {
+    for (const uri of selectedUris) {
+      removeRecentFile(uri);
+      await deleteFile(uri);
+      if (pinnedUris.has(uri)) togglePin(uri);
+      if (syncEnabledUris.has(uri)) toggleSyncEnabled(uri);
+    }
+    setBulkCtxMenuVisible(false);
+    setSelectedUris(new Set());
+    setSelecting(false);
+    loadFiles();
+  }, [selectedUris]);
+
+  const handleBulkTogglePin = useCallback(async () => {
+    for (const uri of selectedUris) togglePin(uri);
+    setBulkCtxMenuVisible(false);
+    setSelectedUris(new Set());
+    setSelecting(false);
+  }, [selectedUris, togglePin]);
+
+  const handleBulkToggleSync = useCallback(async () => {
+    for (const uri of selectedUris) {
+      if (!files.find(f => f.uri === uri)?.isDirectory) toggleSyncEnabled(uri);
+    }
+    setBulkCtxMenuVisible(false);
+    setSelectedUris(new Set());
+    setSelecting(false);
+  }, [selectedUris, files, toggleSyncEnabled]);
+
+  const handleBulkMove = useCallback(() => {
+    setBulkCtxMenuVisible(false);
+    setPrompt({ title: 'Info', message: 'Move not available for bulk selection yet.', level: 'info' });
+  }, []);
+
+  const handleContextSelect = () => {
+    const file = contextMenuTarget;
+    setContextMenuTarget(null);
+    if (file) {
+      setSelecting(true);
+      setSelectedUris(new Set([file.uri]));
+    }
+  };
 
   const handleLongPress = (file: FileInfo) => {
     setContextMenuTarget(file);
@@ -328,6 +409,16 @@ export default function FileListScreen() {
   const pinnedItems = sortedFiles.filter(f => pinnedUris.has(f.uri));
   const unpinnedItems = sortedFiles.filter(f => !pinnedUris.has(f.uri));
 
+  const handleSelectAll = useCallback(() => {
+    if (selectedUris.size === sortedFiles.length) {
+      setSelectedUris(new Set());
+      setSelecting(false);
+    } else {
+      setSelectedUris(new Set(sortedFiles.map(f => f.uri)));
+      setSelecting(true);
+    }
+  }, [selectedUris, sortedFiles]);
+
   const handleImport = async () => {
     setFabOpen(false);
     try {
@@ -424,25 +515,43 @@ export default function FileListScreen() {
     >
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <View style={[styles.dirBar, { paddingTop: insets.top + 8, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        {!isRoot && (
-          <TouchableOpacity onPress={goToParent} style={{ marginRight: 8 }}>
-            <Ionicons name="chevron-back" size={20} color={colors.accent} />
-          </TouchableOpacity>
-        )}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Ionicons name="folder-outline" size={18} color={colors.heading} style={{ marginRight: 6 }} />
-            <Text style={[styles.dirText, { color: colors.heading }]}>
-              Mobmark{breadcrumb ? ` / ${breadcrumb.replace(/\//g, ' / ')}` : ''}
+        {selecting ? (
+          <>
+            <TouchableOpacity onPress={handleExitSelecting} style={{ marginRight: 12 }}>
+              <Ionicons name="close" size={22} color={colors.accent} />
+            </TouchableOpacity>
+            <Text style={[styles.dirText, { color: colors.heading, flex: 1 }]}>
+              {selectedUris.size} selected
             </Text>
-          </View>
-        </ScrollView>
-        <TouchableOpacity onPress={() => setRecentVisible(true)} style={{ marginRight: 14 }}>
-          <Ionicons name="time-outline" size={20} color={colors.muted} />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => setSearchVisible(true)}>
-          <Ionicons name="search-outline" size={20} color={colors.muted} />
-        </TouchableOpacity>
+            <TouchableOpacity onPress={handleSelectAll} style={{ paddingHorizontal: 8 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accent }}>
+                {selectedUris.size === sortedFiles.length ? 'Deselect' : 'Select all'}
+              </Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            {!isRoot && (
+              <TouchableOpacity onPress={goToParent} style={{ marginRight: 8 }}>
+                <Ionicons name="chevron-back" size={20} color={colors.accent} />
+              </TouchableOpacity>
+            )}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Ionicons name="folder-outline" size={18} color={colors.heading} style={{ marginRight: 6 }} />
+                <Text style={[styles.dirText, { color: colors.heading }]}>
+                  Mobmark{breadcrumb ? ` / ${breadcrumb.replace(/\//g, ' / ')}` : ''}
+                </Text>
+              </View>
+            </ScrollView>
+            <TouchableOpacity onPress={() => setRecentVisible(true)} style={{ marginRight: 14 }}>
+              <Ionicons name="time-outline" size={20} color={colors.muted} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setSearchVisible(true)}>
+              <Ionicons name="search-outline" size={20} color={colors.muted} />
+            </TouchableOpacity>
+          </>
+        )}
       </View>
 
       <ScrollView
@@ -462,6 +571,8 @@ export default function FileListScreen() {
                       file={item}
                       isPinned={true}
                       syncEnabled={syncEnabledUris.has(item.uri)}
+                      selecting={selecting}
+                      isSelected={selectedUris.has(item.uri)}
                       onPress={() => handleOpenFile(item)}
                       onLongPress={() => handleLongPress(item)}
                     />
@@ -490,27 +601,55 @@ export default function FileListScreen() {
         )}
       </ScrollView>
 
+      {/* Selection action bar */}
+      {selecting && (
+        <View style={[styles.selectBar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: insets.bottom }]}>
+          <TouchableOpacity style={styles.selectAction} onPress={handleBulkTogglePin}>
+            <Ionicons name="pin-outline" size={22} color={colors.accent} />
+            <Text style={{ fontSize: 11, color: colors.accent, marginTop: 2 }}>Pin</Text>
+          </TouchableOpacity>
+          {selectedAllFiles && (
+            <>
+              <TouchableOpacity style={styles.selectAction} onPress={handleBulkToggleSync}>
+                <Ionicons name="cloud-outline" size={22} color={colors.accent} />
+                <Text style={{ fontSize: 11, color: colors.accent, marginTop: 2 }}>Sync</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.selectAction} onPress={handleBulkMove}>
+                <Ionicons name="move-outline" size={22} color={colors.accent} />
+                <Text style={{ fontSize: 11, color: colors.accent, marginTop: 2 }}>Move</Text>
+              </TouchableOpacity>
+            </>
+          )}
+          <TouchableOpacity style={styles.selectAction} onPress={handleBulkDelete}>
+            <Ionicons name="trash-outline" size={22} color="#c0392b" />
+            <Text style={{ fontSize: 11, color: '#c0392b', marginTop: 2 }}>Delete</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Speed Dial FAB */}
-      <Animated.View pointerEvents={fabOpen ? 'auto' : 'none'} style={[styles.fabOverlay, { opacity: fabAnimOpacity }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => setFabOpen(false)} />
-      </Animated.View>
-      <Animated.View
-        pointerEvents={fabOpen ? 'auto' : 'none'}
-        style={[styles.fabGroup, { bottom: insets.bottom + 140 }, { opacity: fabAnimOpacity, transform: [{ translateY: fabAnimY }] }]}
-      >
-        <TouchableOpacity style={styles.fabMini} onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}>
-          <Ionicons name="document-text-outline" size={22} color="#6b625a" />
+      {!selecting && <>
+        <Animated.View pointerEvents={fabOpen ? 'auto' : 'none'} style={[styles.fabOverlay, { opacity: fabAnimOpacity }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setFabOpen(false)} />
+        </Animated.View>
+        <Animated.View
+          pointerEvents={fabOpen ? 'auto' : 'none'}
+          style={[styles.fabGroup, { bottom: insets.bottom + 140 }, { opacity: fabAnimOpacity, transform: [{ translateY: fabAnimY }] }]}
+        >
+          <TouchableOpacity style={styles.fabMini} onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}>
+            <Ionicons name="document-text-outline" size={22} color="#6b625a" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.fabMini} onPress={() => { setFabOpen(false); setShowNewFolderInput(true); }}>
+            <Ionicons name="folder-open-outline" size={22} color="#6b625a" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.fabMini} onPress={handleImport}>
+            <Ionicons name="download-outline" size={22} color="#6b625a" />
+          </TouchableOpacity>
+        </Animated.View>
+        <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 76, backgroundColor: colors.accent }]} onPress={() => setFabOpen(!fabOpen)}>
+          <Ionicons name={fabOpen ? 'close' : 'add'} size={28} color="#fff" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.fabMini} onPress={() => { setFabOpen(false); setShowNewFolderInput(true); }}>
-          <Ionicons name="folder-open-outline" size={22} color="#6b625a" />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.fabMini} onPress={handleImport}>
-          <Ionicons name="download-outline" size={22} color="#6b625a" />
-        </TouchableOpacity>
-      </Animated.View>
-      <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 76, backgroundColor: colors.accent }]} onPress={() => setFabOpen(!fabOpen)}>
-        <Ionicons name={fabOpen ? 'close' : 'add'} size={28} color="#fff" />
-      </TouchableOpacity>
+      </>}
 
       <Modal visible={loadingFile} transparent animationType="fade">
         <View style={styles.loaderOverlay}>
@@ -604,7 +743,19 @@ export default function FileListScreen() {
         onDelete={handleContextDelete}
         onTogglePin={handleContextPin}
         onToggleSync={handleContextSyncToggle}
+        onSelect={handleContextSelect}
         onClose={() => setContextMenuTarget(null)}
+      />
+
+      <BulkContextMenu
+        visible={bulkCtxMenuVisible}
+        count={selectedUris.size}
+        allFiles={selectedAllFiles}
+        onTogglePin={handleBulkTogglePin}
+        onToggleSync={handleBulkToggleSync}
+        onDelete={handleBulkDelete}
+        onMove={handleBulkMove}
+        onClose={() => setBulkCtxMenuVisible(false)}
       />
 
       {/* New file / rename modal */}
@@ -691,6 +842,8 @@ const styles = StyleSheet.create({
   modalDelete: { fontSize: 16, color: '#c0392b', fontWeight: '600' },
   sectionHeader: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 6, paddingHorizontal: 4 },
   sectionCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, overflow: 'hidden' },
+  selectBar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 20 },
+  selectAction: { alignItems: 'center', paddingHorizontal: 16, paddingVertical: 4 },
   recentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
   recentName: { fontSize: 15 },
   modalCard: { width: 320, maxHeight: '65%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
