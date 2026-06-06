@@ -26,7 +26,7 @@ import { PromptModal } from '../src/components/PromptModal';
 import { ContextMenuModal, ContextMenuAction } from '../src/components/ContextMenuModal';
 import { TableEditorModal } from '../src/components/TableEditorModal';
 import { AIChatPanel } from '../src/components/AIChatPanel';
-import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
+import { markdownToHTML, extractHeadings, HeadingItem, KATEX_CSS } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
 import { writeFile, readFile, addRecentFile } from '../src/services/file.service';
 import { loadTranslateConfig, translateTextStream } from '../src/services/translate.service';
@@ -83,7 +83,6 @@ export default function EditorScreen() {
   const [modeSwitching, setModeSwitching] = useState(false);
   const [aiPanelVisible, setAiPanelVisible] = useState(false);
   const [aiContextText, setAiContextText] = useState('');
-  const translateScrollRef = useRef<ScrollView>(null);
   const twRef = useRef<{ buffer: string; pos: number; timer: ReturnType<typeof setTimeout> | null }>({ buffer: '', pos: 0, timer: null });
   const pendingModeSwitchRef = useRef(false);
   const toggleEditModeRef = useRef<() => void>(() => {});
@@ -931,22 +930,21 @@ export default function EditorScreen() {
                 <Ionicons name="close" size={22} color={theme.mutedColor} />
               </TouchableOpacity>
             </View>
-            <ScrollView
-              ref={translateScrollRef}
-              style={styles.translateBody}
-              showsVerticalScrollIndicator
-            >
-              {translateError ? (
-                <Text style={[styles.translateError, { color: '#d32f2f' }]}>{translateError}</Text>
-              ) : (
-                <>
-                  {translating && <ActivityIndicator size="small" color={theme.accentColor} style={{ paddingVertical: 8 }} />}
-                  {translateResult ? (
-                    <Text style={[styles.translateText, { color: theme.textColor }]} selectable>{translateResult}</Text>
-                  ) : null}
-                </>
-              )}
-            </ScrollView>
+            {translateError ? (
+              <Text style={[styles.translateError, { color: '#d32f2f' }]}>{translateError}</Text>
+            ) : (
+              <>
+                {translating && <ActivityIndicator size="small" color={theme.accentColor} style={{ paddingVertical: 8 }} />}
+                {translateResult ? (
+                  <WebView
+                    source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>${KATEX_CSS}</style><style>body{font-family:-apple-system,system-ui,sans-serif;font-size:15px;color:${theme.textColor};background:transparent;padding:8px 14px;margin:0;line-height:1.6;word-break:break-word}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;white-space:pre-wrap}table{display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}.page-section{display:block!important}.katex-display{overflow-x:auto}.katex{font-size:1em!important}</style></head><body>${markdownToHTML(translateResult)}</body></html>` }}
+                    style={{ height: 260 }}
+                    scrollEnabled={true}
+                    originWhitelist={["*"]}
+                  />
+                ) : null}
+              </>
+            )}
           </View>
         </View>
       </Modal>
