@@ -23,26 +23,17 @@ export function FileListItem({ file, isPinned, syncEnabled, selecting, isSelecte
 
   return (
     <TouchableOpacity
-      style={[styles.container, { borderBottomColor: theme.borderColor }, isSelected && { backgroundColor: theme.accentColor + '20', borderLeftWidth: 4, borderLeftColor: theme.accentColor }]}
+      style={[styles.container, { borderBottomColor: theme.borderColor }, isSelected && { backgroundColor: theme.accentColor + '10' }]}
       onPress={onPress}
       onLongPress={onLongPress}
-      delayLongPress={selecting ? 200 : 500}
+      delayLongPress={selecting && isSelected ? 300 : 500}
     >
-      {selecting ? (
-        <Ionicons
-          name={isSelected ? 'checkbox' : 'square-outline'}
-          size={24}
-          color={isSelected ? theme.accentColor : theme.borderColor}
-          style={[styles.icon, isSelected && { opacity: 1 }]}
-        />
-      ) : (
-        <Ionicons
-          name={isFolder ? 'folder-outline' : 'document-text-outline'}
-          size={22}
-          color={isFolder ? theme.accentColor : theme.mutedColor}
-          style={styles.icon}
-        />
-      )}
+      <Ionicons
+        name={isFolder ? 'folder-outline' : 'document-text-outline'}
+        size={22}
+        color={isFolder ? theme.accentColor : theme.mutedColor}
+        style={styles.icon}
+      />
       <View style={styles.info}>
         <View style={styles.nameRow}>
           {isPinned && !selecting && (
@@ -59,9 +50,7 @@ export function FileListItem({ file, isPinned, syncEnabled, selecting, isSelecte
       {syncEnabled && !selecting && (
         <Ionicons name="cloud-done" size={14} color={theme.accentColor} style={{ marginRight: 4 }} />
       )}
-      {!selecting && (
-        <Ionicons name="chevron-forward" size={17} color={theme.mutedColor} />
-      )}
+      <Ionicons name="chevron-forward" size={17} color={theme.mutedColor} />
     </TouchableOpacity>
   );
 }

@@ -173,11 +173,7 @@ export default function FileListScreen() {
 
   const handleOpenFile = async (file: FileInfo) => {
     if (selecting) {
-      if (selectedUris.has(file.uri)) {
-        setBulkCtxMenuVisible(true);
-      } else {
-        toggleSelect(file.uri);
-      }
+      toggleSelect(file.uri);
       return;
     }
     if (file.isDirectory) {
@@ -298,7 +294,11 @@ export default function FileListScreen() {
   };
 
   const handleLongPress = (file: FileInfo) => {
-    setContextMenuTarget(file);
+    if (selecting && selectedUris.has(file.uri)) {
+      setBulkCtxMenuVisible(true);
+    } else if (!selecting) {
+      setContextMenuTarget(file);
+    }
   };
 
   const handleContextRename = () => {
@@ -590,8 +590,6 @@ export default function FileListScreen() {
                       file={item}
                       isPinned={false}
                       syncEnabled={syncEnabledUris.has(item.uri)}
-                      selecting={selecting}
-                      isSelected={selectedUris.has(item.uri)}
                       onPress={() => handleOpenFile(item)}
                       onLongPress={() => handleLongPress(item)}
                     />
@@ -818,6 +816,8 @@ const styles = StyleSheet.create({
   modalDelete: { fontSize: 16, color: '#c0392b', fontWeight: '600' },
   sectionHeader: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 6, paddingHorizontal: 4 },
   sectionCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, overflow: 'hidden' },
+  selectBar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 20 },
+  selectAction: { alignItems: 'center', paddingHorizontal: 16, paddingVertical: 4 },
   recentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth },
   recentName: { fontSize: 15 },
   modalCard: { width: 320, maxHeight: '65%', borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
