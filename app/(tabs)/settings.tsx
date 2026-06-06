@@ -130,10 +130,12 @@ export default function SettingsScreen() {
   const [syncProgress, setSyncProgress] = useState({ current: 0, total: 0, name: '' });
 
   const buildProvider = useCallback((): SyncProvider | null => {
-    if (!webdavUrl || !webdavUser) return null;
+    if (!webdavUrl) return null;
     if (syncProviderType === 'rest') {
+      if (!webdavPass) return null;
       return createRestProvider({ url: webdavUrl, token: webdavPass });
     }
+    if (!webdavUser || !webdavPass) return null;
     return createWebDAVProvider({ url: webdavUrl, username: webdavUser, password: webdavPass });
   }, [syncProviderType, webdavUrl, webdavUser, webdavPass]);
 
