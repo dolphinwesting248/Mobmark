@@ -118,7 +118,7 @@
 
 ```bash
 npm install
-npx expo start --android
+npx expo start 
 ```
 
 ## 项目结构
