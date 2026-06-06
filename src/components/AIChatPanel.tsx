@@ -25,20 +25,14 @@ import {
   saveSessions,
 } from "../services/ai-sessions.service";
 
-function buildChatHTML(theme: any, messages: { role: string; content: string }[], streamText: string): string {
-  let rows = messages.map(m => {
+function buildChatHTML(theme: any, messages: { role: string; content: string }[]): string {
+  const rows = messages.map(m => {
     const isUser = m.role === "user";
-    let content = isUser ? m.content : m.content
-      .replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => '$$' + m.trim() + '$$')
-      .replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => '$' + m.trim() + '$');
-    const body = isUser ? escapeHTML(content) : markdownToHTML(content);
+    const body = isUser ? escapeHTML(m.content) : markdownToHTML(m.content);
     const bubbleColor = isUser ? (theme.accentColor + '20') : (theme.borderColor + '40');
     const align = isUser ? 'flex-end' : 'flex-start';
     return `<div style="display:flex;justify-content:${align};margin-bottom:12px"><div style="max-width:88%;background:${bubbleColor};border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:${theme.textColor};word-break:break-word">${body}</div></div>`;
   }).join('');
-  if (streamText) {
-    rows += `<div style="display:flex;justify-content:flex-start;margin-bottom:12px"><div style="max-width:88%;background:${theme.borderColor + '40'};border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:${theme.textColor};word-break:break-word;white-space:pre-wrap">${escapeHTML(streamText)}</div></div>`;
-  }
   return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>${KATEX_CSS}</style><style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px 14px;color:${theme.textColor}}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{border-collapse:collapse}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}ul,ol{padding-left:20px}.page-section{display:block!important}</style></head><body>${rows}</body></html>`;
 }
 
@@ -68,7 +62,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;
   const chatSource = useMemo(() => ({
-    html: buildChatHTML(theme, activeSession?.messages || [], ''),
+    html: buildChatHTML(theme, activeSession?.messages || []),
   }), [theme, activeSession?.messages]);
 
   // Stream text pushed via JS injection — doesn't reload WebView
