@@ -25,20 +25,22 @@ import {
   saveSessions,
 } from "../services/ai-sessions.service";
 
-function MarkdownBlock({ content, theme }: { content: string; theme: any }) {
-  const estLines = Math.max(2, (content || "").split("\n").length);
-  const estHeight = Math.max(60, estLines * 24 + 20);
-  const source = useMemo(() => ({
-    html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>body{font-size:15px;font-family:-apple-system,system-ui,sans-serif;color:${theme.textColor};background:transparent;padding:10px 0;margin:0;line-height:1.55;word-break:break-word}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{border-collapse:collapse}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}ul,ol{padding-left:20px}p{margin:4px 0}</style></head><body>${markdownToHTML(content)}</body></html>`,
-  }), [content, theme]);
-  return (
-    <WebView
-      source={source}
-      style={{ height: estHeight, backgroundColor: "transparent" }}
-      scrollEnabled={false}
-      originWhitelist={["*"]}
-    />
-  );
+function buildChatHTML(theme: any, messages: { role: string; content: string }[], streamText: string): string {
+  let rows = messages.map(m => {
+    const isUser = m.role === "user";
+    const body = isUser ? escapeHTML(m.content) : markdownToHTML(m.content);
+    const bubbleColor = isUser ? (theme.accentColor + '20') : (theme.borderColor + '40');
+    const align = isUser ? 'flex-end' : 'flex-start';
+    return `<div style="display:flex;justify-content:${align};margin-bottom:12px"><div style="max-width:88%;background:${bubbleColor};border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:${theme.textColor};word-break:break-word">${body}</div></div>`;
+  }).join('');
+  if (streamText) {
+    rows += `<div style="display:flex;justify-content:flex-start;margin-bottom:12px"><div style="max-width:88%;background:${theme.borderColor + '40'};border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:${theme.textColor};word-break:break-word">${markdownToHTML(streamText)}</div></div>`;
+  }
+  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px 14px;color:${theme.textColor}}a{color:${theme.accentColor}}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{border-collapse:collapse}td,th{border:1px solid ${theme.borderColor};padding:6px 10px}img{max-width:100%}ul,ol{padding-left:20px}</style></head><body>${rows}</body></html>`;
+}
+
+function escapeHTML(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 interface Props {
@@ -59,9 +61,16 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
   const [streamText, setStreamText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [contextExpanded, setContextExpanded] = useState(true);
-  const scrollRef = useRef<ScrollView>(null);
+  const chatRef = useRef<WebView>(null);
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;
+  const chatSource = useMemo(() => ({
+    html: buildChatHTML(theme, activeSession?.messages || [], streamText),
+  }), [theme, activeSession?.messages, streamText]);
+
+  useEffect(() => {
+    setTimeout(() => chatRef.current?.injectJavaScript("window.scrollTo(0,document.body.scrollHeight);true;"), 80);
+  }, [sessions, streamText]);
 
   useEffect(() => {
     if (visible && fileUri) {
@@ -72,10 +81,6 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
       setError(null);
     }
   }, [visible, fileUri]);
-
-  useEffect(() => {
-    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
-  }, [sessions, streamText]);
 
   const persist = useCallback(
     (updated: AISession[]) => {
@@ -176,35 +181,6 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
     },
     [activeSessionId, persist],
   );
-
-  const renderMessage = (msg: AIMessage, idx: number) => {
-    const isUser = msg.role === "user";
-    return (
-      <View
-        key={idx}
-        style={[styles.msgRow, isUser ? styles.msgUser : styles.msgAssistant]}
-      >
-        <View
-          style={[
-            styles.msgBubble,
-            {
-              backgroundColor: isUser
-                ? theme.accentColor + "20"
-                : theme.borderColor + "40",
-            },
-          ]}
-        >
-          {isUser ? (
-            <Text style={[styles.msgText, { color: theme.textColor }]} selectable>
-              {msg.content}
-            </Text>
-          ) : (
-            <MarkdownBlock content={msg.content} theme={theme} />
-          )}
-        </View>
-      </View>
-    );
-  };
 
   return (
     <Modal
@@ -319,40 +295,22 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
           ) : null}
 
           {/* Messages */}
-          <ScrollView
-            ref={scrollRef}
+          <WebView
+            ref={chatRef}
+            source={chatSource}
             style={styles.msgList}
-            showsVerticalScrollIndicator
-          >
-            {activeSession?.messages.map(renderMessage)}
-            {streaming && (
-              <View style={styles.msgAssistant}>
-                <View
-                  style={[
-                    styles.msgBubble,
-                    { backgroundColor: theme.borderColor + "40" },
-                  ]}
-                >
-                  {streamText ? (
-                    <MarkdownBlock content={streamText} theme={theme} />
-                  ) : (
-                    <ActivityIndicator size="small" color={theme.accentColor} />
-                  )}
-                </View>
-              </View>
-            )}
-            {error && (
-              <View style={styles.msgAssistant}>
-                <View
-                  style={[styles.msgBubble, { backgroundColor: "#c0392b15" }]}
-                >
-                  <Text style={[styles.msgText, { color: "#c0392b" }]}>
-                    {error}
-                  </Text>
-                </View>
-              </View>
-            )}
-          </ScrollView>
+            scrollEnabled={true}
+            originWhitelist={["*"]}
+            showsVerticalScrollIndicator={false}
+          />
+          {streaming && !streamText && (
+            <ActivityIndicator size="small" color={theme.accentColor} style={{ paddingVertical: 8 }} />
+          )}
+          {error && (
+            <View style={{ paddingHorizontal: 14, paddingVertical: 8 }}>
+              <Text style={[styles.msgText, { color: "#c0392b" }]}>{error}</Text>
+            </View>
+          )}
 
           {/* Input */}
           <View
