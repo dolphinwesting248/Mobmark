@@ -384,11 +384,10 @@ export default function EditorScreen() {
     const q = findQuery.trim();
     const r = replaceQuery;
     if (!q || isPreview) return;
-    const esc = JSON.stringify(q);
-    const rep = JSON.stringify(r);
+    const rxEscaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "\\'");
     const csFlag = findCaseSensitive ? '' : 'i';
     editorRef.current?.injectJavaScript(
-      `(function(){var el=document.getElementById('editor');var t=el.innerText;var rx=new RegExp(${esc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')},'g${csFlag}');var m=t.match(rx);var c=m?m.length:0;if(!c)return;el.innerText=t.replace(rx,${rep});el.dispatchEvent(new Event('input',{bubbles:true}));window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:0,total:0}));})();true;`
+      `(function(){var el=document.getElementById('editor');var t=el.innerText;var rx=new RegExp('${rxEscaped}','g${csFlag}');var m=t.match(rx);var c=m?m.length:0;if(!c)return;el.innerText=t.replace(rx,${JSON.stringify(r)}.replace(/\\$/g,'$$$$'));el.dispatchEvent(new Event('input',{bubbles:true}));window.ReactNativeWebView.postMessage(JSON.stringify({type:'find',current:0,total:0}));})();true;`
     );
   }, [findQuery, replaceQuery, findCaseSensitive, isPreview]);
 
