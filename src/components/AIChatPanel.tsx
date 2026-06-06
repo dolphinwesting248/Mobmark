@@ -80,9 +80,10 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
     if (visible && fileUri) {
       loadSessions(fileUri).then((s) => {
         setSessions(s);
-        setActiveSessionId(s.length > 0 ? s[s.length - 1].id : null);
+        setActiveSessionId(null);
       });
       setError(null);
+      setStreamText("");
     }
   }, [visible, fileUri]);
 
