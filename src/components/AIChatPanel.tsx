@@ -144,7 +144,6 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
         <View style={[styles.panel, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
           {/* Header */}
           <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
