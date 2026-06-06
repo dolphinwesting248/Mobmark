@@ -121,8 +121,8 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
     return s;
   }, [activeSession, fileUri, contextText, persist]);
 
-  const handleSend = useCallback(async () => {
-    const text = input.trim();
+  const handleSend = useCallback(async (quickText?: string) => {
+    const text = (quickText || input).trim();
     if (!text || streaming) return;
     setInput("");
     setError(null);
@@ -342,6 +342,19 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
             </View>
           )}
 
+          {/* Quick commands */}
+          <View style={[styles.cmdRow, { borderTopColor: theme.borderColor }]}>
+            {['翻译', '解释', '总结', '展开说明'].map((cmd) => (
+              <TouchableOpacity
+                key={cmd}
+                style={[styles.cmdChip, { borderColor: theme.borderColor }]}
+                onPress={() => handleSend(cmd)}
+              >
+                <Text style={[styles.cmdChipText, { color: theme.accentColor }]}>{cmd}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
           {/* Input */}
           <View
             style={[styles.inputBar, { borderTopColor: theme.borderColor }]}
@@ -357,7 +370,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
               placeholderTextColor={theme.mutedColor}
               multiline
               maxLength={2000}
-              onSubmitEditing={handleSend}
+              onSubmitEditing={() => handleSend()}
               editable={!streaming}
               returnKeyType="send"
             />
@@ -371,7 +384,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
                       : theme.borderColor,
                 },
               ]}
-              onPress={handleSend}
+              onPress={() => handleSend()}
               disabled={!input.trim() || streaming}
             >
               <Ionicons name="send" size={18} color="#fff" />
@@ -444,6 +457,16 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   msgText: { fontSize: 15, lineHeight: 22 },
+  cmdRow: {
+    flexDirection: "row", flexWrap: "wrap", gap: 6,
+    paddingHorizontal: 14, paddingVertical: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  cmdChip: {
+    borderWidth: 1, borderRadius: 14,
+    paddingVertical: 4, paddingHorizontal: 12,
+  },
+  cmdChipText: { fontSize: 12, fontWeight: "600" },
   inputBar: {
     flexDirection: "row",
     alignItems: "flex-end",
