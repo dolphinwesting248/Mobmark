@@ -307,7 +307,7 @@ pre:hover .copy-btn { opacity: 1; }
     touchStartX = e.touches[0].clientX;
     touchStartY = e.touches[0].clientY;
     touchStarted = true;
-    touchOnScrollable = !!e.target.closest('.table-wrap');
+    touchOnScrollable = !!e.target.closest('.table-wrap,.echarts-container');
   }, {passive: true});
   document.addEventListener('touchend', function(e) {
     if (!touchStarted) return;
@@ -505,11 +505,13 @@ document.addEventListener('touchend', function(e) {
         if (pre && pre.tagName === 'PRE') {
           pre.parentNode.replaceChild(container, pre);
         }
-        var chart = echarts.init(container, null, { renderer: 'svg' });
+        var chart = echarts.init(container, null, { renderer: 'canvas' });
         chart.setOption(Object.assign({}, opt, {
           backgroundColor: 'transparent',
           textStyle: { color: text }
         }));
+        // Resize on container size change and post-render
+        chart.resize();
         var btn = document.createElement('button');
         btn.className = 'echarts-expand-btn';
         btn.innerHTML = '⤢';
