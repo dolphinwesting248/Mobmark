@@ -29,7 +29,6 @@ import { AIChatPanel } from '../src/components/AIChatPanel';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
 import { writeFile, readFile, addRecentFile } from '../src/services/file.service';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 
 export default function EditorScreen() {
@@ -119,20 +118,6 @@ export default function EditorScreen() {
     lastSavedRef.current = text;
     actions.updateContent(text);
     writeFile(state.currentFile.uri, text).catch(() => {});
-    // Write back to original content URI (from "open with" import)
-    const mobmarkUri = state.currentFile.uri;
-    AsyncStorage.getItem('mobmark_content_uri_map').then(raw => {
-      console.log('[persist] content_uri_map raw:', raw ? 'found' : 'not found');
-      if (!raw) return;
-      const map = JSON.parse(raw);
-      const contentUri = map[mobmarkUri];
-      console.log('[persist] mobmarkUri:', mobmarkUri, '→ contentUri:', contentUri || 'none');
-      if (contentUri) {
-        writeFile(contentUri, text)
-          .then(() => console.log('[persist] writeback OK'))
-          .catch(e => console.log('[persist] writeback FAIL:', e?.message));
-      }
-    }).catch(() => {});
   }, [state.currentFile, actions]);
 
   // Stats on content change
