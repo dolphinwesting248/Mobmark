@@ -314,20 +314,20 @@ export default function SettingsScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.listRow} onPress={() => setAiModalVisible(true)}>
-            <Ionicons name="bulb-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Ionicons name="bulb-outline" size={20} color={aiModel ? theme.accentColor : theme.mutedColor} style={{ marginRight: 12 }} />
             <Text style={[styles.listRowLabel, { color: theme.textColor }]}>AI</Text>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
+            <Text style={[styles.listRowValue, { color: aiModel ? theme.accentColor : theme.mutedColor }]} numberOfLines={1}>
               {aiModel || "Not configured"}
             </Text>
             <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.listRow} onPress={() => setCmdModalVisible(true)}>
-            <Ionicons name="flash-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Ionicons name="flash-outline" size={20} color={aiQuickCommands.length > 0 ? theme.accentColor : theme.mutedColor} style={{ marginRight: 12 }} />
             <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Quick Commands</Text>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
+            <Text style={[styles.listRowValue, { color: aiQuickCommands.length > 0 ? theme.accentColor : theme.mutedColor }]} numberOfLines={1}>
               {aiQuickCommands.length} commands
             </Text>
             <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
@@ -340,10 +340,10 @@ export default function SettingsScreen() {
         </Text>
         <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
           <TouchableOpacity style={styles.listRow} onPress={() => setSyncModalVisible(true)}>
-            <Ionicons name="cloud-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Ionicons name="cloud-outline" size={20} color={(syncProviderType === 'rest' ? restConfig.url : webdavConfig.url) ? theme.accentColor : theme.mutedColor} style={{ marginRight: 12 }} />
             <Text style={[styles.listRowLabel, { color: theme.textColor }]}>{syncProviderType === 'rest' ? 'REST Sync' : 'WebDAV Sync'}</Text>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>
+            <Text style={[styles.listRowValue, { color: (syncProviderType === 'rest' ? restConfig.url : webdavConfig.url) ? theme.accentColor : theme.mutedColor }]} numberOfLines={1}>
               {(syncProviderType === 'rest' ? restConfig.url : webdavConfig.url)
                 ? (syncProviderType === 'rest' ? restConfig.url : webdavConfig.url).replace(/^https?:\/\//, "").replace(/\/$/, "")
                 : "Not configured"}
