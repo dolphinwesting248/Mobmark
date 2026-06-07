@@ -548,7 +548,7 @@ document.addEventListener('touchend', function(e) {
           var themed = /^\\s*(strict\\s+)?(di)?graph\\s/.test(code)
             ? code.replace(/(\\{)/, '$1' + prelude)
             : 'digraph {' + prelude + code + '\\n}';
-          var svg = viz.renderString(themed);
+          var svg = viz.renderString(themed, { format: 'svg' });
           var container = document.createElement('div');
           container.className = 'graphviz-container';
           container.innerHTML = svg;
