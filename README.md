@@ -142,20 +142,6 @@ Mobmark 中选 REST API provider，填入 `http://<服务器IP>:8080` 和对应 
 
 ## 开发
 
-### 文件拉取
-
-通过 ADB 从设备拉取 Mobmark 文件：
-
-```bash
-# Git Bash / WSL
-bash scripts/pull-adb.sh [output-dir]
-
-# PowerShell
-.\scripts\pull-adb.ps1 -Output D:\backup
-```
-
-需要 debug 构建（`run-as` 仅对 debug APK 有效）。
-
 ### 构建
 
 ```bash
@@ -199,7 +185,7 @@ src/
     theme.service.ts             # 主题引擎 + 预览 HTML 构建
     file.service.ts              # 文件系统操作
     ai.service.ts                # AI 聊天流式接口
-    ai-sessions.service.ts       # AI 会话持久化（sidecar）
+    ai-sessions.service.ts       # AI 会话持久化
     webdav.service.ts            # WebDAV 客户端
     sync.provider.ts             # 同步接口定义
     sync.webdav.ts               # WebDAV provider
@@ -213,7 +199,7 @@ src/
     abcjs-cache.service.ts       # ABC 乐谱缓存管理
   hooks/useTheme.ts              # 主题 Hook
   components/
-    EditorToolbar.tsx            # 编辑工具栏（含扩展语法按钮）
+    EditorToolbar.tsx            # 编辑工具栏
     AIChatPanel.tsx              # AI 对话面板
     OutlineModal.tsx             # 大纲侧边栏
     ContextMenuModal.tsx         # 上下文菜单
@@ -232,8 +218,6 @@ src/
 scripts/
   server.py                      # Python REST 同步服务端
   server.js                      # Node.js REST 同步服务端
-  pull-adb.sh                    # ADB 文件拉取 (bash)
-  pull-adb.ps1                   # ADB 文件拉取 (PowerShell)
 ```
 
 ## 许可证

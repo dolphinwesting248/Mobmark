@@ -128,8 +128,14 @@ export default function SettingsScreen() {
   );
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
-  const [resourceSizes, setResourceSizes] = useState({ mermaid: 0, katex: 0, echarts: 0, dot: 0, abc: 0 });
-  const [resourceLoading, setResourceLoading] = useState('');
+  const [resourceSizes, setResourceSizes] = useState({
+    mermaid: 0,
+    katex: 0,
+    echarts: 0,
+    dot: 0,
+    abc: 0,
+  });
+  const [resourceLoading, setResourceLoading] = useState("");
   const [resourceModalVisible, setResourceModalVisible] = useState(false);
   const [syncProgress, setSyncProgress] = useState({
     current: 0,
@@ -160,50 +166,71 @@ export default function SettingsScreen() {
 
   const refreshResourceSizes = useCallback(async () => {
     const paths: [keyof typeof resourceSizes, string, string?][] = [
-      ['mermaid', 'mermaid.min.js'],
-      ['katex', 'katex/katex.min.css'],
-      ['echarts', 'echarts.min.js'],
-      ['dot', 'viz-standalone.js'],
-      ['abc', 'abcjs-basic-min.js'],
+      ["mermaid", "mermaid.min.js"],
+      ["katex", "katex/katex.min.css"],
+      ["echarts", "echarts.min.js"],
+      ["dot", "viz-standalone.js"],
+      ["abc", "abcjs-basic-min.js"],
     ];
-    const sizes: typeof resourceSizes = { mermaid: 0, katex: 0, echarts: 0, dot: 0, abc: 0 };
+    const sizes: typeof resourceSizes = {
+      mermaid: 0,
+      katex: 0,
+      echarts: 0,
+      dot: 0,
+      abc: 0,
+    };
     for (const [key, file, subDir] of paths) {
       try {
-        const info = await FileSystem.getInfoAsync(FileSystem.cacheDirectory + file);
-        if (info.exists && 'size' in info) sizes[key] = info.size;
+        const info = await FileSystem.getInfoAsync(
+          FileSystem.cacheDirectory + file,
+        );
+        if (info.exists && "size" in info) sizes[key] = info.size;
       } catch {}
     }
     setResourceSizes(sizes);
   }, []);
 
-  useEffect(() => { if (resourceModalVisible) refreshResourceSizes(); }, [resourceModalVisible]);
+  useEffect(() => {
+    if (resourceModalVisible) refreshResourceSizes();
+  }, [resourceModalVisible]);
 
-  const handleDownloadOne = useCallback(async (key: string) => {
-    setResourceLoading(key);
-    try {
-      if (key === 'mermaid') await initMermaidCache();
-      else if (key === 'katex') await initKatexCache();
-      else if (key === 'echarts') await initEchartsCache();
-      else if (key === 'dot') await initGraphvizCache();
-      else if (key === 'abc') await initAbcjsCache();
-    } catch {}
-    setResourceLoading('');
-    refreshResourceSizes();
-  }, [refreshResourceSizes]);
+  const handleDownloadOne = useCallback(
+    async (key: string) => {
+      setResourceLoading(key);
+      try {
+        if (key === "mermaid") await initMermaidCache();
+        else if (key === "katex") await initKatexCache();
+        else if (key === "echarts") await initEchartsCache();
+        else if (key === "dot") await initGraphvizCache();
+        else if (key === "abc") await initAbcjsCache();
+      } catch {}
+      setResourceLoading("");
+      refreshResourceSizes();
+    },
+    [refreshResourceSizes],
+  );
 
-  const handleDeleteOne = useCallback(async (key: string) => {
-    const files: Record<string, string[]> = {
-      mermaid: [FileSystem.cacheDirectory + 'mermaid.min.js'],
-      katex: [FileSystem.cacheDirectory + 'katex/katex.min.css', FileSystem.cacheDirectory + 'katex/fonts/'],
-      echarts: [FileSystem.cacheDirectory + 'echarts.min.js'],
-      dot: [FileSystem.cacheDirectory + 'viz-standalone.js'],
-      abc: [FileSystem.cacheDirectory + 'abcjs-basic-min.js'],
-    };
-    for (const f of (files[key] || [])) {
-      try { await FileSystem.deleteAsync(f, { idempotent: true }); } catch {}
-    }
-    refreshResourceSizes();
-  }, [refreshResourceSizes]);
+  const handleDeleteOne = useCallback(
+    async (key: string) => {
+      const files: Record<string, string[]> = {
+        mermaid: [FileSystem.cacheDirectory + "mermaid.min.js"],
+        katex: [
+          FileSystem.cacheDirectory + "katex/katex.min.css",
+          FileSystem.cacheDirectory + "katex/fonts/",
+        ],
+        echarts: [FileSystem.cacheDirectory + "echarts.min.js"],
+        dot: [FileSystem.cacheDirectory + "viz-standalone.js"],
+        abc: [FileSystem.cacheDirectory + "abcjs-basic-min.js"],
+      };
+      for (const f of files[key] || []) {
+        try {
+          await FileSystem.deleteAsync(f, { idempotent: true });
+        } catch {}
+      }
+      refreshResourceSizes();
+    },
+    [refreshResourceSizes],
+  );
 
   // Load AI config
   useEffect(() => {
@@ -578,16 +605,42 @@ export default function SettingsScreen() {
         </View>
 
         {/* RESOURCES section */}
-        <Text style={[styles.listSectionHeader, { color: theme.mutedColor, marginTop: 22 }]}>RESOURCES</Text>
+        <Text
+          style={[
+            styles.listSectionHeader,
+            { color: theme.mutedColor, marginTop: 22 },
+          ]}
+        >
+          RESOURCES
+        </Text>
         <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
-          <TouchableOpacity style={styles.listRow} onPress={() => setResourceModalVisible(true)}>
-            <Ionicons name="cloud-download-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
-            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Offline Resources</Text>
-            <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: theme.accentColor }]} numberOfLines={1}>
-              {Object.values(resourceSizes).filter(s => s > 0).length}/{Object.keys(resourceSizes).length} downloaded
+          <TouchableOpacity
+            style={styles.listRow}
+            onPress={() => setResourceModalVisible(true)}
+          >
+            <Ionicons
+              name="cloud-download-outline"
+              size={20}
+              color={theme.mutedColor}
+              style={{ marginRight: 12 }}
+            />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>
+              Offline Resources
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+            <View style={{ flex: 1 }} />
+            <Text
+              style={[styles.listRowValue, { color: theme.accentColor }]}
+              numberOfLines={1}
+            >
+              {Object.values(resourceSizes).filter((s) => s > 0).length}/
+              {Object.keys(resourceSizes).length} downloaded
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={theme.mutedColor}
+              style={{ marginLeft: 6 }}
+            />
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -865,73 +918,261 @@ export default function SettingsScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-            <ScrollView style={{ maxHeight: 400 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10 }}>
+            <ScrollView
+              style={{ maxHeight: 400 }}
+              contentContainerStyle={{
+                paddingHorizontal: 16,
+                paddingVertical: 10,
+              }}
+            >
               {/* Enabled row */}
-              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor }]}>
-                Enabled{swapSource ? " — tap another to swap positions" : " — tap to reorder"}
+              <Text
+                style={[styles.toolSectionLabel, { color: theme.mutedColor }]}
+              >
+                Enabled
               </Text>
               <View style={styles.toolChipRow}>
-                {localToolbarOrder.filter(k => !localToolbarDisabled.includes(k)).map((key) => {
-                  const tool = TOOLBAR_LABELS[key];
-                  if (!tool) return null;
-                  const isSource = swapSource === key;
-                  return (
-                    <TouchableOpacity
-                      key={key}
-                      style={[styles.toolChip, { backgroundColor: isSource ? theme.accentColor : theme.accentColor + '15', borderColor: isSource ? theme.accentColor : theme.accentColor + '30' }]}
-                      onPress={() => {
-                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                        if (swapSource && swapSource !== key) { const next = [...localToolbarOrder]; const a = next.indexOf(swapSource); const b = next.indexOf(key); [next[a], next[b]] = [next[b], next[a]]; setLocalToolbarOrder(next); setSwapSource(null); }
-                        else if (swapSource === key) setSwapSource(null);
-                        else setSwapSource(key);
-                      }}
-                      onLongPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setLocalToolbarDisabled([...localToolbarDisabled, key]); setSwapSource(null); }}
-                    >
-                      <Text style={[styles.toolChipText, { color: isSource ? '#fff' : theme.accentColor }]}>{tool.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                {localToolbarOrder
+                  .filter((k) => !localToolbarDisabled.includes(k))
+                  .map((key) => {
+                    const tool = TOOLBAR_LABELS[key];
+                    if (!tool) return null;
+                    const isSource = swapSource === key;
+                    return (
+                      <TouchableOpacity
+                        key={key}
+                        style={[
+                          styles.toolChip,
+                          {
+                            backgroundColor: isSource
+                              ? theme.accentColor
+                              : theme.accentColor + "15",
+                            borderColor: isSource
+                              ? theme.accentColor
+                              : theme.accentColor + "30",
+                          },
+                        ]}
+                        onPress={() => {
+                          LayoutAnimation.configureNext(
+                            LayoutAnimation.Presets.easeInEaseOut,
+                          );
+                          if (swapSource && swapSource !== key) {
+                            const next = [...localToolbarOrder];
+                            const a = next.indexOf(swapSource);
+                            const b = next.indexOf(key);
+                            [next[a], next[b]] = [next[b], next[a]];
+                            setLocalToolbarOrder(next);
+                            setSwapSource(null);
+                          } else if (swapSource === key) setSwapSource(null);
+                          else setSwapSource(key);
+                        }}
+                        onLongPress={() => {
+                          LayoutAnimation.configureNext(
+                            LayoutAnimation.Presets.easeInEaseOut,
+                          );
+                          setLocalToolbarDisabled([
+                            ...localToolbarDisabled,
+                            key,
+                          ]);
+                          setSwapSource(null);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.toolChipText,
+                            { color: isSource ? "#fff" : theme.accentColor },
+                          ]}
+                        >
+                          {tool.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
               </View>
               {/* Basic row */}
-              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>Basic — tap to enable</Text>
+              <Text
+                style={[
+                  styles.toolSectionLabel,
+                  { color: theme.mutedColor, marginTop: 14 },
+                ]}
+              >
+                Basic
+              </Text>
               <View style={styles.toolChipRow}>
-                {localToolbarOrder.filter((k: ToolbarKey) => localToolbarDisabled.includes(k) && !(['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k)).map((key) => {
-                  const tool = TOOLBAR_LABELS[key];
-                  if (!tool) return null;
-                  return (
-                    <TouchableOpacity
-                      key={key}
-                      style={[styles.toolChip, { backgroundColor: 'transparent', borderColor: theme.borderColor }]}
-                      onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setLocalToolbarDisabled(localToolbarDisabled.filter(k => k !== key)); setSwapSource(null); }}
-                    >
-                      <Text style={[styles.toolChipText, { color: theme.mutedColor }]}>{tool.label}</Text>
-                      <Ionicons name="add-circle-outline" size={14} color={theme.mutedColor} style={{ marginLeft: 4 }} />
-                    </TouchableOpacity>
-                  );
-                })}
-                {localToolbarOrder.filter((k: ToolbarKey) => localToolbarDisabled.includes(k) && !(['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k)).length === 0 && (
-                  <Text style={{ color: theme.mutedColor, fontSize: 13, fontStyle: 'italic' }}>No basic shortcuts disabled</Text>
+                {localToolbarOrder
+                  .filter(
+                    (k: ToolbarKey) =>
+                      localToolbarDisabled.includes(k) &&
+                      !(
+                        [
+                          "mermaid",
+                          "echarts",
+                          "dot",
+                          "csv",
+                          "abc",
+                          "pagebreak",
+                          "table",
+                          "editTable",
+                        ] as ToolbarKey[]
+                      ).includes(k),
+                  )
+                  .map((key) => {
+                    const tool = TOOLBAR_LABELS[key];
+                    if (!tool) return null;
+                    return (
+                      <TouchableOpacity
+                        key={key}
+                        style={[
+                          styles.toolChip,
+                          {
+                            backgroundColor: "transparent",
+                            borderColor: theme.borderColor,
+                          },
+                        ]}
+                        onPress={() => {
+                          LayoutAnimation.configureNext(
+                            LayoutAnimation.Presets.easeInEaseOut,
+                          );
+                          setLocalToolbarDisabled(
+                            localToolbarDisabled.filter((k) => k !== key),
+                          );
+                          setSwapSource(null);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.toolChipText,
+                            { color: theme.mutedColor },
+                          ]}
+                        >
+                          {tool.label}
+                        </Text>
+                        <Ionicons
+                          name="add-circle-outline"
+                          size={14}
+                          color={theme.mutedColor}
+                          style={{ marginLeft: 4 }}
+                        />
+                      </TouchableOpacity>
+                    );
+                  })}
+                {localToolbarOrder.filter(
+                  (k: ToolbarKey) =>
+                    localToolbarDisabled.includes(k) &&
+                    !(
+                      [
+                        "mermaid",
+                        "echarts",
+                        "dot",
+                        "csv",
+                        "abc",
+                        "pagebreak",
+                        "table",
+                        "editTable",
+                      ] as ToolbarKey[]
+                    ).includes(k),
+                ).length === 0 && (
+                  <Text
+                    style={{
+                      color: theme.mutedColor,
+                      fontSize: 13,
+                      fontStyle: "italic",
+                    }}
+                  >
+                    No basic shortcuts disabled
+                  </Text>
                 )}
               </View>
               {/* Extensions row */}
-              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>Extensions</Text>
+              <Text
+                style={[
+                  styles.toolSectionLabel,
+                  { color: theme.mutedColor, marginTop: 14 },
+                ]}
+              >
+                Extensions
+              </Text>
               <View style={styles.toolChipRow}>
-                {localToolbarOrder.filter((k: ToolbarKey) => (['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k) && localToolbarDisabled.includes(k)).map((key) => {
-                  const tool = TOOLBAR_LABELS[key];
-                  if (!tool) return null;
-                  return (
-                    <TouchableOpacity
-                      key={key}
-                      style={[styles.toolChip, { backgroundColor: 'transparent', borderColor: theme.borderColor }]}
-                      onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setLocalToolbarDisabled(localToolbarDisabled.filter(k => k !== key)); setSwapSource(null); }}
-                    >
-                      <Text style={[styles.toolChipText, { color: theme.mutedColor }]}>{tool.label}</Text>
-                      <Ionicons name="add-circle-outline" size={14} color={theme.mutedColor} style={{ marginLeft: 4 }} />
-                    </TouchableOpacity>
-                  );
-                })}
-                {localToolbarOrder.filter((k: ToolbarKey) => (['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k) && localToolbarDisabled.includes(k)).length === 0 && (
-                  <Text style={{ color: theme.mutedColor, fontSize: 13, fontStyle: 'italic' }}>No extensions disabled</Text>
+                {localToolbarOrder
+                  .filter(
+                    (k: ToolbarKey) =>
+                      (
+                        [
+                          "mermaid",
+                          "echarts",
+                          "dot",
+                          "csv",
+                          "abc",
+                          "pagebreak",
+                          "table",
+                          "editTable",
+                        ] as ToolbarKey[]
+                      ).includes(k) && localToolbarDisabled.includes(k),
+                  )
+                  .map((key) => {
+                    const tool = TOOLBAR_LABELS[key];
+                    if (!tool) return null;
+                    return (
+                      <TouchableOpacity
+                        key={key}
+                        style={[
+                          styles.toolChip,
+                          {
+                            backgroundColor: "transparent",
+                            borderColor: theme.borderColor,
+                          },
+                        ]}
+                        onPress={() => {
+                          LayoutAnimation.configureNext(
+                            LayoutAnimation.Presets.easeInEaseOut,
+                          );
+                          setLocalToolbarDisabled(
+                            localToolbarDisabled.filter((k) => k !== key),
+                          );
+                          setSwapSource(null);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.toolChipText,
+                            { color: theme.mutedColor },
+                          ]}
+                        >
+                          {tool.label}
+                        </Text>
+                        <Ionicons
+                          name="add-circle-outline"
+                          size={14}
+                          color={theme.mutedColor}
+                          style={{ marginLeft: 4 }}
+                        />
+                      </TouchableOpacity>
+                    );
+                  })}
+                {localToolbarOrder.filter(
+                  (k: ToolbarKey) =>
+                    (
+                      [
+                        "mermaid",
+                        "echarts",
+                        "dot",
+                        "csv",
+                        "abc",
+                        "pagebreak",
+                        "table",
+                        "editTable",
+                      ] as ToolbarKey[]
+                    ).includes(k) && localToolbarDisabled.includes(k),
+                ).length === 0 && (
+                  <Text
+                    style={{
+                      color: theme.mutedColor,
+                      fontSize: 13,
+                      fontStyle: "italic",
+                    }}
+                  >
+                    No extensions disabled
+                  </Text>
                 )}
               </View>
             </ScrollView>
@@ -1398,16 +1639,41 @@ export default function SettingsScreen() {
       </Modal>
 
       {/* Resource manager modal */}
-      <Modal visible={resourceModalVisible} transparent animationType="fade" onRequestClose={() => setResourceModalVisible(false)}>
+      <Modal
+        visible={resourceModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setResourceModalVisible(false)}
+      >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
-            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Offline Resources</Text>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: theme.bgColor,
+                borderColor: theme.borderColor,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalHeader,
+                { borderBottomColor: theme.borderColor },
+              ]}
+            >
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>
+                Offline Resources
+              </Text>
               <TouchableOpacity onPress={() => setResourceModalVisible(false)}>
-                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>
+                  ✕
+                </Text>
               </TouchableOpacity>
             </View>
-            <ScrollView style={{ maxHeight: 400 }} contentContainerStyle={{ paddingBottom: 8 }}>
+            <ScrollView
+              style={{ maxHeight: 400 }}
+              contentContainerStyle={{ paddingBottom: 8 }}
+            >
               {Object.keys(RESOURCE_INFO).map((key, i) => (
                 <ResourceRow
                   key={key}
@@ -1428,23 +1694,48 @@ export default function SettingsScreen() {
 }
 
 function formatBytes(bytes: number): string {
-  if (bytes <= 0) return 'Not cached';
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / 1048576).toFixed(1) + ' MB';
+  if (bytes <= 0) return "Not cached";
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / 1048576).toFixed(1) + " MB";
 }
 
 const RESOURCE_INFO: Record<string, { name: string; desc: string }> = {
-  mermaid: { name: 'Mermaid', desc: 'Renders flowcharts, sequence diagrams, and more from code blocks.' },
-  katex: { name: 'KaTeX', desc: 'Renders mathematical formulas, chemical equations, and scientific notation.' },
-  echarts: { name: 'ECharts', desc: 'Renders interactive charts (bar, pie, line) from JSON configuration.' },
-  dot: { name: 'Graphviz', desc: 'Renders directed/undirected graphs using DOT language.' },
-  abc: { name: 'ABC Music', desc: 'Renders musical staff notation from ABC text format.' },
+  mermaid: {
+    name: "Mermaid",
+    desc: "Renders flowcharts, sequence diagrams, and more from code blocks.",
+  },
+  katex: {
+    name: "KaTeX",
+    desc: "Renders mathematical formulas, chemical equations, and scientific notation.",
+  },
+  echarts: {
+    name: "ECharts",
+    desc: "Renders interactive charts (bar, pie, line) from JSON configuration.",
+  },
+  dot: {
+    name: "Graphviz",
+    desc: "Renders directed/undirected graphs using DOT language.",
+  },
+  abc: {
+    name: "ABC Music",
+    desc: "Renders musical staff notation from ABC text format.",
+  },
 };
 
-function ResourceRow({ resourceKey, size, loading, onDownload, onDelete, theme }: {
-  resourceKey: string; size: number; loading: string;
-  onDownload: (k: string) => void; onDelete: (k: string) => void;
+function ResourceRow({
+  resourceKey,
+  size,
+  loading,
+  onDownload,
+  onDelete,
+  theme,
+}: {
+  resourceKey: string;
+  size: number;
+  loading: string;
+  onDownload: (k: string) => void;
+  onDelete: (k: string) => void;
   theme: any;
 }) {
   const info = RESOURCE_INFO[resourceKey];
@@ -1452,45 +1743,108 @@ function ResourceRow({ resourceKey, size, loading, onDownload, onDelete, theme }
   return (
     <View>
       <View style={{ paddingVertical: 14, paddingHorizontal: 20 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-          <Ionicons name="document-outline" size={20} color={theme.accentColor} style={{ marginRight: 10 }} />
-          <Text style={{ fontSize: 15, fontWeight: '600', color: theme.headingColor }}>{info.name}</Text>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            marginBottom: 4,
+          }}
+        >
+          <Ionicons
+            name="document-outline"
+            size={20}
+            color={theme.accentColor}
+            style={{ marginRight: 10 }}
+          />
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: "600",
+              color: theme.headingColor,
+            }}
+          >
+            {info.name}
+          </Text>
           <View style={{ flex: 1 }} />
-          <Text style={{ fontSize: 12, color: size > 0 ? theme.accentColor : theme.mutedColor }}>{formatBytes(size)}</Text>
+          <Text
+            style={{
+              fontSize: 12,
+              color: size > 0 ? theme.accentColor : theme.mutedColor,
+            }}
+          >
+            {formatBytes(size)}
+          </Text>
         </View>
-        <Text style={{ fontSize: 13, color: theme.mutedColor, lineHeight: 18, marginBottom: 10, marginLeft: 30 }}>{info.desc}</Text>
-        <View style={{ flexDirection: 'row', gap: 10, marginLeft: 30 }}>
+        <Text
+          style={{
+            fontSize: 13,
+            color: theme.mutedColor,
+            lineHeight: 18,
+            marginBottom: 10,
+            marginLeft: 30,
+          }}
+        >
+          {info.desc}
+        </Text>
+        <View style={{ flexDirection: "row", gap: 10, marginLeft: 30 }}>
           {size > 0 ? (
             <TouchableOpacity
               onPress={() => onDelete(resourceKey)}
               disabled={isBusy}
-              style={{ borderWidth: 1, borderColor: '#c0392b', borderRadius: 6, paddingVertical: 6, paddingHorizontal: 16, opacity: isBusy ? 0.5 : 1 }}
+              style={{
+                borderWidth: 1,
+                borderColor: "#c0392b",
+                borderRadius: 6,
+                paddingVertical: 6,
+                paddingHorizontal: 16,
+                opacity: isBusy ? 0.5 : 1,
+              }}
             >
-              <Text style={{ color: '#c0392b', fontSize: 13, fontWeight: '600' }}>Delete</Text>
+              <Text
+                style={{ color: "#c0392b", fontSize: 13, fontWeight: "600" }}
+              >
+                Delete
+              </Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
               onPress={() => onDownload(resourceKey)}
               disabled={isBusy}
-              style={{ backgroundColor: theme.accentColor, borderRadius: 6, paddingVertical: 6, paddingHorizontal: 16, opacity: isBusy ? 0.5 : 1 }}
+              style={{
+                backgroundColor: theme.accentColor,
+                borderRadius: 6,
+                paddingVertical: 6,
+                paddingHorizontal: 16,
+                opacity: isBusy ? 0.5 : 1,
+              }}
             >
               {isBusy ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
-                <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>Download</Text>
+                <Text
+                  style={{ color: "#fff", fontSize: 13, fontWeight: "600" }}
+                >
+                  Download
+                </Text>
               )}
             </TouchableOpacity>
           )}
         </View>
       </View>
-      <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.borderColor, marginLeft: 20 }} />
+      <View
+        style={{
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: theme.borderColor,
+          marginLeft: 20,
+        }}
+      />
     </View>
   );
 }
 
 function getThemeBg(css: string): string {
-  for (const name of ['--bg-color', '--background-color', '--background']) {
-    const m = css.match(new RegExp(name + '\\s*:\\s*([^;]+);'));
+  for (const name of ["--bg-color", "--background-color", "--background"]) {
+    const m = css.match(new RegExp(name + "\\s*:\\s*([^;]+);"));
     if (m) return m[1].trim();
   }
   return "#ffffff";
