@@ -20,7 +20,7 @@ import { useApp } from "../context/AppContext";
 import { AIMessage, AISession } from "../types";
 import { chatStream } from "../services/ai.service";
 import { markdownToHTML } from "../services/markdown.service";
-import { katexStyleTag } from "../services/katex-cache.service";
+import { katexStyleTag } from "../services/resource-registry";
 import { mermaidScript, echartsScript, graphvizScript, abcScript, csvScript } from "../services/webview-scripts";
 import {
   createSession,
