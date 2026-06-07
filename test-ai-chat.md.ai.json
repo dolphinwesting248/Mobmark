@@ -11,7 +11,7 @@
       },
       {
         "role": "assistant",
-        "content": "下面是用 Mermaid 绘制的勾股定理流程图：\n\n```mermaid\nflowchart TD\n    A[\"开始: 给定直角三角形\"] --> B{\"已知哪两条边?\"}\n    B -- \"已知直角边 a 和 b\" --> C[\"计算斜边 c = sqrt(a^2 + b^2)\"]\n    B -- \"已知直角边 a 和斜边 c\" --> D[\"计算另一直角边 b = sqrt(c^2 - a^2)\"]\n    B -- \"已知直角边 b 和斜边 c\" --> E[\"计算另一直角边 a = sqrt(c^2 - b^2)\"]\n    C --> F[\"输出结果\"]\n    D --> F\n    E --> F\n    F --> G[\"结束\"]\n```\n\n勾股定理公式：$a^2 + b^2 = c^2$"
+        "content": "下面是用 Mermaid 绘制的勾股定理流程图：\n\n```mermaid\nflowchart TD\n    A[\"开始: 给定直角三角形\"] --> B{\"已知哪两条边?\"}\n    B -->|已知直角边 a 和 b| C[\"c = sqrt(a^2 + b^2)\"]\n    B -->|已知直角边 a 和斜边 c| D[\"b = sqrt(c^2 - a^2)\"]\n    B -->|已知直角边 b 和斜边 c| E[\"a = sqrt(c^2 - b^2)\"]\n    C --> F[输出结果]\n    D --> F\n    E --> F\n    F --> G[结束]\n```\n\n勾股定理公式：$a^2 + b^2 = c^2$"
       },
       {
         "role": "user",
