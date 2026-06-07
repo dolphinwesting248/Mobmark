@@ -865,7 +865,7 @@ export default function SettingsScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-            <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
+            <ScrollView style={{ maxHeight: 400 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10 }}>
               {/* Enabled row */}
               <Text
                 style={[styles.toolSectionLabel, { color: theme.mutedColor }]}
@@ -1000,7 +1000,27 @@ export default function SettingsScreen() {
                   </Text>
                 )}
               </View>
-            </View>
+              {/* Extensions — special code block types */}
+              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>
+                Extensions
+              </Text>
+              {(['mermaid', 'echarts', 'dot', 'csv', 'abc'] as ToolbarKey[]).map((key) => (
+                <View key={key} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
+                  <Text style={{ fontSize: 13, color: theme.mutedColor, width: 80 }}>{TOOLBAR_LABELS[key]?.label || key}</Text>
+                  <Text style={{ fontSize: 12, color: theme.mutedColor, flex: 1 }} numberOfLines={1}>
+                    {key === 'mermaid' ? 'Flowcharts, sequence diagrams' :
+                     key === 'echarts' ? 'Interactive charts from JSON' :
+                     key === 'dot' ? 'Graphviz directed graphs' :
+                     key === 'csv' ? 'CSV data tables' :
+                     key === 'abc' ? 'Sheet music notation' : ''}
+                  </Text>
+                  {/* Label chip */}
+                  <View style={{ backgroundColor: theme.accentColor + '15', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}>
+                    <Text style={{ fontSize: 11, color: theme.accentColor }}>```{key}</Text>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
           </View>
         </View>
       </Modal>
