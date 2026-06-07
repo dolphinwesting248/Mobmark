@@ -2,10 +2,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
-import { mermaidUrl } from './mermaid-cache.service';
-import { echartsUrl } from './echarts-cache.service';
-import { graphvizUrl } from './graphviz-cache.service';
-import { abcjsUrl } from './abcjs-cache.service';
+import { mermaidUrl, echartsUrl, graphvizUrl, abcjsUrl } from './resource-registry';
 import { katexStyleTag } from './katex-cache.service';
 
 const THEMES_KEY = 'mobmark_themes';

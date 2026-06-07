@@ -36,11 +36,7 @@ import {
 } from "../../src/services/sync.service";
 import { SyncProvider } from "../../src/services/sync.provider";
 import { ensureMobmarkDir } from "../../src/services/file.service";
-import { initMermaidCache } from "../../src/services/mermaid-cache.service";
-import { initKatexCache } from "../../src/services/katex-cache.service";
-import { initEchartsCache } from "../../src/services/echarts-cache.service";
-import { initGraphvizCache } from "../../src/services/graphviz-cache.service";
-import { initAbcjsCache } from "../../src/services/abcjs-cache.service";
+import { RESOURCES, resourceInitMap } from "../../src/services/resource-registry";
 import * as FileSystem from "expo-file-system/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -165,72 +161,37 @@ export default function SettingsScreen() {
   ]);
 
   const refreshResourceSizes = useCallback(async () => {
-    const paths: [keyof typeof resourceSizes, string, string?][] = [
-      ["mermaid", "mermaid.min.js"],
-      ["katex", "katex/katex.min.css"],
-      ["echarts", "echarts.min.js"],
-      ["dot", "viz-standalone.js"],
-      ["abc", "abcjs-basic-min.js"],
-    ];
-    const sizes: typeof resourceSizes = {
-      mermaid: 0,
-      katex: 0,
-      echarts: 0,
-      dot: 0,
-      abc: 0,
-    };
-    for (const [key, file, subDir] of paths) {
+    const sizes: Record<string, number> = {};
+    for (const r of RESOURCES) {
       try {
-        const info = await FileSystem.getInfoAsync(
-          FileSystem.cacheDirectory + file,
-        );
-        if (info.exists && "size" in info) sizes[key] = info.size;
-      } catch {}
+        const info = await FileSystem.getInfoAsync(FileSystem.cacheDirectory + r.cacheFile);
+        sizes[r.key] = (info.exists && 'size' in info) ? info.size : 0;
+      } catch { sizes[r.key] = 0; }
     }
-    setResourceSizes(sizes);
+    setResourceSizes(sizes as typeof resourceSizes);
   }, []);
 
   useEffect(() => {
     if (resourceModalVisible) refreshResourceSizes();
   }, [resourceModalVisible]);
 
-  const handleDownloadOne = useCallback(
-    async (key: string) => {
-      setResourceLoading(key);
-      try {
-        if (key === "mermaid") await initMermaidCache();
-        else if (key === "katex") await initKatexCache();
-        else if (key === "echarts") await initEchartsCache();
-        else if (key === "dot") await initGraphvizCache();
-        else if (key === "abc") await initAbcjsCache();
-      } catch {}
-      setResourceLoading("");
-      refreshResourceSizes();
-    },
-    [refreshResourceSizes],
-  );
+  const handleDownloadOne = useCallback(async (key: string) => {
+    setResourceLoading(key);
+    try { await resourceInitMap[key]?.(); } catch {}
+    setResourceLoading('');
+    refreshResourceSizes();
+  }, [refreshResourceSizes]);
 
-  const handleDeleteOne = useCallback(
-    async (key: string) => {
-      const files: Record<string, string[]> = {
-        mermaid: [FileSystem.cacheDirectory + "mermaid.min.js"],
-        katex: [
-          FileSystem.cacheDirectory + "katex/katex.min.css",
-          FileSystem.cacheDirectory + "katex/fonts/",
-        ],
-        echarts: [FileSystem.cacheDirectory + "echarts.min.js"],
-        dot: [FileSystem.cacheDirectory + "viz-standalone.js"],
-        abc: [FileSystem.cacheDirectory + "abcjs-basic-min.js"],
-      };
-      for (const f of files[key] || []) {
-        try {
-          await FileSystem.deleteAsync(f, { idempotent: true });
-        } catch {}
+  const handleDeleteOne = useCallback(async (key: string) => {
+    const r = RESOURCES.find((x) => x.key === key);
+    if (r) {
+      try { await FileSystem.deleteAsync(FileSystem.cacheDirectory + r.cacheFile, { idempotent: true }); } catch {}
+      if (key === "katex") {
+        try { await FileSystem.deleteAsync(FileSystem.cacheDirectory + "katex/fonts/", { idempotent: true }); } catch {}
       }
-      refreshResourceSizes();
-    },
-    [refreshResourceSizes],
-  );
+    }
+    refreshResourceSizes();
+  }, [refreshResourceSizes]);
 
   // Load AI config
   useEffect(() => {
@@ -1674,11 +1635,11 @@ export default function SettingsScreen() {
               style={{ maxHeight: 400 }}
               contentContainerStyle={{ paddingBottom: 8 }}
             >
-              {Object.keys(RESOURCE_INFO).map((key, i) => (
+              {RESOURCES.map((r) => (
                 <ResourceRow
-                  key={key}
-                  resourceKey={key}
-                  size={resourceSizes[key as keyof typeof resourceSizes]}
+                  key={r.key}
+                  resourceKey={r.key}
+                  size={(resourceSizes as Record<string, number>)[r.key] || 0}
                   loading={resourceLoading}
                   onDownload={handleDownloadOne}
                   onDelete={handleDeleteOne}
@@ -1700,28 +1661,6 @@ function formatBytes(bytes: number): string {
   return (bytes / 1048576).toFixed(1) + " MB";
 }
 
-const RESOURCE_INFO: Record<string, { name: string; desc: string }> = {
-  mermaid: {
-    name: "Mermaid",
-    desc: "Renders flowcharts, sequence diagrams, and more from code blocks.",
-  },
-  katex: {
-    name: "KaTeX",
-    desc: "Renders mathematical formulas, chemical equations, and scientific notation.",
-  },
-  echarts: {
-    name: "ECharts",
-    desc: "Renders interactive charts (bar, pie, line) from JSON configuration.",
-  },
-  dot: {
-    name: "Graphviz",
-    desc: "Renders directed/undirected graphs using DOT language.",
-  },
-  abc: {
-    name: "ABC Music",
-    desc: "Renders musical staff notation from ABC text format.",
-  },
-};
 
 function ResourceRow({
   resourceKey,
@@ -1738,7 +1677,8 @@ function ResourceRow({
   onDelete: (k: string) => void;
   theme: any;
 }) {
-  const info = RESOURCE_INFO[resourceKey];
+  const info = RESOURCES.find((r) => r.key === resourceKey);
+  if (!info) return null;
   const isBusy = loading === resourceKey;
   return (
     <View>

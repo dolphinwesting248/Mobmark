@@ -27,7 +27,7 @@ import { TableEditorModal } from '../src/components/TableEditorModal';
 import { AIChatPanel } from '../src/components/AIChatPanel';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
-import { echartsUrl } from '../src/services/echarts-cache.service';
+import { echartsUrl } from '../src/services/resource-registry';
 import { writeFile, readFile, addRecentFile } from '../src/services/file.service';
 import * as DocumentPicker from 'expo-document-picker';
 

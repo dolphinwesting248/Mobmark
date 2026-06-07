@@ -13,11 +13,7 @@ import {
 } from '../types';
 import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId } from '../services/theme.service';
 import { ensureMobmarkDir } from '../services/file.service';
-import { initMermaidCache } from '../services/mermaid-cache.service';
-import { initKatexCache } from '../services/katex-cache.service';
-import { initEchartsCache } from '../services/echarts-cache.service';
-import { initGraphvizCache } from '../services/graphviz-cache.service';
-import { initAbcjsCache } from '../services/abcjs-cache.service';
+import { RESOURCES } from '../services/resource-registry';
 import * as FileSystem from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LIGHT_CSS } from '../themes/default';
@@ -78,11 +74,6 @@ function reducer(state: AppState, action: AppAction): AppState {
   }
 }
 
-const MERMAID_CACHE_FILE = FileSystem.cacheDirectory + 'mermaid.min.js';
-const KATEX_CACHE_FILE = FileSystem.cacheDirectory + 'katex/katex.min.css';
-const ECHARTS_CACHE_FILE = FileSystem.cacheDirectory + 'echarts.min.js';
-const GRAPHVIZ_CACHE_FILE = FileSystem.cacheDirectory + 'viz-standalone.js';
-const ABCJS_CACHE_FILE = FileSystem.cacheDirectory + 'abcjs-basic-min.js';
 const CACHE_PROMPT_KEY = 'mobmark_cache_prompt_shown';
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -93,24 +84,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const checkCaches = async () => {
     try {
-      const [mInfo, kInfo, eInfo, gInfo, aInfo, promptShown] = await Promise.all([
-        FileSystem.getInfoAsync(MERMAID_CACHE_FILE),
-        FileSystem.getInfoAsync(KATEX_CACHE_FILE),
-        FileSystem.getInfoAsync(ECHARTS_CACHE_FILE),
-        FileSystem.getInfoAsync(GRAPHVIZ_CACHE_FILE),
-        FileSystem.getInfoAsync(ABCJS_CACHE_FILE),
-        AsyncStorage.getItem(CACHE_PROMPT_KEY),
-      ]);
-      const allCached = mInfo.exists && kInfo.exists && eInfo.exists && gInfo.exists && aInfo.exists;
+      const results = await Promise.all(RESOURCES.map(r => FileSystem.getInfoAsync(FileSystem.cacheDirectory + r.cacheFile)));
+      const promptShown = await AsyncStorage.getItem(CACHE_PROMPT_KEY);
+      const allCached = results.every(r => r.exists);
       if (allCached) {
-        initMermaidCache();
-        initKatexCache();
-        initEchartsCache();
-        initGraphvizCache();
-        initAbcjsCache();
+        RESOURCES.forEach(r => r.initFn());
         return;
       }
-      // Only prompt on first launch — never again after that
       if (!promptShown) {
         setCachePrompt(true);
         await AsyncStorage.setItem(CACHE_PROMPT_KEY, '1');
@@ -120,31 +100,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const handleDownloadCaches = async () => {
     setCacheDownloading(true);
-    // Pre-known totals: mermaid=1, echarts=1, katex ≈ 1 CSS + ~21 fonts
-    let mDone = 0, kDone = 0, eDone = 0, gDone = 0, aDone = 0;
-    let mTotal = 1, kTotal = 22, eTotal = 1, gTotal = 1, aTotal = 1;
-    setCacheProgress({ done: 0, total: mTotal + kTotal + eTotal + gTotal + aTotal });
+    const done: number[] = new Array(RESOURCES.length).fill(0);
+    let total = RESOURCES.reduce((s, r) => s + r.totalFiles, 0);
+    setCacheProgress({ done: 0, total });
     try {
-      await initMermaidCache((d, _t) => {
-        mDone = d;
-        setCacheProgress({ done: mDone + kDone + eDone + gDone + aDone, total: mTotal + kTotal + eTotal + gTotal + aTotal });
-      });
-      await initKatexCache((d, t) => {
-        kDone = d; kTotal = t;
-        setCacheProgress({ done: mDone + kDone + eDone + gDone + aDone, total: mTotal + kTotal + eTotal + gTotal + aTotal });
-      });
-      await initEchartsCache((d, _t) => {
-        eDone = d;
-        setCacheProgress({ done: mDone + kDone + eDone + gDone + aDone, total: mTotal + kTotal + eTotal + gTotal + aTotal });
-      });
-      await initGraphvizCache((d, _t) => {
-        gDone = d;
-        setCacheProgress({ done: mDone + kDone + eDone + gDone + aDone, total: mTotal + kTotal + eTotal + gTotal + aTotal });
-      });
-      await initAbcjsCache((d, _t) => {
-        aDone = d;
-        setCacheProgress({ done: mDone + kDone + eDone + gDone + aDone, total: mTotal + kTotal + eTotal + gTotal + aTotal });
-      });
+      for (let i = 0; i < RESOURCES.length; i++) {
+        await RESOURCES[i].initFn((d, t) => {
+          done[i] = d;
+          // KaTeX actual font count may differ from estimate — adjust
+          if (t > 0 && Math.abs(t - RESOURCES[i].totalFiles) > 5) {
+            total = total - RESOURCES[i].totalFiles + t;
+          }
+          const sum = done.reduce((a, b) => a + b, 0);
+          setCacheProgress({ done: sum, total });
+        });
+      }
     } catch {} finally {
       setCacheDownloading(false);
       setCachePrompt(false);

@@ -20,10 +20,7 @@ import { useApp } from "../context/AppContext";
 import { AIMessage, AISession } from "../types";
 import { chatStream } from "../services/ai.service";
 import { markdownToHTML } from "../services/markdown.service";
-import { mermaidUrl } from "../services/mermaid-cache.service";
-import { echartsUrl } from "../services/echarts-cache.service";
-import { graphvizUrl } from "../services/graphviz-cache.service";
-import { abcjsUrl } from "../services/abcjs-cache.service";
+import { mermaidUrl, echartsUrl, graphvizUrl, abcjsUrl } from "../services/resource-registry";
 import { katexStyleTag } from "../services/katex-cache.service";
 import {
   createSession,
