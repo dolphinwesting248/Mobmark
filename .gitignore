@@ -43,11 +43,7 @@ yarn-error.*
 .claude/
 .codegraph/
 CLAUDE.md
-large.md
 
-test.md.ai.json
-test.tar
-test-sync/
 mobmark-files/
 scripts/pull-adb.sh
 scripts/pull-adb.ps1

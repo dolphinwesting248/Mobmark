@@ -64,7 +64,8 @@ async function initKatexCache(onProgress?: (done: number, total: number) => void
 
 export function katexStyleTag(): string {
   if (cachedKatexCssUrl) {
-    return `<link rel="stylesheet" href="${cachedKatexCssUrl}" />`;
+    const url = cachedKatexCssUrl.startsWith('/') ? 'file://' + cachedKatexCssUrl : cachedKatexCssUrl;
+    return `<link rel="stylesheet" href="${url}" />`;
   }
   return `<link rel="stylesheet" href="${KATEX_CSS_CDN}" />`;
 }
@@ -92,7 +93,10 @@ function createCacheService(cdnUrl: string, cacheFile: string): {
   }
 
   function getUrl(): string {
-    return cachedUrl || cdnUrl;
+    if (cachedUrl){
+      return cachedUrl.startsWith('/') ? 'file://' + cachedUrl : cachedUrl;
+    }
+    return cdnUrl;
   }
 
   return { init, getUrl };
