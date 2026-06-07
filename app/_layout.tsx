@@ -10,20 +10,24 @@ import { useTheme } from '../src/hooks/useTheme';
 import { ensureMobmarkDir, addRecentFile } from '../src/services/file.service';
 import { View, ActivityIndicator } from 'react-native';
 
-async function importAndOpen(uri: string, actions: any, router: any) {
+async function importAndOpen(rawUrl: string, actions: any, router: any) {
   try {
+    // Convert mobmark:// → content:// or file:// (Expo Router link-intent transformation)
+    let uri = rawUrl;
+    if (uri.startsWith('mobmark://')) {
+      uri = 'content://' + uri.slice('mobmark://'.length);
+    }
+
     const name = decodeURIComponent(uri.split('/').pop() || 'imported.md');
     if (!name.endsWith('.md')) return;
 
     let content: string;
     if (uri.startsWith('content://')) {
-      // Copy content:// URI to app temp dir first
       const tmpUri = FileSystem.cacheDirectory + 'external-' + Date.now() + '.md';
       await FileSystem.copyAsync({ from: uri, to: tmpUri });
       content = await FileSystem.readAsStringAsync(tmpUri, { encoding: FileSystem.EncodingType.UTF8 });
       await FileSystem.deleteAsync(tmpUri, { idempotent: true });
     } else {
-      // file:// URI — read directly
       content = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
     }
 
@@ -46,16 +50,9 @@ function RootNavigator() {
   routerRef.current = router;
 
   useEffect(() => {
-    const doImport = (url: string) => importAndOpen(url, actionsRef.current, routerRef.current);
-
-    // Handle cold start with intent
-    Linking.getInitialURL().then((url) => {
-      if (url) doImport(url);
-    });
-
-    // Handle warm start (app already open)
+    // Handle warm start (app already open, another file opened)
     const sub = Linking.addEventListener('url', (event) => {
-      if (event.url) doImport(event.url);
+      if (event.url) importAndOpen(event.url, actionsRef.current, routerRef.current);
     });
     return () => sub.remove();
   }, []);
