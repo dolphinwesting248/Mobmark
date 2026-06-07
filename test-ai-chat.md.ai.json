@@ -1,0 +1,60 @@
+[
+  {
+    "id": "sess_test_001",
+    "title": "全功能测试",
+    "fileUri": "file:///data/user/0/com.westing271831.Mobmark/files/mobmark/test-ai-chat.md",
+    "context": "",
+    "messages": [
+      {
+        "role": "user",
+        "content": "画一个勾股定理的流程图"
+      },
+      {
+        "role": "assistant",
+        "content": "下面是用 Mermaid 绘制的勾股定理流程图：\n\n```mermaid\nflowchart TD\n    A[\"开始: 给定直角三角形\"] --> B{\"已知哪两条边?\"}\n    B -- \"已知直角边 a 和 b\" --> C[\"计算斜边 c = sqrt(a^2 + b^2)\"]\n    B -- \"已知直角边 a 和斜边 c\" --> D[\"计算另一直角边 b = sqrt(c^2 - a^2)\"]\n    B -- \"已知直角边 b 和斜边 c\" --> E[\"计算另一直角边 a = sqrt(c^2 - b^2)\"]\n    C --> F[\"输出结果\"]\n    D --> F\n    E --> F\n    F --> G[\"结束\"]\n```\n\n勾股定理公式：$a^2 + b^2 = c^2$"
+      },
+      {
+        "role": "user",
+        "content": "用化学方程式解释燃烧过程"
+      },
+      {
+        "role": "assistant",
+        "content": "燃烧是物质与氧气发生的剧烈氧化反应。\n\n**甲烷燃烧（天然气）：**\n$$\\ce{CH4 + 2O2 -> CO2 + 2H2O}$$\n\n**乙醇燃烧：**\n$$\\ce{C2H5OH + 3O2 -> 2CO2 + 3H2O}$$\n\n**铁生锈（缓慢氧化）：**\n$$\\ce{4Fe + 3O2 + 6H2O -> 4Fe(OH)3}$$\n\n硫酸制备反应：$\\ce{2SO2 + O2 <=>[V2O5][400°C] 2SO3}$"
+      },
+      {
+        "role": "user",
+        "content": "给一些示例数据"
+      },
+      {
+        "role": "assistant",
+        "content": "以下是一些示例数据：\n\n**CSV 格式：**\n```csv\nName,Age,Score,Grade\nAlice,22,95,A\nBob,24,87,B\nCharlie,23,92,A\nDiana,25,78,C\nEve,21,88,B\n```\n\n**ECharts 图表：**\n```echarts\n{\n  \"title\": { \"text\": \"成绩分布\" },\n  \"xAxis\": { \"data\": [\"Alice\", \"Bob\", \"Charlie\", \"Diana\", \"Eve\"] },\n  \"yAxis\": {},\n  \"series\": [{ \"type\": \"bar\", \"data\": [95, 87, 92, 78, 88] }]\n}\n```"
+      },
+      {
+        "role": "user",
+        "content": "画个架构图"
+      },
+      {
+        "role": "assistant",
+        "content": "用 Graphviz 画的软件架构图：\n\n```dot\ndigraph G {\n  rankdir=TB;\n  node [shape=box, style=rounded];\n  \n  subgraph cluster_frontend {\n    label=\"前端\";\n    RN [label=\"React Native\"];\n    WV [label=\"WebView\"];\n  }\n  \n  subgraph cluster_backend {\n    label=\"服务层\";\n    API [label=\"REST API\"];\n    Sync [label=\"同步引擎\"];\n  }\n  \n  subgraph cluster_storage {\n    label=\"存储\";\n    FS [label=\"本地文件\"];\n    Cloud [label=\"云端\"];\n  }\n  \n  RN -> WV;\n  WV -> API;\n  API -> Sync;\n  Sync -> FS;\n  Sync -> Cloud;\n}\n```"
+      },
+      {
+        "role": "user",
+        "content": "来段音乐"
+      },
+      {
+        "role": "assistant",
+        "content": "用 ABC 记谱法写的小星星：\n\n```abc\nX:1\nT:Twinkle Twinkle Little Star\nM:4/4\nL:1/4\nK:C\nC C G G | A A G2 |\nF F E E | D D C2 |\nG G F F | E E D2 |\nG G F F | E E D2 |\nC C G G | A A G2 |\nF F E E | D D C2 |\n```\n\n这段旋律的数学关系：$f_n = f_0 \\times 2^{n/12}$"
+      },
+      {
+        "role": "user",
+        "content": "写一段JavaScript排序代码"
+      },
+      {
+        "role": "assistant",
+        "content": "快速排序实现：\n\n```javascript\nfunction quickSort(arr) {\n  if (arr.length <= 1) return arr;\n  const pivot = arr[Math.floor(arr.length / 2)];\n  const left = arr.filter(x => x < pivot);\n  const mid = arr.filter(x => x === pivot);\n  const right = arr.filter(x => x > pivot);\n  return [...quickSort(left), ...mid, ...quickSort(right)];\n}\n\n// Example\nconst data = [3, 7, 1, 9, 2, 8, 5];\nconsole.log(quickSort(data)); // [1, 2, 3, 5, 7, 8, 9]\n```\n\n时间复杂度：$O(n \\log n)$ 平均，$O(n^2)$ 最坏情况。\n\n空间复杂度：$O(\\log n)$"
+      }
+    ],
+    "createdAt": 1780900000000,
+    "updatedAt": 1780900000000
+  }
+]
