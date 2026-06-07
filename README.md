@@ -34,7 +34,6 @@
 - 预览模式选中文本 → ctxmenu → Ask AI → 弹出 AI 对话面板
 - 支持多轮对话，流式输出，Markdown 渲染（含数学公式）
 - 可配置快捷命令按钮（翻译、解释、总结等），一键发送
-- 独立 AI 配置（endpoint / key / model），与同步配置分离
 - 会话持久化：每个 `.md` 文件附带 `.md.ai.json` sidecar 文件
 - 会话管理：新建、切换、重命名、删除
 
@@ -85,8 +84,8 @@
 ### 其他
 
 - 大纲目录、文档内搜索
-- 撤销/重做（↶ ↷ 按钮）
-- 图片查看（全屏模态框）
+- 撤销/重做
+- 图片查看
 - 阅读进度百分比显示
 - Tab 栏浮动胶囊设计
 
@@ -110,23 +109,6 @@ PORT=9090 TOKEN=mysecret DATA_DIR=/path/to/data LOG=basic python server.py
 | `LOG` | `full` | 日志级别：full / basic / none |
 
 Mobmark 中选 REST API provider，填入 `http://<服务器IP>:8080` 和对应 token 即可同步。
-
-## 本地构建 APK
-
-```bash
-# 1. 生成 Android 工程（仅首次）
-npx expo prebuild
-
-# 2. 编译 release APK
-cd android && ./gradlew assembleRelease
-
-# 3. 安装到设备
-adb install -r app/build/outputs/apk/release/app-release.apk
-```
-
-**签名配置**：首次需生成 keystore 并修改 `android/app/build.gradle` 的 `signingConfigs.release`。
-
-**体积优化**：APK ~28MB（arm64 only + minify + shrinkResources + Hermes + 关闭 NewArch）。
 
 ## 技术栈
 
