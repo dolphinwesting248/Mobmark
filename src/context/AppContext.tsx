@@ -112,19 +112,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const handleDownloadCaches = async () => {
     setCacheDownloading(true);
-    setCacheProgress({ done: 0, total: 1 });
-    let mDone = 0, mTotal = 0, kDone = 0, kTotal = 0, eDone = 0, eTotal = 0;
+    // Pre-known totals: mermaid=1, echarts=1, katex ≈ 1 CSS + ~21 fonts
+    let mDone = 0, kDone = 0, eDone = 0;
+    let mTotal = 1, kTotal = 22, eTotal = 1;
+    setCacheProgress({ done: 0, total: mTotal + kTotal + eTotal });
     try {
-      await initMermaidCache((d, t) => {
-        mDone = d; mTotal = t;
+      await initMermaidCache((d, _t) => {
+        mDone = d;
         setCacheProgress({ done: mDone + kDone + eDone, total: mTotal + kTotal + eTotal });
       });
       await initKatexCache((d, t) => {
-        kDone = d; kTotal = t;
+        kDone = d; kTotal = t; // actual font count may differ
         setCacheProgress({ done: mDone + kDone + eDone, total: mTotal + kTotal + eTotal });
       });
-      await initEchartsCache((d, t) => {
-        eDone = d; eTotal = t;
+      await initEchartsCache((d, _t) => {
+        eDone = d;
         setCacheProgress({ done: mDone + kDone + eDone, total: mTotal + kTotal + eTotal });
       });
     } catch {} finally {

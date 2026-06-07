@@ -38,7 +38,6 @@ function RootNavigator() {
           <View style={[styles.card, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
             <Text style={[styles.title, { color: theme.headingColor }]}>Offline resources</Text>
             <Text style={[styles.body, { color: theme.textColor }]}>
-              Mermaid (flowcharts) and KaTeX (math) need ~2MB of resources for offline use.{'\n\n'}
               Download now over Wi-Fi, or skip to load on-demand from the internet.
             </Text>
             {cacheDownloading ? (
