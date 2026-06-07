@@ -424,11 +424,12 @@ document.addEventListener('touchend', function(e) {
   script.src = '${mermaidUrl()}';
   script.onload = function() {
     var style = getComputedStyle(document.documentElement);
-    var bg = style.getPropertyValue('--bg-color').trim() || '#fff';
-    var text = style.getPropertyValue('--text-color').trim() || '#333';
-    var accent = style.getPropertyValue('--accent-color').trim() || style.getPropertyValue('--link-color').trim() || style.getPropertyValue('--primary-color').trim() || '#bc6a3a';
-    var border = style.getPropertyValue('--border-color').trim() || '#ddd';
-    var codeBg = style.getPropertyValue('--code-bg-color').trim() || 'rgba(128,128,128,0.08)';
+    function cv(names, fb) { for (var i=0;i<names.length;i++) { var v=style.getPropertyValue(names[i]).trim(); if (v) return v; } return fb; }
+    var bg = cv(['--bg-color','--background-color','--background'], '#fff');
+    var text = cv(['--text-color','--color','--fg-color'], '#333');
+    var accent = cv(['--accent-color','--link-color','--primary-color','--accent'], '#bc6a3a');
+    var border = cv(['--border-color','--table-border-color','--border'], '#ddd');
+    var codeBg = cv(['--code-bg-color','--code-background'], 'rgba(128,128,128,0.08)');
     mermaid.initialize({ startOnLoad: false, theme: 'base', themeVariables: {
       lineColor: border,
       primaryColor: accent + '30',

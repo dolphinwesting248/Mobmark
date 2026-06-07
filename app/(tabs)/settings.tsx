@@ -567,27 +567,88 @@ export default function SettingsScreen() {
       </Modal>
 
       {/* AI config modal */}
-      <Modal visible={aiModalVisible} transparent animationType="fade" onRequestClose={() => setAiModalVisible(false)}>
+      <Modal
+        visible={aiModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAiModalVisible(false)}
+      >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
-            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>AI</Text>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: theme.bgColor,
+                borderColor: theme.borderColor,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalHeader,
+                { borderBottomColor: theme.borderColor },
+              ]}
+            >
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>
+                AI
+              </Text>
               <TouchableOpacity onPress={() => setAiModalVisible(false)}>
-                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>
+                  ✕
+                </Text>
               </TouchableOpacity>
             </View>
             <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
               <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>API Endpoint</Text>
-                <TextInput style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]} value={aiEndpoint} onChangeText={setAiEndpoint} placeholder="https://api.openai.com/v1/chat/completions" placeholderTextColor={theme.mutedColor} autoCapitalize="none" autoCorrect={false} />
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
+                  API Endpoint
+                </Text>
+                <TextInput
+                  style={[
+                    styles.fieldInput,
+                    { color: theme.textColor, borderColor: theme.borderColor },
+                  ]}
+                  value={aiEndpoint}
+                  onChangeText={setAiEndpoint}
+                  placeholder="https://api.openai.com/v1/chat/completions"
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
               </View>
               <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>API Key</Text>
-                <TextInput style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]} value={aiApiKey} onChangeText={setAiApiKey} placeholder="sk-..." placeholderTextColor={theme.mutedColor} autoCapitalize="none" autoCorrect={false} />
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
+                  API Key
+                </Text>
+                <TextInput
+                  style={[
+                    styles.fieldInput,
+                    { color: theme.textColor, borderColor: theme.borderColor },
+                  ]}
+                  value={aiApiKey}
+                  onChangeText={setAiApiKey}
+                  placeholder="sk-..."
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
               </View>
               <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Model</Text>
-                <TextInput style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]} value={aiModel} onChangeText={setAiModel} placeholder="gpt-4o-mini" placeholderTextColor={theme.mutedColor} autoCapitalize="none" autoCorrect={false} />
+                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
+                  Model
+                </Text>
+                <TextInput
+                  style={[
+                    styles.fieldInput,
+                    { color: theme.textColor, borderColor: theme.borderColor },
+                  ]}
+                  value={aiModel}
+                  onChangeText={setAiModel}
+                  placeholder="gpt-4o-mini"
+                  placeholderTextColor={theme.mutedColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
               </View>
             </View>
           </View>
