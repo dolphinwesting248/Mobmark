@@ -34,7 +34,7 @@ function buildChatHTML(theme: any, messages: { role: string; content: string }[]
     const align = isUser ? 'flex-end' : 'flex-start';
     return `<div style="display:flex;justify-content:${align};margin-bottom:12px"><div style="max-width:88%;background:${bubbleColor};border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:${theme.textColor};word-break:break-word">${body}</div></div>`;
   }).join('');
-  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>${KATEX_CSS}</style><style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px 14px;color:${theme.textColor}}a{color:${theme.accentColor};word-break:break-word;overflow-wrap:break-word}code{background:rgba(128,128,128,0.12);padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:rgba(128,128,128,0.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;-webkit-overflow-scrolling:touch}td,th{border:1px solid ${theme.borderColor};padding:6px 10px;white-space:nowrap}td:last-child,th:last-child{white-space:normal}img{max-width:100%}ul,ol{padding-left:20px}.page-section{display:block!important}.katex-display{overflow-x:auto;overflow-y:hidden}.katex{font-size:1em!important}</style></head><body>${rows}</body></html>`;
+  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>${KATEX_CSS}</style><style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px 14px;color:${theme.textColor}}a{color:${theme.accentColor};word-break:break-word;overflow-wrap:break-word}code{background:${theme.codeBgColor || 'rgba(128,128,128,0.12)'};padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:${theme.codeBgColor || 'rgba(128,128,128,0.12)'};padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;-webkit-overflow-scrolling:touch}td,th{border:1px solid ${theme.borderColor};padding:6px 10px;white-space:nowrap}td:last-child,th:last-child{white-space:normal}img{max-width:100%}ul,ol{padding-left:20px}.page-section{display:block!important}.katex-display{overflow-x:auto;overflow-y:hidden}.katex{font-size:1em!important}</style></head><body>${rows}</body></html>`;
 }
 
 function escapeHTML(s: string): string {
@@ -122,7 +122,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
   const ensureSession = useCallback((): AISession => {
     if (activeSession) return activeSession;
     const s = createSession(fileUri, contextText, contextText.substring(0, 60));
-    persist([...sessionsRef.current, s]);
+    persist([s, ...sessionsRef.current]);
     setActiveSessionId(s.id);
     return s;
   }, [activeSession, fileUri, contextText, persist]);
@@ -210,7 +210,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
       const next = sessionsRef.current.filter((s) => s.id !== id);
       persist(next);
       if (activeSessionId === id)
-        setActiveSessionId(next.length > 0 ? next[next.length - 1].id : null);
+        setActiveSessionId(next.length > 0 ? next[0].id : null);
     },
     [activeSessionId, persist],
   );
@@ -349,7 +349,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
           )}
 
           {/* Quick commands */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.cmdRow, { borderTopColor: theme.borderColor }]} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.cmdRow, { borderTopColor: theme.borderColor }]} contentContainerStyle={{ gap: 8, alignItems: 'center', paddingRight: 14 }}>
             {quickCommands.map((cmd) => (
               <TouchableOpacity
                 key={cmd}
