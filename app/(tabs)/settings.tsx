@@ -36,6 +36,10 @@ import {
 } from "../../src/services/sync.service";
 import { SyncProvider } from "../../src/services/sync.provider";
 import { ensureMobmarkDir } from "../../src/services/file.service";
+import { initMermaidCache } from "../../src/services/mermaid-cache.service";
+import { initKatexCache } from "../../src/services/katex-cache.service";
+import { initEchartsCache } from "../../src/services/echarts-cache.service";
+import * as FileSystem from "expo-file-system/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
@@ -117,6 +121,8 @@ export default function SettingsScreen() {
   );
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
+  const [resourceSizes, setResourceSizes] = useState({ mermaid: 0, katex: 0, echarts: 0 });
+  const [resourceLoading, setResourceLoading] = useState(false);
   const [syncProgress, setSyncProgress] = useState({
     current: 0,
     total: 0,
@@ -143,6 +149,44 @@ export default function SettingsScreen() {
     state.preferences.toolbarDisabled,
     state.preferences.fontSize,
   ]);
+
+  const refreshResourceSizes = useCallback(async () => {
+    const paths: [keyof typeof resourceSizes, string, string?][] = [
+      ['mermaid', 'mermaid.min.js'],
+      ['katex', 'katex/katex.min.css'],
+      ['echarts', 'echarts.min.js'],
+    ];
+    const sizes: typeof resourceSizes = { mermaid: 0, katex: 0, echarts: 0 };
+    for (const [key, file, subDir] of paths) {
+      try {
+        const info = await FileSystem.getInfoAsync(FileSystem.cacheDirectory + file);
+        if (info.exists && 'size' in info) sizes[key] = info.size;
+      } catch {}
+    }
+    setResourceSizes(sizes);
+  }, []);
+
+  useEffect(() => { refreshResourceSizes(); }, []);
+
+  const handleDownloadResources = useCallback(async () => {
+    setResourceLoading(true);
+    try { await initMermaidCache(); await initKatexCache(); await initEchartsCache(); } catch {}
+    setResourceLoading(false);
+    refreshResourceSizes();
+  }, [refreshResourceSizes]);
+
+  const handleDeleteResources = useCallback(async () => {
+    const files = [
+      FileSystem.cacheDirectory + 'mermaid.min.js',
+      FileSystem.cacheDirectory + 'katex/katex.min.css',
+      FileSystem.cacheDirectory + 'katex/fonts/',
+      FileSystem.cacheDirectory + 'echarts.min.js',
+    ];
+    for (const f of files) {
+      try { await FileSystem.deleteAsync(f, { idempotent: true }); } catch {}
+    }
+    refreshResourceSizes();
+  }, [refreshResourceSizes]);
 
   // Load AI config
   useEffect(() => {
@@ -514,6 +558,58 @@ export default function SettingsScreen() {
               style={{ marginLeft: 6 }}
             />
           </TouchableOpacity>
+        </View>
+
+        {/* RESOURCES section */}
+        <Text style={[styles.listSectionHeader, { color: theme.mutedColor, marginTop: 22 }]}>RESOURCES</Text>
+        <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
+          <ResourceRow
+            label="Mermaid.js"
+            size={resourceSizes.mermaid}
+            downloading={resourceLoading}
+            onDownload={handleDownloadResources}
+            onDelete={handleDeleteResources}
+            theme={theme}
+          />
+          <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.borderColor, marginLeft: 20 }} />
+          <ResourceRow
+            label="KaTeX"
+            size={resourceSizes.katex}
+            downloading={resourceLoading}
+            onDownload={handleDownloadResources}
+            onDelete={handleDeleteResources}
+            theme={theme}
+          />
+          <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.borderColor, marginLeft: 20 }} />
+          <ResourceRow
+            label="ECharts"
+            size={resourceSizes.echarts}
+            downloading={resourceLoading}
+            onDownload={handleDownloadResources}
+            onDelete={handleDeleteResources}
+            theme={theme}
+          />
+          <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.borderColor, marginLeft: 20 }} />
+          <View style={{ flexDirection: 'row', paddingVertical: 10, paddingHorizontal: 16, gap: 10 }}>
+            <TouchableOpacity
+              onPress={handleDownloadResources}
+              disabled={resourceLoading}
+              style={{ flex: 1, backgroundColor: theme.accentColor, borderRadius: 8, paddingVertical: 10, alignItems: 'center', opacity: resourceLoading ? 0.5 : 1 }}
+            >
+              {resourceLoading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Download All</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleDeleteResources}
+              disabled={resourceLoading}
+              style={{ borderWidth: 1, borderColor: '#c0392b', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16, alignItems: 'center' }}
+            >
+              <Text style={{ color: '#c0392b', fontWeight: '600', fontSize: 14 }}>Delete All</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
 
@@ -1388,6 +1484,29 @@ export default function SettingsScreen() {
         </View>
       </Modal>
     </Animated.View>
+  );
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes <= 0) return 'Not cached';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function ResourceRow({ label, size, downloading, onDownload, onDelete, theme }: {
+  label: string; size: number; downloading: boolean;
+  onDownload: () => void; onDelete: () => void;
+  theme: any;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 20 }}>
+      <Ionicons name="document-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 15, color: theme.textColor }}>{label}</Text>
+        <Text style={{ fontSize: 12, color: size > 0 ? theme.accentColor : theme.mutedColor, marginTop: 2 }}>{formatBytes(size)}</Text>
+      </View>
+    </View>
   );
 }
 

@@ -79,6 +79,7 @@ function reducer(state: AppState, action: AppAction): AppState {
 const MERMAID_CACHE_FILE = FileSystem.cacheDirectory + 'mermaid.min.js';
 const KATEX_CACHE_FILE = FileSystem.cacheDirectory + 'katex/katex.min.css';
 const ECHARTS_CACHE_FILE = FileSystem.cacheDirectory + 'echarts.min.js';
+const CACHE_PROMPT_KEY = 'mobmark_cache_prompt_shown';
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
@@ -88,18 +89,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const checkCaches = async () => {
     try {
-      const [mInfo, kInfo, eInfo] = await Promise.all([
+      const [mInfo, kInfo, eInfo, promptShown] = await Promise.all([
         FileSystem.getInfoAsync(MERMAID_CACHE_FILE),
         FileSystem.getInfoAsync(KATEX_CACHE_FILE),
         FileSystem.getInfoAsync(ECHARTS_CACHE_FILE),
+        AsyncStorage.getItem(CACHE_PROMPT_KEY),
       ]);
-      if (!mInfo.exists || !kInfo.exists || !eInfo.exists) {
-        setCachePrompt(true);
-      } else {
-        // All cached — init in background to verify integrity
+      const allCached = mInfo.exists && kInfo.exists && eInfo.exists;
+      if (allCached) {
         initMermaidCache();
         initKatexCache();
         initEchartsCache();
+        return;
+      }
+      // Only prompt on first launch — never again after that
+      if (!promptShown) {
+        setCachePrompt(true);
+        await AsyncStorage.setItem(CACHE_PROMPT_KEY, '1');
       }
     } catch {}
   };
