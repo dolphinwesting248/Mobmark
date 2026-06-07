@@ -867,159 +867,79 @@ export default function SettingsScreen() {
             </View>
             <ScrollView style={{ maxHeight: 400 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10 }}>
               {/* Enabled row */}
-              <Text
-                style={[styles.toolSectionLabel, { color: theme.mutedColor }]}
-              >
-                Enabled
-                {swapSource
-                  ? " — tap another to swap positions"
-                  : " — tap to reorder"}
+              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor }]}>
+                Enabled{swapSource ? " — tap another to swap positions" : " — tap to reorder"}
               </Text>
               <View style={styles.toolChipRow}>
-                {localToolbarOrder
-                  .filter((k) => !localToolbarDisabled.includes(k))
-                  .map((key) => {
-                    const tool = TOOLBAR_LABELS[key];
-                    if (!tool) return null;
-                    const isSource = swapSource === key;
-                    return (
-                      <TouchableOpacity
-                        key={key}
-                        style={[
-                          styles.toolChip,
-                          {
-                            backgroundColor: isSource
-                              ? theme.accentColor
-                              : theme.accentColor + "15",
-                            borderColor: isSource
-                              ? theme.accentColor
-                              : theme.accentColor + "30",
-                          },
-                        ]}
-                        onPress={() => {
-                          LayoutAnimation.configureNext(
-                            LayoutAnimation.Presets.easeInEaseOut,
-                          );
-                          if (swapSource && swapSource !== key) {
-                            const next = [...localToolbarOrder];
-                            const a = next.indexOf(swapSource);
-                            const b = next.indexOf(key);
-                            [next[a], next[b]] = [next[b], next[a]];
-                            setLocalToolbarOrder(next);
-                            setSwapSource(null);
-                          } else if (swapSource === key) {
-                            setSwapSource(null);
-                          } else {
-                            setSwapSource(key);
-                          }
-                        }}
-                        onLongPress={() => {
-                          LayoutAnimation.configureNext(
-                            LayoutAnimation.Presets.easeInEaseOut,
-                          );
-                          setLocalToolbarDisabled([
-                            ...localToolbarDisabled,
-                            key,
-                          ]);
-                          setSwapSource(null);
-                        }}
-                      >
-                        <Text
-                          style={[
-                            styles.toolChipText,
-                            { color: isSource ? "#fff" : theme.accentColor },
-                          ]}
-                        >
-                          {tool.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+                {localToolbarOrder.filter(k => !localToolbarDisabled.includes(k)).map((key) => {
+                  const tool = TOOLBAR_LABELS[key];
+                  if (!tool) return null;
+                  const isSource = swapSource === key;
+                  return (
+                    <TouchableOpacity
+                      key={key}
+                      style={[styles.toolChip, { backgroundColor: isSource ? theme.accentColor : theme.accentColor + '15', borderColor: isSource ? theme.accentColor : theme.accentColor + '30' }]}
+                      onPress={() => {
+                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                        if (swapSource && swapSource !== key) { const next = [...localToolbarOrder]; const a = next.indexOf(swapSource); const b = next.indexOf(key); [next[a], next[b]] = [next[b], next[a]]; setLocalToolbarOrder(next); setSwapSource(null); }
+                        else if (swapSource === key) setSwapSource(null);
+                        else setSwapSource(key);
+                      }}
+                      onLongPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setLocalToolbarDisabled([...localToolbarDisabled, key]); setSwapSource(null); }}
+                    >
+                      <Text style={[styles.toolChipText, { color: isSource ? '#fff' : theme.accentColor }]}>{tool.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
-              {/* Disabled row */}
-              <Text
-                style={[
-                  styles.toolSectionLabel,
-                  { color: theme.mutedColor, marginTop: 14 },
-                ]}
-              >
-                Disabled — tap to enable
-              </Text>
+              {/* Disabled core row */}
+              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>Disabled — tap to enable</Text>
               <View style={styles.toolChipRow}>
-                {localToolbarOrder
-                  .filter((k) => localToolbarDisabled.includes(k))
-                  .map((key) => {
-                    const tool = TOOLBAR_LABELS[key];
-                    if (!tool) return null;
-                    return (
-                      <TouchableOpacity
-                        key={key}
-                        style={[
-                          styles.toolChip,
-                          {
-                            backgroundColor: "transparent",
-                            borderColor: theme.borderColor,
-                          },
-                        ]}
-                        onPress={() => {
-                          LayoutAnimation.configureNext(
-                            LayoutAnimation.Presets.easeInEaseOut,
-                          );
-                          setLocalToolbarDisabled(
-                            localToolbarDisabled.filter((k) => k !== key),
-                          );
-                          setSwapSource(null);
-                        }}
-                      >
-                        <Text
-                          style={[
-                            styles.toolChipText,
-                            { color: theme.mutedColor },
-                          ]}
-                        >
-                          {tool.label}
-                        </Text>
-                        <Ionicons
-                          name="add-circle-outline"
-                          size={14}
-                          color={theme.mutedColor}
-                          style={{ marginLeft: 4 }}
-                        />
-                      </TouchableOpacity>
-                    );
-                  })}
-                {localToolbarDisabled.length === 0 && (
-                  <Text
-                    style={{
-                      color: theme.mutedColor,
-                      fontSize: 13,
-                      fontStyle: "italic",
-                    }}
-                  >
-                    All shortcuts enabled
-                  </Text>
-                )}
+                {localToolbarOrder.filter((k: ToolbarKey) => localToolbarDisabled.includes(k) && !(['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k)).map((key) => {
+                  const tool = TOOLBAR_LABELS[key];
+                  if (!tool) return null;
+                  return (
+                    <TouchableOpacity
+                      key={key}
+                      style={[styles.toolChip, { backgroundColor: 'transparent', borderColor: theme.borderColor }]}
+                      onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setLocalToolbarDisabled(localToolbarDisabled.filter(k => k !== key)); setSwapSource(null); }}
+                    >
+                      <Text style={[styles.toolChipText, { color: theme.mutedColor }]}>{tool.label}</Text>
+                      <Ionicons name="add-circle-outline" size={14} color={theme.mutedColor} style={{ marginLeft: 4 }} />
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
-              {/* Extensions — special code block types */}
-              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>
-                Extensions
-              </Text>
-              {(['mermaid', 'echarts', 'dot', 'csv', 'abc'] as ToolbarKey[]).map((key) => (
-                <View key={key} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
-                  <Text style={{ fontSize: 13, color: theme.mutedColor, width: 80 }}>{TOOLBAR_LABELS[key]?.label || key}</Text>
-                  <Text style={{ fontSize: 12, color: theme.mutedColor, flex: 1 }} numberOfLines={1}>
-                    {key === 'mermaid' ? 'Flowcharts, sequence diagrams' :
-                     key === 'echarts' ? 'Interactive charts from JSON' :
-                     key === 'dot' ? 'Graphviz directed graphs' :
-                     key === 'csv' ? 'CSV data tables' :
-                     key === 'abc' ? 'Sheet music notation' : ''}
-                  </Text>
-                  {/* Label chip */}
-                  <View style={{ backgroundColor: theme.accentColor + '15', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}>
-                    <Text style={{ fontSize: 11, color: theme.accentColor }}>```{key}</Text>
-                  </View>
-                </View>
-              ))}
+              {/* Extensions row */}
+              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>Extensions</Text>
+              <View style={styles.toolChipRow}>
+                {localToolbarOrder.filter((k: ToolbarKey) => (['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k)).map((key) => {
+                  const tool = TOOLBAR_LABELS[key];
+                  if (!tool) return null;
+                  const disabled = localToolbarDisabled.includes(key);
+                  return (
+                    <TouchableOpacity
+                      key={key}
+                      style={[styles.toolChip, { backgroundColor: disabled ? 'transparent' : theme.accentColor + '15', borderColor: disabled ? theme.borderColor : theme.accentColor + '30' }]}
+                      onPress={() => {
+                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                        if (disabled) setLocalToolbarDisabled(localToolbarDisabled.filter(k => k !== key));
+                        else setLocalToolbarDisabled([...localToolbarDisabled, key]);
+                        setSwapSource(null);
+                      }}
+                      onLongPress={() => {
+                        if (!disabled) { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setLocalToolbarDisabled([...localToolbarDisabled, key]); setSwapSource(null); }
+                      }}
+                    >
+                      <Text style={[styles.toolChipText, { color: disabled ? theme.mutedColor : theme.accentColor }]}>{tool.label}</Text>
+                      {disabled ? <Ionicons name="add-circle-outline" size={14} color={theme.mutedColor} style={{ marginLeft: 4 }} /> : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              {localToolbarDisabled.length === 0 && (['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).every(k => !localToolbarDisabled.includes(k)) && (
+                <Text style={{ color: theme.mutedColor, fontSize: 13, fontStyle: 'italic', textAlign: 'center', marginTop: 8 }}>All shortcuts enabled</Text>
+              )}
             </ScrollView>
           </View>
         </View>
