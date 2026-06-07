@@ -857,11 +857,11 @@ export default function EditorScreen() {
           {echartsViewOpt && (
             <WebView
               ref={echartsViewerRef}
-              source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><style>*{margin:0;padding:0;touch-action:manipulation}body{background:${echartsViewOpt.bg};display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}#chart{width:100%;height:${echartsViewOpt.height}px}</style></head><body><div id="chart"></div><script src="${echartsUrl()}"></script><script>var s=1;function zoom(d){s=Math.max(0.5,Math.min(3,s+d));document.getElementById('chart').style.transform='scale('+s+')';document.getElementById('chart').style.transformOrigin='center center'}var opt=JSON.parse('${echartsViewOpt.option.replace(/'/g, "\\'")}');var c=echarts.init(document.getElementById('chart'),null,{renderer:'svg'});c.setOption(Object.assign({},opt,{backgroundColor:'transparent',textStyle:{color:'${echartsViewOpt.text}'}}))</script></body></html>` }}
+              source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{margin:0;padding:0}body{background:${echartsViewOpt.bg};overflow:hidden}#chart{width:100%;height:100vh;padding:12px;box-sizing:border-box}</style></head><body><div id="chart"></div><script src="${echartsUrl()}"></script><script>var s=1;function zoom(d){s=Math.max(0.5,Math.min(3,s+d));document.getElementById('chart').style.transform='scale('+s+')';document.getElementById('chart').style.transformOrigin='center center'}var opt=JSON.parse('${echartsViewOpt.option.replace(/'/g, "\\'")}');var c=echarts.init(document.getElementById('chart'),null,{renderer:'svg'});c.setOption(Object.assign({},opt,{backgroundColor:'transparent',textStyle:{color:'${echartsViewOpt.text}'}}))</script></body></html>` }}
               style={{ flex: 1, backgroundColor: echartsViewOpt.bg }}
               originWhitelist={['*']}
               allowFileAccess
-              scrollEnabled={false}
+              scrollEnabled
               showsVerticalScrollIndicator={false}
             />
           )}
