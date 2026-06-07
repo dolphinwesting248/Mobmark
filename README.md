@@ -41,7 +41,7 @@
 | 化学式 | `\ce{H2SO4}` | KaTeX mhchem 扩展 |
 | 分页 | `<!-- page -->` | 底部浮动胶囊翻页 |
 
-**图表与可视化** — 全部支持主题色适配 + 点击全屏查看：
+**图表与可视化** 
 
 | 语法 | 说明 | 示例 |
 |------|------|------|
@@ -214,11 +214,9 @@ src/
     sync.rest.ts                 # REST API provider
     sync.service.ts              # 同步引擎
     katex-css.ts                 # KaTeX CSS 嵌入
-    katex-cache.service.ts       # KaTeX 缓存管理
-    mermaid-cache.service.ts     # Mermaid 缓存管理
-    echarts-cache.service.ts     # ECharts 缓存管理
-    graphviz-cache.service.ts    # Graphviz 缓存管理
-    abcjs-cache.service.ts       # ABC 乐谱缓存管理
+    resource-registry.ts         # 统一资源注册 + 缓存工厂
+    webview-scripts.ts           # WebView 图表渲染脚本工厂
+    webview-helpers.ts           # CSS 变量链式读取工具
   hooks/useTheme.ts              # 主题 Hook
   components/
     EditorToolbar.tsx            # 编辑工具栏
@@ -240,6 +238,7 @@ src/
 scripts/
   server.py                      # Python REST 同步服务端
   server.js                      # Node.js REST 同步服务端
+  pull-adb.sh / pull-adb.ps1     # ADB 文件拉取（gitignored）
 ```
 
 ## 许可证
