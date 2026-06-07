@@ -34,7 +34,7 @@ const ALL_TOOLS: ToolbarButton[] = [
   { key: 'ulist', icon: 'list-outline', prefix: '- ', suffix: '' },
   { key: 'olist', icon: 'list-circle-outline', prefix: '1. ', suffix: '' },
   { key: 'tasklist', icon: 'checkbox-outline', prefix: '- [ ] ', suffix: '' },
-  { key: 'hr', icon: 'remove-outline', prefix: '\n---\n', suffix: '' },
+  { key: 'hr', icon: 'remove-outline', prefix: '\n***\n', suffix: '' },
   { key: 'pagebreak', textOnly: '§', prefix: '\n<!-- page -->\n', suffix: '' },
   { key: 'table', icon: 'grid-outline', prefix: '', suffix: '' },
   { key: 'editTable', icon: 'create-outline', prefix: '', suffix: '' },
