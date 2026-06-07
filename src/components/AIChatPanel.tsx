@@ -61,6 +61,9 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
   const [streamText, setStreamText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [contextExpanded, setContextExpanded] = useState(true);
+  const [tabModalVisible, setTabModalVisible] = useState(false);
+  const [tabModalSession, setTabModalSession] = useState<AISession | null>(null);
+  const [tabRenameInput, setTabRenameInput] = useState('');
   const chatRef = useRef<WebView>(null);
 
   const scrollYRef = useRef(0);
@@ -275,7 +278,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
                     },
                   ]}
                   onPress={() => setActiveSessionId(s.id)}
-                  onLongPress={() => handleDeleteSession(s.id)}
+                  onLongPress={() => { setTabModalSession(s); setTabRenameInput(s.title || ''); setTabModalVisible(true); }}
                 >
                   <Text
                     style={[
@@ -289,7 +292,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
                     ]}
                     numberOfLines={1}
                   >
-                    {s.title || "New"}
+                    {(s.title || 'New').length > 12 ? (s.title || 'New').substring(0, 12) + '…' : (s.title || 'New')}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -346,7 +349,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
           )}
 
           {/* Quick commands */}
-          <View style={[styles.cmdRow, { borderTopColor: theme.borderColor }]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.cmdRow, { borderTopColor: theme.borderColor }]} contentContainerStyle={{ gap: 6, paddingRight: 14 }}>
             {quickCommands.map((cmd) => (
               <TouchableOpacity
                 key={cmd}
@@ -356,7 +359,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
                 <Text style={[styles.cmdChipText, { color: theme.accentColor }]}>{cmd}</Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </ScrollView>
 
           {/* Input */}
           <View
@@ -395,6 +398,44 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
           </View>
         </View>
       </KeyboardAvoidingView>
+    </Modal>
+
+      {/* Tab action modal */}
+      <Modal visible={tabModalVisible} transparent animationType="fade" onRequestClose={() => setTabModalVisible(false)}>
+        <View style={[styles.overlay, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
+          <View style={[styles.tabModal, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+            <Text style={[styles.tabModalTitle, { color: theme.headingColor }]}>Session</Text>
+            <TextInput
+              style={[styles.tabInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+              value={tabRenameInput}
+              onChangeText={setTabRenameInput}
+              placeholder="Session title"
+              placeholderTextColor={theme.mutedColor}
+              autoFocus
+            />
+            <View style={styles.tabModalActions}>
+              <TouchableOpacity onPress={() => {
+                if (tabModalSession && tabRenameInput.trim()) {
+                  const next = sessionsRef.current.map(s => s.id === tabModalSession.id ? { ...s, title: tabRenameInput.trim() } : s);
+                  persist(next);
+                }
+                setTabModalVisible(false);
+              }}>
+                <Text style={{ color: theme.accentColor, fontSize: 15, fontWeight: '600' }}>Rename</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => {
+                if (tabModalSession) handleDeleteSession(tabModalSession.id);
+                setTabModalVisible(false);
+              }}>
+                <Text style={{ color: '#c0392b', fontSize: 15, fontWeight: '600' }}>Delete</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setTabModalVisible(false)}>
+                <Text style={{ color: theme.mutedColor, fontSize: 15 }}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Modal>
   );
 }
@@ -461,7 +502,6 @@ const styles = StyleSheet.create({
   },
   msgText: { fontSize: 15, lineHeight: 22 },
   cmdRow: {
-    flexDirection: "row", flexWrap: "wrap", gap: 6,
     paddingHorizontal: 14, paddingVertical: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
