@@ -2,8 +2,11 @@ import { useEffect } from 'react';
 import { View, ActivityIndicator, Text, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '../src/context/AppContext';
 import { ensureMobmarkDir, addRecentFile } from '../src/services/file.service';
+
+const CONTENT_URI_MAP_KEY = 'mobmark_content_uri_map';
 
 export default function CatchAllRoute() {
   const params = useLocalSearchParams();
@@ -38,6 +41,13 @@ export default function CatchAllRoute() {
         const root = await ensureMobmarkDir();
         const destUri = root.replace(/\/$/, '') + '/' + name;
         await FileSystem.writeAsStringAsync(destUri, content, { encoding: FileSystem.EncodingType.UTF8 });
+        // Store mapping so editor writes back to original content URI
+        try {
+          const raw = await AsyncStorage.getItem(CONTENT_URI_MAP_KEY);
+          const map = raw ? JSON.parse(raw) : {};
+          map[destUri] = uri;
+          await AsyncStorage.setItem(CONTENT_URI_MAP_KEY, JSON.stringify(map));
+        } catch {}
         addRecentFile(destUri, name);
         actions.openFile({ uri: destUri, name, content });
         router.replace('/editor');

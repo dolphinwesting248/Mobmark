@@ -118,6 +118,16 @@ export default function EditorScreen() {
     lastSavedRef.current = text;
     actions.updateContent(text);
     writeFile(state.currentFile.uri, text).catch(() => {});
+    // Write back to original content URI (from "open with" import)
+    const mobmarkUri = state.currentFile.uri;
+    AsyncStorage.getItem('mobmark_content_uri_map').then(raw => {
+      if (!raw) return;
+      const map = JSON.parse(raw);
+      const contentUri = map[mobmarkUri];
+      if (contentUri) {
+        writeFile(contentUri, text).catch(() => {});
+      }
+    }).catch(() => {});
   }, [state.currentFile, actions]);
 
   // Stats on content change
