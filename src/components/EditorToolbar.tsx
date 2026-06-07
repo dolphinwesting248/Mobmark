@@ -38,6 +38,8 @@ const ALL_TOOLS: ToolbarButton[] = [
   { key: 'pagebreak', textOnly: '§', prefix: '\n<!-- page -->\n', suffix: '' },
   { key: 'table', icon: 'grid-outline', prefix: '', suffix: '' },
   { key: 'editTable', icon: 'create-outline', prefix: '', suffix: '' },
+  { key: 'mermaid', icon: 'git-branch-outline', prefix: '\n```mermaid\n', suffix: '\n```\n', selectionAware: true },
+  { key: 'echarts', icon: 'bar-chart-outline', prefix: '\n```echarts\n{\n  \n}\n```\n', suffix: '' },
 ];
 
 const TOOL_MAP = new Map<ToolbarKey, ToolbarButton>();

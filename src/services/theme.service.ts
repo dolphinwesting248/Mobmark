@@ -509,21 +509,17 @@ document.addEventListener('touchend', function(e) {
           backgroundColor: 'transparent',
           textStyle: { color: text }
         }));
-        var pressTimer;
-        container.addEventListener('touchstart', function(e) {
-          pressTimer = setTimeout(function() {
-            window.ReactNativeWebView.postMessage(JSON.stringify({
-              type: 'echartsView',
-              option: JSON.stringify(opt),
-              height: height,
-              bg: bg,
-              text: text,
-              accent: accent
-            }));
-          }, 500);
+        container.addEventListener('click', function(e) {
+          e.stopPropagation();
+          window.ReactNativeWebView.postMessage(JSON.stringify({
+            type: 'echartsView',
+            option: JSON.stringify(opt),
+            height: height,
+            bg: bg,
+            text: text,
+            accent: accent
+          }));
         });
-        container.addEventListener('touchend', function() { clearTimeout(pressTimer); });
-        container.addEventListener('touchmove', function() { clearTimeout(pressTimer); });
       } catch(e) {}
     });
   };

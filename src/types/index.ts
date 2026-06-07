@@ -49,6 +49,7 @@ export const TOOLBAR_KEYS = [
   'inlineCode', 'codeBlock', 'blockquote', 'emoji',
   'link', 'image', 'ulist', 'olist', 'tasklist',
   'hr', 'pagebreak', 'table', 'editTable',
+  'mermaid', 'echarts',
 ] as const;
 export type ToolbarKey = (typeof TOOLBAR_KEYS)[number];
 

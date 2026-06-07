@@ -66,6 +66,8 @@ const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
   pagebreak: { label: "Page Break" },
   table: { label: "Table" },
   editTable: { label: "Edit Table" },
+  mermaid: { label: "Mermaid" },
+  echarts: { label: "ECharts" },
 };
 
 export default function SettingsScreen() {
