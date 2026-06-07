@@ -349,7 +349,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
           )}
 
           {/* Quick commands */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.cmdRow, { borderTopColor: theme.borderColor }]} contentContainerStyle={{ gap: 6, paddingRight: 14 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.cmdRow, { borderTopColor: theme.borderColor, flexGrow: 0 }]} contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 14 }}>
             {quickCommands.map((cmd) => (
               <TouchableOpacity
                 key={cmd}
