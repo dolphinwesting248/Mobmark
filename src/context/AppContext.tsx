@@ -15,6 +15,7 @@ import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId } from '../s
 import { ensureMobmarkDir } from '../services/file.service';
 import { initMermaidCache } from '../services/mermaid-cache.service';
 import { initKatexCache } from '../services/katex-cache.service';
+import { initEchartsCache } from '../services/echarts-cache.service';
 import * as FileSystem from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LIGHT_CSS } from '../themes/default';
@@ -77,6 +78,7 @@ function reducer(state: AppState, action: AppAction): AppState {
 
 const MERMAID_CACHE_FILE = FileSystem.cacheDirectory + 'mermaid.min.js';
 const KATEX_CACHE_FILE = FileSystem.cacheDirectory + 'katex/katex.min.css';
+const ECHARTS_CACHE_FILE = FileSystem.cacheDirectory + 'echarts.min.js';
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
@@ -86,16 +88,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const checkCaches = async () => {
     try {
-      const [mInfo, kInfo] = await Promise.all([
+      const [mInfo, kInfo, eInfo] = await Promise.all([
         FileSystem.getInfoAsync(MERMAID_CACHE_FILE),
         FileSystem.getInfoAsync(KATEX_CACHE_FILE),
+        FileSystem.getInfoAsync(ECHARTS_CACHE_FILE),
       ]);
-      if (!mInfo.exists || !kInfo.exists) {
+      if (!mInfo.exists || !kInfo.exists || !eInfo.exists) {
         setCachePrompt(true);
       } else {
         // All cached — init in background to verify integrity
         initMermaidCache();
         initKatexCache();
+        initEchartsCache();
       }
     } catch {}
   };
@@ -103,15 +107,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const handleDownloadCaches = async () => {
     setCacheDownloading(true);
     setCacheProgress({ done: 0, total: 1 });
-    let mDone = 0, mTotal = 0, kDone = 0, kTotal = 0;
+    let mDone = 0, mTotal = 0, kDone = 0, kTotal = 0, eDone = 0, eTotal = 0;
     try {
       await initMermaidCache((d, t) => {
         mDone = d; mTotal = t;
-        setCacheProgress({ done: mDone + kDone, total: mTotal + kTotal });
+        setCacheProgress({ done: mDone + kDone + eDone, total: mTotal + kTotal + eTotal });
       });
       await initKatexCache((d, t) => {
         kDone = d; kTotal = t;
-        setCacheProgress({ done: mDone + kDone, total: mTotal + kTotal });
+        setCacheProgress({ done: mDone + kDone + eDone, total: mTotal + kTotal + eTotal });
+      });
+      await initEchartsCache((d, t) => {
+        eDone = d; eTotal = t;
+        setCacheProgress({ done: mDone + kDone + eDone, total: mTotal + kTotal + eTotal });
       });
     } catch {} finally {
       setCacheDownloading(false);

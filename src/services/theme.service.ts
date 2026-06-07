@@ -3,6 +3,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
 import { mermaidUrl } from './mermaid-cache.service';
+import { echartsUrl } from './echarts-cache.service';
 import { katexStyleTag } from './katex-cache.service';
 
 const THEMES_KEY = 'mobmark_themes';
@@ -64,6 +65,9 @@ sup,sub{font-size:0.8em}
 .mermaid-container{text-align:center;overflow-x:auto;padding:12px 0;margin:8px 0;cursor:pointer;-webkit-tap-highlight-color:rgba(128,128,128,0.15)}
 .mermaid-container svg{max-width:100%;height:auto}
 .mermaid-container:active{opacity:0.85}
+/* ECharts */
+.echarts-container{width:100%;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:rgba(128,128,128,0.15);margin:8px 0}
+.echarts-container:active{opacity:0.85}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
@@ -470,6 +474,52 @@ document.addEventListener('touchend', function(e) {
             pre.parentNode.replaceChild(container, pre);
           }
         }).catch(function() {});
+      } catch(e) {}
+    });
+  };
+  script.onerror = function() {};
+  document.head.appendChild(script);
+})();
+(function() {
+  var blocks = document.querySelectorAll('pre code.language-echarts');
+  if (!blocks.length) return;
+  var script = document.createElement('script');
+  script.src = '${echartsUrl()}';
+  script.onload = function() {
+    var style = getComputedStyle(document.documentElement);
+    function cv(names, fb) { for (var i=0;i<names.length;i++) { var v=style.getPropertyValue(names[i]).trim(); if (v) return v; } return fb; }
+    var bg = cv(['--bg-color','--background-color','--background'], 'transparent');
+    var text = cv(['--text-color','--color','--fg-color'], '#333');
+    var accent = cv(['--accent-color','--link-color','--primary-color','--accent'], '#5470c6');
+    blocks.forEach(function(el, i) {
+      try {
+        var code = el.textContent || '';
+        var opt = JSON.parse(code);
+        var height = opt.height || 400;
+        delete opt.height;
+        var container = document.createElement('div');
+        container.className = 'echarts-container';
+        container.style.height = height + 'px';
+        var pre = el.parentElement;
+        if (pre && pre.tagName === 'PRE') {
+          pre.parentNode.replaceChild(container, pre);
+        }
+        var chart = echarts.init(container, null, { renderer: 'svg' });
+        chart.setOption(Object.assign({}, opt, {
+          backgroundColor: 'transparent',
+          textStyle: { color: text }
+        }));
+        container.addEventListener('click', function(e) {
+          e.stopPropagation();
+          window.ReactNativeWebView.postMessage(JSON.stringify({
+            type: 'echartsView',
+            option: JSON.stringify(opt),
+            height: height,
+            bg: bg,
+            text: text,
+            accent: accent
+          }));
+        });
       } catch(e) {}
     });
   };

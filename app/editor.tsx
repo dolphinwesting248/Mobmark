@@ -27,6 +27,7 @@ import { TableEditorModal } from '../src/components/TableEditorModal';
 import { AIChatPanel } from '../src/components/AIChatPanel';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
+import { echartsUrl } from '../src/services/echarts-cache.service';
 import { writeFile, readFile, addRecentFile } from '../src/services/file.service';
 import * as DocumentPicker from 'expo-document-picker';
 
@@ -75,6 +76,7 @@ export default function EditorScreen() {
   const [imageViewSrc, setImageViewSrc] = useState('');
   const [imageViewAlt, setImageViewAlt] = useState('');
   const [mermaidViewSvg, setMermaidViewSvg] = useState('');
+  const [echartsViewOpt, setEchartsViewOpt] = useState<{option: string; height: number; bg: string; text: string; accent: string} | null>(null);
   const [modeSwitching, setModeSwitching] = useState(false);
   const [aiPanelVisible, setAiPanelVisible] = useState(false);
   const [aiContextText, setAiContextText] = useState('');
@@ -215,6 +217,8 @@ export default function EditorScreen() {
         setImageViewAlt(data.alt || '');
       } else if (data.type === 'mermaidView' && data.svg) {
         setMermaidViewSvg(data.svg);
+      } else if (data.type === 'echartsView' && data.option) {
+        setEchartsViewOpt(data);
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
         if (typeof data.progress === 'number') setReadProgress(data.progress);
@@ -840,6 +844,25 @@ export default function EditorScreen() {
             scrollEnabled
             showsVerticalScrollIndicator={false}
           />
+        </View>
+      </Modal>
+
+      {/* ECharts viewer */}
+      <Modal visible={!!echartsViewOpt} transparent animationType="fade" onRequestClose={() => setEchartsViewOpt(null)}>
+        <View style={[styles.mermaidOverlay, { backgroundColor: echartsViewOpt?.bg || theme.bgColor }]}>
+          <TouchableOpacity style={styles.mermaidCloseBtn} onPress={() => setEchartsViewOpt(null)}>
+            <Ionicons name="close-circle" size={32} color={theme.mutedColor} />
+          </TouchableOpacity>
+          {echartsViewOpt && (
+            <WebView
+              source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes"><style>*{margin:0;padding:0}body{background:${echartsViewOpt.bg};display:flex;align-items:center;justify-content:center;min-height:100vh}#chart{width:100%;height:${echartsViewOpt.height}px}</style></head><body><div id="chart"></div><script src="${echartsUrl()}"></script><script>var opt=JSON.parse('${echartsViewOpt.option.replace(/'/g, "\\'")}');var c=echarts.init(document.getElementById('chart'),null,{renderer:'svg'});c.setOption(Object.assign({},opt,{backgroundColor:'transparent',textStyle:{color:'${echartsViewOpt.text}'}}))</script></body></html>` }}
+              style={{ flex: 1, backgroundColor: echartsViewOpt.bg }}
+              originWhitelist={['*']}
+              allowFileAccess
+              scrollEnabled
+              showsVerticalScrollIndicator={false}
+            />
+          )}
         </View>
       </Modal>
 
