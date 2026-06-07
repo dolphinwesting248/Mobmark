@@ -34,6 +34,7 @@ hljs.registerLanguage('md', markdown);
 hljs.registerLanguage('yaml', yaml);
 hljs.registerLanguage('yml', yaml);
 import katex from 'katex';
+import 'katex/contrib/mhchem';
 
 marked.use(markedHighlight({
   langPrefix: 'hljs language-',
