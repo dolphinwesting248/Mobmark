@@ -584,8 +584,8 @@ export default function SettingsScreen() {
             <Ionicons name="cloud-download-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
             <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Offline Resources</Text>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: resourceSizes.mermaid > 0 ? theme.accentColor : theme.mutedColor }]} numberOfLines={1}>
-              {resourceSizes.mermaid > 0 ? 'Cached' : 'Not cached'}
+            <Text style={[styles.listRowValue, { color: theme.accentColor }]} numberOfLines={1}>
+              {Object.values(resourceSizes).filter(s => s > 0).length}/{Object.keys(resourceSizes).length} downloaded
             </Text>
             <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
           </TouchableOpacity>
