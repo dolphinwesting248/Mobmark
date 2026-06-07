@@ -264,6 +264,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
               horizontal
               showsHorizontalScrollIndicator={false}
               style={[styles.tabBar, { borderBottomColor: theme.borderColor }]}
+              contentContainerStyle={{ paddingRight: 14 }}
             >
               {sessions.map((s) => (
                 <TouchableOpacity
