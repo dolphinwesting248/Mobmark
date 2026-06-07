@@ -433,7 +433,7 @@ document.addEventListener('touchend', function(e) {
   }
 });
 </script>
-<script>${csvScript()}${abcScript()}${graphvizScript()}${echartsScript()}${mermaidScript()}</script>
+${csvScript()}${abcScript()}${graphvizScript()}${echartsScript()}${mermaidScript()}
 </body>
 </html>`;
 }

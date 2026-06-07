@@ -54,7 +54,7 @@ function buildChatHTML(theme: any, messages: { role: string; content: string }[]
 .hljs-symbol,.hljs-bullet,.hljs-link,.hljs-subst,.hljs-params{color:#e36209}
 .hljs-meta{color:${theme.mutedColor}}
 .hljs-attr,.hljs-attribute{color:${theme.accentColor}}
-</style></head><body>${rows}<script>${csvScript()}${abcScript()}${graphvizScript()}${echartsScript()}${mermaidScript()}</script></body></html>`;
+</style></head><body>${rows}${csvScript()}${abcScript()}${graphvizScript()}${echartsScript()}${mermaidScript()}</body></html>`;
 }
 
 function escapeHTML(s: string): string {
