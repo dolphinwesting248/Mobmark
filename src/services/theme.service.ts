@@ -544,8 +544,11 @@ document.addEventListener('touchend', function(e) {
       blocks.forEach(function(el, i) {
         try {
           var code = el.textContent || '';
-          var themed = 'bgcolor="transparent";fontcolor="' + text + '";\\n' + code;
-          var svg = viz.renderString(themed, { engine: 'dot' });
+          var prelude = '\\n  bgcolor="transparent";\\n  fontcolor="' + text + '";\\n';
+          var themed = /^\\s*(strict\\s+)?(di)?graph\\s/.test(code)
+            ? code.replace(/(\\{)/, '$1' + prelude)
+            : 'digraph {' + prelude + code + '\\n}';
+          var svg = viz.renderString(themed);
           var container = document.createElement('div');
           container.className = 'graphviz-container';
           container.innerHTML = svg;
