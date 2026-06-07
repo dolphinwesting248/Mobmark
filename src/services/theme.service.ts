@@ -540,11 +540,12 @@ document.addEventListener('touchend', function(e) {
     var style = getComputedStyle(document.documentElement);
     function cv(names, fb) { for (var i=0;i<names.length;i++) { var v=style.getPropertyValue(names[i]).trim(); if (v) return v; } return fb; }
     var text = cv(['--text-color','--color','--fg-color'], '#333');
+    var border = cv(['--border-color','--table-border-color','--border'], '#999');
     Viz.instance().then(function(viz) {
       blocks.forEach(function(el, i) {
         try {
           var code = el.textContent || '';
-          var prelude = '\\n  bgcolor="transparent";\\n  fontcolor="' + text + '";\\n';
+          var prelude = '\\n  bgcolor="transparent";\\n  node [fontcolor="' + text + '", color="' + border + '"];\\n  edge [fontcolor="' + border + '", color="' + border + '"];\\n  graph [fontcolor="' + text + '"];\\n';
           var themed = /^\\s*(strict\\s+)?(di)?graph\\s/.test(code)
             ? code.replace(/(\\{)/, '$1' + prelude)
             : 'digraph {' + prelude + code + '\\n}';
