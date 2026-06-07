@@ -41,6 +41,7 @@ const ALL_TOOLS: ToolbarButton[] = [
   { key: 'mermaid', icon: 'git-branch-outline', prefix: '\n```mermaid\n', suffix: '\n```\n', selectionAware: true },
   { key: 'echarts', icon: 'bar-chart-outline', prefix: '\n```echarts\n{\n  \n}\n```\n', suffix: '' },
   { key: 'dot', icon: 'git-network-outline', prefix: '\n```dot\n', suffix: '\n```\n', selectionAware: true },
+  { key: 'csv', icon: 'albums-outline', prefix: '\n```csv\n', suffix: '\n```\n', selectionAware: true },
 ];
 
 const TOOL_MAP = new Map<ToolbarKey, ToolbarButton>();

@@ -70,6 +70,7 @@ const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
   mermaid: { label: "Mermaid" },
   echarts: { label: "ECharts" },
   dot: { label: "Graphviz" },
+  csv: { label: "CSV Table" },
 };
 
 export default function SettingsScreen() {

@@ -73,6 +73,13 @@ sup,sub{font-size:0.8em}
 .graphviz-container{text-align:center;overflow-x:auto;padding:12px 0;margin:8px 0;cursor:pointer;-webkit-tap-highlight-color:rgba(128,128,128,0.15)}
 .graphviz-container svg{max-width:100%;height:auto}
 .graphviz-container:active{opacity:0.85}
+/* CSV tables */
+.csv-container{margin:8px 0}
+.csv-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.csv-table{border-collapse:collapse;font-size:0.9em;width:100%}
+.csv-table th{background:var(--code-bg-color,#f5f5f5);color:var(--heading-color,var(--text-color,#333));font-weight:600;padding:8px 12px;text-align:left;border:1px solid var(--border-color,#ddd);white-space:nowrap}
+.csv-table td{padding:6px 12px;border:1px solid var(--border-color,#ddd);color:var(--text-color,#333)}
+.csv-table tr:nth-child(even) td{background:var(--code-bg-color,transparent)}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
@@ -426,6 +433,62 @@ document.addEventListener('touchend', function(e) {
 });
 </script>
 <script>
+(function() {
+  var blocks = document.querySelectorAll('pre code.language-csv');
+  if (!blocks.length) return;
+  blocks.forEach(function(el) {
+    try {
+      var raw = (el.textContent || '').trim();
+      if (!raw) return;
+      var delim = ',';
+      var head = raw.split('\\n')[0] || '';
+      var best = 0;
+      [',', ';', '\\t', '|'].forEach(function(d) {
+        var n = head.split(d).length - 1;
+        if (n > best) { best = n; delim = d; }
+      });
+      function parseCSV(text, d) {
+        var rows = []; var row = []; var field = ''; var quoted = false;
+        for (var c = 0; c < text.length; c++) {
+          var ch = text[c];
+          if (quoted) {
+            if (ch === '"') { if (text[c+1] === '"') { field += '"'; c++; } else quoted = false; }
+            else field += ch;
+          } else {
+            if (ch === '"') quoted = true;
+            else if (ch === d) { row.push(field.trim()); field = ''; }
+            else if (ch === '\\n' || (ch === '\\r' && text[c+1] === '\\n')) {
+              if (ch === '\\r') c++;
+              row.push(field.trim()); field = '';
+              if (row.length && row.some(function(v){return v!==''})) rows.push(row);
+              row = [];
+            } else field += ch;
+          }
+        }
+        row.push(field.trim());
+        if (row.length && row.some(function(v){return v!==''})) rows.push(row);
+        return rows;
+      }
+      var rows = parseCSV(raw, delim);
+      if (!rows.length) return;
+      var hdr = rows[0];
+      var html = '<div class="csv-wrap"><table class="csv-table"><thead><tr>';
+      for (var h = 0; h < hdr.length; h++) html += '<th>' + (hdr[h]||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</th>';
+      html += '</tr></thead><tbody>';
+      for (var r = 1; r < rows.length; r++) {
+        html += '<tr>';
+        for (var c2 = 0; c2 < hdr.length; c2++) html += '<td>' + ((rows[r][c2]||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')) + '</td>';
+        html += '</tr>';
+      }
+      html += '</tbody></table></div>';
+      var container = document.createElement('div');
+      container.className = 'csv-container';
+      container.innerHTML = html;
+      var pre = el.parentElement;
+      if (pre && pre.tagName === 'PRE') pre.parentNode.replaceChild(container, pre);
+    } catch(e) {}
+  });
+})();
 (function() {
   var blocks = document.querySelectorAll('pre code.language-mermaid');
   if (!blocks.length) return;
