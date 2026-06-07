@@ -15,7 +15,19 @@
         "foregroundImage": "./assets/logo.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.westing271831.Mobmark"
+      "package": "com.westing271831.Mobmark",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [
+            { "scheme": "content", "mimeType": "text/markdown" },
+            { "scheme": "file", "mimeType": "text/markdown" },
+            { "scheme": "content", "pathPattern": ".*\\.md" },
+            { "scheme": "file", "pathPattern": ".*\\.md" }
+          ],
+          "category": ["DEFAULT", "BROWSABLE"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/logo.png"

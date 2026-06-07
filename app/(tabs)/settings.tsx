@@ -29,7 +29,11 @@ import { Theme, ToolbarKey, SyncProviderType, AIConfig } from "../../src/types";
 import { loadAIConfig, saveAIConfig } from "../../src/services/ai.service";
 import { createWebDAVProvider } from "../../src/services/sync.webdav";
 import { createRestProvider } from "../../src/services/sync.rest";
-import { pushToRemote, pullFromRemote, SyncResult } from "../../src/services/sync.service";
+import {
+  pushToRemote,
+  pullFromRemote,
+  SyncResult,
+} from "../../src/services/sync.service";
 import { SyncProvider } from "../../src/services/sync.provider";
 import { ensureMobmarkDir } from "../../src/services/file.service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -86,7 +90,9 @@ export default function SettingsScreen() {
   } | null>(null);
   const [aiModalVisible, setAiModalVisible] = useState(false);
   const [cmdModalVisible, setCmdModalVisible] = useState(false);
-  const [aiQuickCommands, setAiQuickCommands] = useState(state.preferences.aiQuickCommands);
+  const [aiQuickCommands, setAiQuickCommands] = useState(
+    state.preferences.aiQuickCommands,
+  );
   const [aiEndpoint, setAiEndpoint] = useState("");
   const [aiApiKey, setAiApiKey] = useState("");
   const [aiModel, setAiModel] = useState("");
@@ -102,19 +108,28 @@ export default function SettingsScreen() {
     String(state.preferences.fontSize),
   );
   const [swapSource, setSwapSource] = useState<ToolbarKey | null>(null);
-  const [webdavConfig, setWebdavConfig] = useState(state.preferences.webdavConfig);
+  const [webdavConfig, setWebdavConfig] = useState(
+    state.preferences.webdavConfig,
+  );
   const [restConfig, setRestConfig] = useState(state.preferences.restConfig);
-  const [syncProviderType, setSyncProviderType] = useState(state.preferences.syncProviderType);
+  const [syncProviderType, setSyncProviderType] = useState(
+    state.preferences.syncProviderType,
+  );
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
-  const [syncProgress, setSyncProgress] = useState({ current: 0, total: 0, name: '' });
+  const [syncProgress, setSyncProgress] = useState({
+    current: 0,
+    total: 0,
+    name: "",
+  });
 
   const buildProvider = useCallback((): SyncProvider | null => {
-    if (syncProviderType === 'rest') {
+    if (syncProviderType === "rest") {
       if (!restConfig.url || !restConfig.token) return null;
       return createRestProvider(restConfig);
     }
-    if (!webdavConfig.url || !webdavConfig.username || !webdavConfig.password) return null;
+    if (!webdavConfig.url || !webdavConfig.username || !webdavConfig.password)
+      return null;
     return createWebDAVProvider(webdavConfig);
   }, [syncProviderType, webdavConfig, restConfig]);
 
@@ -132,7 +147,11 @@ export default function SettingsScreen() {
   // Load AI config
   useEffect(() => {
     loadAIConfig().then((c) => {
-      if (c) { setAiEndpoint(c.endpoint); setAiApiKey(c.apiKey); setAiModel(c.model); }
+      if (c) {
+        setAiEndpoint(c.endpoint);
+        setAiApiKey(c.apiKey);
+        setAiModel(c.model);
+      }
     });
   }, []);
 
@@ -267,30 +286,69 @@ export default function SettingsScreen() {
             style={[styles.listRow, { borderBottomColor: theme.borderColor }]}
             onPress={() => setThemePickerVisible(true)}
           >
-            <View style={[styles.themeDotSmall, { backgroundColor: getThemeBg(activeTheme?.cssContent ?? ""), borderColor: theme.borderColor }]} />
-            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Theme</Text>
+            <View
+              style={[
+                styles.themeDotSmall,
+                {
+                  backgroundColor: getThemeBg(activeTheme?.cssContent ?? ""),
+                  borderColor: theme.borderColor,
+                },
+              ]}
+            />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>
+              Theme
+            </Text>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: theme.mutedColor }]} numberOfLines={1}>{themeName}</Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+            <Text
+              style={[styles.listRowValue, { color: theme.mutedColor }]}
+              numberOfLines={1}
+            >
+              {themeName}
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={theme.mutedColor}
+              style={{ marginLeft: 6 }}
+            />
           </TouchableOpacity>
 
           <View style={styles.listRow}>
-            <Ionicons name="text-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
-            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Font Size</Text>
+            <Ionicons
+              name="text-outline"
+              size={20}
+              color={theme.mutedColor}
+              style={{ marginRight: 12 }}
+            />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>
+              Font Size
+            </Text>
             <View style={{ flex: 1 }} />
             <View style={styles.fontSizeRow}>
-              <TouchableOpacity style={[styles.fontBtn, { borderColor: theme.borderColor }]} onPress={() => adjustFontSize(-1)}>
+              <TouchableOpacity
+                style={[styles.fontBtn, { borderColor: theme.borderColor }]}
+                onPress={() => adjustFontSize(-1)}
+              >
                 <Ionicons name="remove" size={16} color={theme.textColor} />
               </TouchableOpacity>
               <TextInput
-                style={[styles.fontInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                style={[
+                  styles.fontInput,
+                  { color: theme.textColor, borderColor: theme.borderColor },
+                ]}
                 value={localFontSize}
                 onChangeText={setLocalFontSize}
-                onEndEditing={() => { const n = parseInt(localFontSize, 10) || 15; setLocalFontSize(String(Math.min(30, Math.max(10, n)))); }}
+                onEndEditing={() => {
+                  const n = parseInt(localFontSize, 10) || 15;
+                  setLocalFontSize(String(Math.min(30, Math.max(10, n))));
+                }}
                 keyboardType="number-pad"
                 maxLength={2}
               />
-              <TouchableOpacity style={[styles.fontBtn, { borderColor: theme.borderColor }]} onPress={() => adjustFontSize(1)}>
+              <TouchableOpacity
+                style={[styles.fontBtn, { borderColor: theme.borderColor }]}
+                onPress={() => adjustFontSize(1)}
+              >
                 <Ionicons name="add" size={16} color={theme.textColor} />
               </TouchableOpacity>
             </View>
@@ -298,7 +356,12 @@ export default function SettingsScreen() {
         </View>
 
         {/* EDITING section */}
-        <Text style={[styles.listSectionHeader, { color: theme.mutedColor, marginTop: 22 }]}>
+        <Text
+          style={[
+            styles.listSectionHeader,
+            { color: theme.mutedColor, marginTop: 22 },
+          ]}
+        >
           EDITING
         </Text>
         <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
@@ -306,49 +369,150 @@ export default function SettingsScreen() {
             style={[styles.listRow, { borderBottomColor: theme.borderColor }]}
             onPress={() => setToolbarModalVisible(true)}
           >
-            <Ionicons name="apps-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
-            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Toolbar Shortcuts</Text>
+            <Ionicons
+              name="apps-outline"
+              size={20}
+              color={theme.mutedColor}
+              style={{ marginRight: 12 }}
+            />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>
+              Toolbar Shortcuts
+            </Text>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: theme.accentColor }]}>{localToolbarOrder.length - localToolbarDisabled.length}/{localToolbarOrder.length} enabled</Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+            <Text style={[styles.listRowValue, { color: theme.accentColor }]}>
+              {localToolbarOrder.length - localToolbarDisabled.length}/
+              {localToolbarOrder.length} enabled
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={theme.mutedColor}
+              style={{ marginLeft: 6 }}
+            />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.listRow} onPress={() => setAiModalVisible(true)}>
-            <Ionicons name="bulb-outline" size={20} color={aiModel ? theme.accentColor : theme.mutedColor} style={{ marginRight: 12 }} />
-            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>AI</Text>
+          <TouchableOpacity
+            style={styles.listRow}
+            onPress={() => setAiModalVisible(true)}
+          >
+            <Ionicons
+              name="bulb-outline"
+              size={20}
+              color={theme.mutedColor}
+              style={{ marginRight: 12 }}
+            />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>
+              AI
+            </Text>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: aiModel ? theme.accentColor : theme.mutedColor }]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.listRowValue,
+                { color: aiModel ? theme.accentColor : theme.mutedColor },
+              ]}
+              numberOfLines={1}
+            >
               {aiModel || "Not configured"}
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={theme.mutedColor}
+              style={{ marginLeft: 6 }}
+            />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.listRow} onPress={() => setCmdModalVisible(true)}>
-            <Ionicons name="flash-outline" size={20} color={aiQuickCommands.length > 0 ? theme.accentColor : theme.mutedColor} style={{ marginRight: 12 }} />
-            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Quick Commands</Text>
+          <TouchableOpacity
+            style={styles.listRow}
+            onPress={() => setCmdModalVisible(true)}
+          >
+            <Ionicons
+              name="flash-outline"
+              size={20}
+              color={theme.mutedColor}
+              style={{ marginRight: 12 }}
+            />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>
+              Quick Commands
+            </Text>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: aiQuickCommands.length > 0 ? theme.accentColor : theme.mutedColor }]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.listRowValue,
+                {
+                  color:
+                    aiQuickCommands.length > 0
+                      ? theme.accentColor
+                      : theme.mutedColor,
+                },
+              ]}
+              numberOfLines={1}
+            >
               {aiQuickCommands.length} commands
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={theme.mutedColor}
+              style={{ marginLeft: 6 }}
+            />
           </TouchableOpacity>
         </View>
 
         {/* CLOUD section */}
-        <Text style={[styles.listSectionHeader, { color: theme.mutedColor, marginTop: 22 }]}>
+        <Text
+          style={[
+            styles.listSectionHeader,
+            { color: theme.mutedColor, marginTop: 22 },
+          ]}
+        >
           CLOUD
         </Text>
         <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
-          <TouchableOpacity style={styles.listRow} onPress={() => setSyncModalVisible(true)}>
-            <Ionicons name="cloud-outline" size={20} color={(syncProviderType === 'rest' ? restConfig.url : webdavConfig.url) ? theme.accentColor : theme.mutedColor} style={{ marginRight: 12 }} />
-            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>{syncProviderType === 'rest' ? 'REST Sync' : 'WebDAV Sync'}</Text>
+          <TouchableOpacity
+            style={styles.listRow}
+            onPress={() => setSyncModalVisible(true)}
+          >
+            <Ionicons
+              name="cloud-outline"
+              size={20}
+              color={theme.mutedColor}
+              style={{ marginRight: 12 }}
+            />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>
+              {syncProviderType === "rest" ? "REST Sync" : "WebDAV Sync"}
+            </Text>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.listRowValue, { color: (syncProviderType === 'rest' ? restConfig.url : webdavConfig.url) ? theme.accentColor : theme.mutedColor }]} numberOfLines={1}>
-              {(syncProviderType === 'rest' ? restConfig.url : webdavConfig.url)
-                ? (syncProviderType === 'rest' ? restConfig.url : webdavConfig.url).replace(/^https?:\/\//, "").replace(/\/$/, "")
+            <Text
+              style={[
+                styles.listRowValue,
+                {
+                  color: (
+                    syncProviderType === "rest"
+                      ? restConfig.url
+                      : webdavConfig.url
+                  )
+                    ? theme.accentColor
+                    : theme.mutedColor,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {(syncProviderType === "rest" ? restConfig.url : webdavConfig.url)
+                ? (syncProviderType === "rest"
+                    ? restConfig.url
+                    : webdavConfig.url
+                  )
+                    .replace(/^https?:\/\//, "")
+                    .replace(/\/$/, "")
                 : "Not configured"}
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={theme.mutedColor}
+              style={{ marginLeft: 6 }}
+            />
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -403,37 +567,92 @@ export default function SettingsScreen() {
       </Modal>
 
       {/* Quick commands modal */}
-      <Modal visible={cmdModalVisible} transparent animationType="fade" onRequestClose={() => setCmdModalVisible(false)}>
+      <Modal
+        visible={cmdModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCmdModalVisible(false)}
+      >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
-            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Quick Commands</Text>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: theme.bgColor,
+                borderColor: theme.borderColor,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalHeader,
+                { borderBottomColor: theme.borderColor },
+              ]}
+            >
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>
+                Quick Commands
+              </Text>
               <TouchableOpacity onPress={() => setCmdModalVisible(false)}>
-                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>
+                  ✕
+                </Text>
               </TouchableOpacity>
             </View>
-            <View style={{ paddingHorizontal: 16, paddingVertical: 8, maxHeight: 320 }}>
+            <View
+              style={{
+                paddingHorizontal: 16,
+                paddingVertical: 8,
+                maxHeight: 320,
+              }}
+            >
               <ScrollView showsVerticalScrollIndicator>
                 {aiQuickCommands.map((cmd, idx) => (
-                  <View key={idx} style={[styles.cmdRow2, { borderBottomColor: theme.borderColor }]}>
+                  <View
+                    key={idx}
+                    style={[
+                      styles.cmdRow2,
+                      { borderBottomColor: theme.borderColor },
+                    ]}
+                  >
                     <TextInput
-                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor, flex: 1 }]}
+                      style={[
+                        styles.fieldInput,
+                        {
+                          color: theme.textColor,
+                          borderColor: theme.borderColor,
+                          flex: 1,
+                        },
+                      ]}
                       value={cmd}
-                      onChangeText={v => {
+                      onChangeText={(v) => {
                         const next = [...aiQuickCommands];
                         next[idx] = v;
                         setAiQuickCommands(next);
                       }}
                     />
-                    <TouchableOpacity onPress={() => setAiQuickCommands(aiQuickCommands.filter((_, i) => i !== idx))}>
-                      <Ionicons name="close-circle" size={22} color="#c0392b" style={{ marginLeft: 10 }} />
+                    <TouchableOpacity
+                      onPress={() =>
+                        setAiQuickCommands(
+                          aiQuickCommands.filter((_, i) => i !== idx),
+                        )
+                      }
+                    >
+                      <Ionicons
+                        name="close-circle"
+                        size={22}
+                        color="#c0392b"
+                        style={{ marginLeft: 10 }}
+                      />
                     </TouchableOpacity>
                   </View>
                 ))}
               </ScrollView>
               <TouchableOpacity
-                style={[styles.syncBtn, { backgroundColor: theme.accentColor, marginTop: 10 }]}
-                onPress={() => setAiQuickCommands([...aiQuickCommands, ''])}
+                style={[
+                  styles.syncBtn,
+                  { backgroundColor: theme.accentColor, marginTop: 10 },
+                ]}
+                onPress={() => setAiQuickCommands([...aiQuickCommands, ""])}
               >
                 <Text style={styles.saveBtnText}>+ Add</Text>
               </TouchableOpacity>
@@ -646,7 +865,7 @@ export default function SettingsScreen() {
               ]}
             >
               <Text style={[styles.modalTitle, { color: theme.headingColor }]}>
-                {syncProviderType === 'rest' ? 'REST API' : 'WebDAV'}
+                {syncProviderType === "rest" ? "REST API" : "WebDAV"}
               </Text>
               <TouchableOpacity onPress={() => setSyncModalVisible(false)}>
                 <Text style={[styles.modalClose, { color: theme.mutedColor }]}>
@@ -660,35 +879,62 @@ export default function SettingsScreen() {
                 <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
                   Provider
                 </Text>
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  {(['webdav', 'rest'] as SyncProviderType[]).map((type) => (
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  {(["webdav", "rest"] as SyncProviderType[]).map((type) => (
                     <TouchableOpacity
                       key={type}
                       style={[
                         styles.providerChip,
                         {
-                          borderColor: syncProviderType === type ? theme.accentColor : theme.borderColor,
-                          backgroundColor: syncProviderType === type ? theme.accentColor + '15' : 'transparent',
+                          borderColor:
+                            syncProviderType === type
+                              ? theme.accentColor
+                              : theme.borderColor,
+                          backgroundColor:
+                            syncProviderType === type
+                              ? theme.accentColor + "15"
+                              : "transparent",
                         },
                       ]}
                       onPress={() => setSyncProviderType(type)}
                     >
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: syncProviderType === type ? theme.accentColor : theme.mutedColor }}>
-                        {type === 'webdav' ? 'WebDAV' : 'REST API'}
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: "600",
+                          color:
+                            syncProviderType === type
+                              ? theme.accentColor
+                              : theme.mutedColor,
+                        }}
+                      >
+                        {type === "webdav" ? "WebDAV" : "REST API"}
                       </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
               </View>
 
-              {syncProviderType === 'webdav' ? (
+              {syncProviderType === "webdav" ? (
                 <>
                   <View style={styles.fieldRow}>
-                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>WebDAV URL</Text>
+                    <Text
+                      style={[styles.fieldLabel, { color: theme.mutedColor }]}
+                    >
+                      WebDAV URL
+                    </Text>
                     <TextInput
-                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      style={[
+                        styles.fieldInput,
+                        {
+                          color: theme.textColor,
+                          borderColor: theme.borderColor,
+                        },
+                      ]}
                       value={webdavConfig.url}
-                      onChangeText={v => setWebdavConfig({ ...webdavConfig, url: v })}
+                      onChangeText={(v) =>
+                        setWebdavConfig({ ...webdavConfig, url: v })
+                      }
                       placeholder="https://dav.jianguoyun.com/dav/mobmark/"
                       placeholderTextColor={theme.mutedColor}
                       autoCapitalize="none"
@@ -696,11 +942,23 @@ export default function SettingsScreen() {
                     />
                   </View>
                   <View style={styles.fieldRow}>
-                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Username</Text>
+                    <Text
+                      style={[styles.fieldLabel, { color: theme.mutedColor }]}
+                    >
+                      Username
+                    </Text>
                     <TextInput
-                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      style={[
+                        styles.fieldInput,
+                        {
+                          color: theme.textColor,
+                          borderColor: theme.borderColor,
+                        },
+                      ]}
                       value={webdavConfig.username}
-                      onChangeText={v => setWebdavConfig({ ...webdavConfig, username: v })}
+                      onChangeText={(v) =>
+                        setWebdavConfig({ ...webdavConfig, username: v })
+                      }
                       placeholder="username"
                       placeholderTextColor={theme.mutedColor}
                       autoCapitalize="none"
@@ -708,11 +966,23 @@ export default function SettingsScreen() {
                     />
                   </View>
                   <View style={styles.fieldRow}>
-                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Password</Text>
+                    <Text
+                      style={[styles.fieldLabel, { color: theme.mutedColor }]}
+                    >
+                      Password
+                    </Text>
                     <TextInput
-                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      style={[
+                        styles.fieldInput,
+                        {
+                          color: theme.textColor,
+                          borderColor: theme.borderColor,
+                        },
+                      ]}
                       value={webdavConfig.password}
-                      onChangeText={v => setWebdavConfig({ ...webdavConfig, password: v })}
+                      onChangeText={(v) =>
+                        setWebdavConfig({ ...webdavConfig, password: v })
+                      }
                       placeholder="password"
                       placeholderTextColor={theme.mutedColor}
                       autoCapitalize="none"
@@ -723,11 +993,23 @@ export default function SettingsScreen() {
               ) : (
                 <>
                   <View style={styles.fieldRow}>
-                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Server URL</Text>
+                    <Text
+                      style={[styles.fieldLabel, { color: theme.mutedColor }]}
+                    >
+                      Server URL
+                    </Text>
                     <TextInput
-                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      style={[
+                        styles.fieldInput,
+                        {
+                          color: theme.textColor,
+                          borderColor: theme.borderColor,
+                        },
+                      ]}
                       value={restConfig.url}
-                      onChangeText={v => setRestConfig({ ...restConfig, url: v })}
+                      onChangeText={(v) =>
+                        setRestConfig({ ...restConfig, url: v })
+                      }
                       placeholder="https://myserver.com"
                       placeholderTextColor={theme.mutedColor}
                       autoCapitalize="none"
@@ -735,11 +1017,23 @@ export default function SettingsScreen() {
                     />
                   </View>
                   <View style={styles.fieldRow}>
-                    <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>Auth Token</Text>
+                    <Text
+                      style={[styles.fieldLabel, { color: theme.mutedColor }]}
+                    >
+                      Auth Token
+                    </Text>
                     <TextInput
-                      style={[styles.fieldInput, { color: theme.textColor, borderColor: theme.borderColor }]}
+                      style={[
+                        styles.fieldInput,
+                        {
+                          color: theme.textColor,
+                          borderColor: theme.borderColor,
+                        },
+                      ]}
                       value={restConfig.token}
-                      onChangeText={v => setRestConfig({ ...restConfig, token: v })}
+                      onChangeText={(v) =>
+                        setRestConfig({ ...restConfig, token: v })
+                      }
                       placeholder="Bearer token"
                       placeholderTextColor={theme.mutedColor}
                       autoCapitalize="none"
@@ -750,7 +1044,10 @@ export default function SettingsScreen() {
               )}
               <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
                 <TouchableOpacity
-                  style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
+                  style={[
+                    styles.syncBtn,
+                    { backgroundColor: theme.accentColor, flex: 1 },
+                  ]}
                   onPress={async () => {
                     const p = buildProvider();
                     if (!p) return;
@@ -759,7 +1056,9 @@ export default function SettingsScreen() {
                     setSyncLoading(false);
                     setPrompt({
                       title: ok ? "Connected" : "Error",
-                      message: ok ? "Connection successful." : "Connection failed. Check URL and credentials.",
+                      message: ok
+                        ? "Connection successful."
+                        : "Connection failed. Check URL and credentials.",
                       level: ok ? "info" : "error",
                     });
                   }}
@@ -767,18 +1066,26 @@ export default function SettingsScreen() {
                   <Text style={styles.saveBtnText}>Test Connection</Text>
                 </TouchableOpacity>
               </View>
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+              <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
                 <TouchableOpacity
-                  style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
+                  style={[
+                    styles.syncBtn,
+                    { backgroundColor: theme.accentColor, flex: 1 },
+                  ]}
                   onPress={async () => {
                     const p = buildProvider();
                     if (!p) return;
                     setSyncLoading(true);
-                    setSyncProgress({ current: 0, total: 0, name: '' });
-                    const raw = await AsyncStorage.getItem("mobmark_sync_enabled");
-                    const enabledUris = new Set<string>(raw ? JSON.parse(raw) : []);
-                    const r = await pushToRemote(p, enabledUris,
-                      (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
+                    setSyncProgress({ current: 0, total: 0, name: "" });
+                    const raw = await AsyncStorage.getItem(
+                      "mobmark_sync_enabled",
+                    );
+                    const enabledUris = new Set<string>(
+                      raw ? JSON.parse(raw) : [],
+                    );
+                    const r = await pushToRemote(p, enabledUris, (c, t, n) =>
+                      setSyncProgress({ current: c, total: t, name: n }),
+                    );
                     setSyncLoading(false);
                     setSyncResult(r);
                   }}
@@ -786,22 +1093,33 @@ export default function SettingsScreen() {
                   <Text style={styles.saveBtnText}>Push to Cloud</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.syncBtn, { backgroundColor: theme.accentColor, flex: 1 }]}
+                  style={[
+                    styles.syncBtn,
+                    { backgroundColor: theme.accentColor, flex: 1 },
+                  ]}
                   onPress={async () => {
                     const p = buildProvider();
                     if (!p) return;
                     setSyncLoading(true);
-                    setSyncProgress({ current: 0, total: 0, name: '' });
-                    const r = await pullFromRemote(p,
-                      (c, t, n) => setSyncProgress({ current: c, total: t, name: n }));
+                    setSyncProgress({ current: 0, total: 0, name: "" });
+                    const r = await pullFromRemote(p, (c, t, n) =>
+                      setSyncProgress({ current: c, total: t, name: n }),
+                    );
                     if (r.downloaded.length > 0) {
-                      const raw = await AsyncStorage.getItem('mobmark_sync_enabled');
-                      const synced = new Set<string>(raw ? JSON.parse(raw) : []);
+                      const raw = await AsyncStorage.getItem(
+                        "mobmark_sync_enabled",
+                      );
+                      const synced = new Set<string>(
+                        raw ? JSON.parse(raw) : [],
+                      );
                       const root = await ensureMobmarkDir();
                       for (const f of r.downloaded) {
                         synced.delete(root + f);
                       }
-                      await AsyncStorage.setItem('mobmark_sync_enabled', JSON.stringify([...synced]));
+                      await AsyncStorage.setItem(
+                        "mobmark_sync_enabled",
+                        JSON.stringify([...synced]),
+                      );
                     }
                     setSyncLoading(false);
                     setSyncResult(r);
@@ -818,63 +1136,164 @@ export default function SettingsScreen() {
       {/* Sync loading overlay */}
       <Modal visible={syncLoading} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={[styles.resultCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor, padding: 24 }]}>
-            <ActivityIndicator size="large" color={theme.accentColor} style={{ marginBottom: 16 }} />
+          <View
+            style={[
+              styles.resultCard,
+              {
+                backgroundColor: theme.bgColor,
+                borderColor: theme.borderColor,
+                padding: 24,
+              },
+            ]}
+          >
+            <ActivityIndicator
+              size="large"
+              color={theme.accentColor}
+              style={{ marginBottom: 16 }}
+            />
             {syncProgress.total > 0 && (
-              <View style={{ marginBottom: 12, width: '100%' }}>
-                <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.borderColor, overflow: 'hidden' }}>
-                  <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.accentColor, width: (Math.round(syncProgress.current / syncProgress.total * 100) + '%') as any }} />
+              <View style={{ marginBottom: 12, width: "100%" }}>
+                <View
+                  style={{
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: theme.borderColor,
+                    overflow: "hidden",
+                  }}
+                >
+                  <View
+                    style={{
+                      height: 6,
+                      borderRadius: 3,
+                      backgroundColor: theme.accentColor,
+                      width: (Math.round(
+                        (syncProgress.current / syncProgress.total) * 100,
+                      ) + "%") as any,
+                    }}
+                  />
                 </View>
-                <Text style={{ color: theme.mutedColor, fontSize: 11, marginTop: 6, textAlign: 'center' }}>
+                <Text
+                  style={{
+                    color: theme.mutedColor,
+                    fontSize: 11,
+                    marginTop: 6,
+                    textAlign: "center",
+                  }}
+                >
                   {syncProgress.current}/{syncProgress.total}
                 </Text>
               </View>
             )}
-            <Text style={[styles.resultItem, { color: theme.mutedColor, textAlign: 'center' }]} numberOfLines={1}>
-              {syncProgress.total > 0 ? syncProgress.name : 'Connecting...'}
+            <Text
+              style={[
+                styles.resultItem,
+                { color: theme.mutedColor, textAlign: "center" },
+              ]}
+              numberOfLines={1}
+            >
+              {syncProgress.total > 0 ? syncProgress.name : "Connecting..."}
             </Text>
           </View>
         </View>
       </Modal>
 
       {/* Sync result modal */}
-      <Modal visible={!!syncResult} transparent animationType="fade" onRequestClose={() => setSyncResult(null)}>
+      <Modal
+        visible={!!syncResult}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSyncResult(null)}
+      >
         <View style={styles.modalOverlay}>
-          <View style={[styles.resultCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor, maxHeight: '60%' }]}>
-            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Sync Results</Text>
+          <View
+            style={[
+              styles.resultCard,
+              {
+                backgroundColor: theme.bgColor,
+                borderColor: theme.borderColor,
+                maxHeight: "60%",
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalHeader,
+                { borderBottomColor: theme.borderColor },
+              ]}
+            >
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>
+                Sync Results
+              </Text>
               <TouchableOpacity onPress={() => setSyncResult(null)}>
-                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>
+                  ✕
+                </Text>
               </TouchableOpacity>
             </View>
             <ScrollView style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
               {syncResult && syncResult.uploaded.length > 0 && (
                 <View style={{ marginBottom: 12 }}>
-                  <Text style={[styles.resultLabel, { color: theme.accentColor }]}>↑ Uploaded ({syncResult.uploaded.length})</Text>
+                  <Text
+                    style={[styles.resultLabel, { color: theme.accentColor }]}
+                  >
+                    ↑ Uploaded ({syncResult.uploaded.length})
+                  </Text>
                   {syncResult.uploaded.map((f, i) => (
-                    <Text key={i} style={[styles.resultItem, { color: theme.textColor }]}>{f}</Text>
+                    <Text
+                      key={i}
+                      style={[styles.resultItem, { color: theme.textColor }]}
+                    >
+                      {f}
+                    </Text>
                   ))}
                 </View>
               )}
               {syncResult && syncResult.downloaded.length > 0 && (
                 <View style={{ marginBottom: 12 }}>
-                  <Text style={[styles.resultLabel, { color: theme.accentColor }]}>↓ Downloaded ({syncResult.downloaded.length})</Text>
+                  <Text
+                    style={[styles.resultLabel, { color: theme.accentColor }]}
+                  >
+                    ↓ Downloaded ({syncResult.downloaded.length})
+                  </Text>
                   {syncResult.downloaded.map((f, i) => (
-                    <Text key={i} style={[styles.resultItem, { color: theme.textColor }]}>{f}</Text>
+                    <Text
+                      key={i}
+                      style={[styles.resultItem, { color: theme.textColor }]}
+                    >
+                      {f}
+                    </Text>
                   ))}
                 </View>
               )}
               {syncResult && syncResult.conflicts.length > 0 && (
                 <View style={{ marginBottom: 12 }}>
-                  <Text style={[styles.resultLabel, { color: '#c0392b' }]}>⚠ Conflicts ({syncResult.conflicts.length})</Text>
+                  <Text style={[styles.resultLabel, { color: "#c0392b" }]}>
+                    ⚠ Conflicts ({syncResult.conflicts.length})
+                  </Text>
                   {syncResult.conflicts.map((f, i) => (
-                    <Text key={i} style={[styles.resultItem, { color: '#c0392b' }]}>{f}</Text>
+                    <Text
+                      key={i}
+                      style={[styles.resultItem, { color: "#c0392b" }]}
+                    >
+                      {f}
+                    </Text>
                   ))}
                 </View>
               )}
-              {syncResult && syncResult.uploaded.length === 0 && syncResult.downloaded.length === 0 && syncResult.conflicts.length === 0 && (
-                <Text style={{ color: theme.mutedColor, textAlign: 'center', paddingVertical: 20 }}>No changes detected.</Text>
-              )}
+              {syncResult &&
+                syncResult.uploaded.length === 0 &&
+                syncResult.downloaded.length === 0 &&
+                syncResult.conflicts.length === 0 && (
+                  <Text
+                    style={{
+                      color: theme.mutedColor,
+                      textAlign: "center",
+                      paddingVertical: 20,
+                    }}
+                  >
+                    No changes detected.
+                  </Text>
+                )}
             </ScrollView>
           </View>
         </View>
@@ -984,7 +1403,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   syncBtn: { paddingVertical: 10, borderRadius: 8, alignItems: "center" },
-  providerChip: { borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 14 },
+  providerChip: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+  },
   saveBtnText: { color: "#fff", fontSize: 15, fontWeight: "600" },
   toolbarModalCard: {
     width: 340,
@@ -1009,8 +1433,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   toolChipText: { fontSize: 13, fontWeight: "600" },
-  resultCard: { width: 300, borderRadius: 14, borderWidth: 1, overflow: 'hidden' },
-  resultLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4, marginTop: 4 },
+  resultCard: {
+    width: 300,
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  resultLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    marginBottom: 4,
+    marginTop: 4,
+  },
   resultItem: { fontSize: 13, paddingVertical: 3, paddingLeft: 8 },
-  cmdRow2: { flexDirection: "row", alignItems: "center", paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  cmdRow2: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
 });

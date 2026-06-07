@@ -149,15 +149,15 @@ export type RequiredCSSVar = (typeof REQUIRED_CSS_VARS)[number];
 
 /** Default preferences */
 export const DEFAULT_PREFERENCES: AppPreferences = {
-  defaultDir: '',
+  defaultDir: "",
   fontSize: 15,
   toolbarOrder: DEFAULT_TOOLBAR_ORDER,
   toolbarDisabled: [],
-  syncProviderType: 'webdav',
-  webdavConfig: { url: '', username: '', password: '' },
-  restConfig: { url: '', token: '' },
-  aiConfig: { endpoint: '', apiKey: '', model: '' },
-  aiQuickCommands: ['翻译', '解释', '总结', '展开说明'],
+  syncProviderType: "webdav",
+  webdavConfig: { url: "", username: "", password: "" },
+  restConfig: { url: "", token: "" },
+  aiConfig: { endpoint: "", apiKey: "", model: "" },
+  aiQuickCommands: [],
 };
 
 /** Initial app state */

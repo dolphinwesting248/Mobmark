@@ -26,16 +26,13 @@ import {
   saveSessions,
 } from "../services/ai-sessions.service";
 
-function buildChatHTML(theme: any, messages: { role: string; content: string }[], msgIdx: number[]): string {
-  let i = 0;
+function buildChatHTML(theme: any, messages: { role: string; content: string }[]): string {
   const rows = messages.map(m => {
     const isUser = m.role === "user";
     const body = isUser ? escapeHTML(m.content) : markdownToHTML(m.content);
     const bubbleColor = isUser ? (theme.accentColor + '20') : (theme.borderColor + '40');
     const align = isUser ? 'flex-end' : 'flex-start';
-    const idx = i++;
-    const actions = !isUser ? `<div style="display:flex;gap:10px;margin-top:8px;padding-top:6px;border-top:1px solid ${theme.borderColor}33"><button onclick="window.ReactNativeWebView.postMessage(JSON.stringify({type:'aiRegenerate',msgIdx:${idx}}))" style="border:none;background:none;color:${theme.accentColor};font-size:12px;cursor:pointer;padding:0">⟳ Regenerate</button><button onclick="var t=this.parentElement.parentElement.querySelector('.msg-body').innerText;navigator.clipboard.writeText(t);this.textContent='✓ Copied';setTimeout(function(){this.textContent='📋 Copy'}.bind(this),1500)" style="border:none;background:none;color:${theme.mutedColor};font-size:12px;cursor:pointer;padding:0">📋 Copy</button></div>` : '';
-    return `<div style="display:flex;justify-content:${align};margin-bottom:12px"><div style="max-width:88%;background:${bubbleColor};border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:${theme.textColor};word-break:break-word"><div class="msg-body">${body}</div>${actions}</div></div>`;
+    return `<div style="display:flex;justify-content:${align};margin-bottom:12px"><div style="max-width:88%;background:${bubbleColor};border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:${theme.textColor};word-break:break-word">${body}</div></div>`;
   }).join('');
   return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>${KATEX_CSS}</style><style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px 14px;color:${theme.textColor};background:${theme.bgColor}}a{color:${theme.accentColor};word-break:break-word;overflow-wrap:break-word}code{background:${theme.codeBgColor || 'rgba(128,128,128,0.12)'};padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:${theme.codeBgColor || 'rgba(128,128,128,0.12)'};padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;-webkit-overflow-scrolling:touch}td,th{border:1px solid ${theme.borderColor};padding:6px 10px;white-space:nowrap}td:last-child,th:last-child{white-space:normal}img{max-width:100%}ul,ol{padding-left:20px}.page-section{display:block!important}.katex-display{overflow-x:auto;overflow-y:hidden}.katex{font-size:1em!important}</style></head><body>${rows}</body></html>`;
 }
@@ -73,33 +70,14 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;
   const chatSource = useMemo(() => ({
-    html: buildChatHTML(theme, activeSession?.messages || [], []),
+    html: buildChatHTML(theme, activeSession?.messages || []),
   }), [theme, activeSession?.messages]);
 
   // Save scroll before source reload, restore after
-  const handleRegenerateRef = useRef<(msgIdx: number) => void>(() => {});
-  handleRegenerateRef.current = (msgIdx: number) => {
-    const session = sessions.find(s => s.id === activeSessionId);
-    if (!session) return;
-    const userMsg = session.messages[msgIdx - 1];
-    if (userMsg?.role !== 'user') return;
-    const nextMsgs = session.messages.slice(0, msgIdx);
-    const next = { ...session, messages: nextMsgs, updatedAt: Date.now() };
-    persist(next);
-    handleSend(userMsg.content);
-  };
-
   const onChatMessage = useCallback((e: any) => {
     const d = (e.nativeEvent.data || '');
     if (d.startsWith('s:')) {
       scrollYRef.current = parseInt(d.slice(2), 10) || 0;
-    } else {
-      try {
-        const msg = JSON.parse(d);
-        if (msg.type === 'aiRegenerate' && typeof msg.msgIdx === 'number') {
-          handleRegenerateRef.current(msg.msgIdx);
-        }
-      } catch {}
     }
   }, []);
 
