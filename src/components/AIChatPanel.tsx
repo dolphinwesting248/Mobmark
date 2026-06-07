@@ -398,7 +398,6 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
 
       {/* Tab action modal */}
       <Modal visible={tabModalVisible} transparent animationType="fade" onRequestClose={() => setTabModalVisible(false)}>
