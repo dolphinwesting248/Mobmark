@@ -39,6 +39,7 @@ import { ensureMobmarkDir } from "../../src/services/file.service";
 import { initMermaidCache } from "../../src/services/mermaid-cache.service";
 import { initKatexCache } from "../../src/services/katex-cache.service";
 import { initEchartsCache } from "../../src/services/echarts-cache.service";
+import { initGraphvizCache } from "../../src/services/graphviz-cache.service";
 import * as FileSystem from "expo-file-system/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -68,6 +69,7 @@ const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
   editTable: { label: "Edit Table" },
   mermaid: { label: "Mermaid" },
   echarts: { label: "ECharts" },
+  dot: { label: "Graphviz" },
 };
 
 export default function SettingsScreen() {
@@ -123,7 +125,7 @@ export default function SettingsScreen() {
   );
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
-  const [resourceSizes, setResourceSizes] = useState({ mermaid: 0, katex: 0, echarts: 0 });
+  const [resourceSizes, setResourceSizes] = useState({ mermaid: 0, katex: 0, echarts: 0, dot: 0 });
   const [resourceLoading, setResourceLoading] = useState('');
   const [resourceModalVisible, setResourceModalVisible] = useState(false);
   const [syncProgress, setSyncProgress] = useState({
@@ -158,8 +160,9 @@ export default function SettingsScreen() {
       ['mermaid', 'mermaid.min.js'],
       ['katex', 'katex/katex.min.css'],
       ['echarts', 'echarts.min.js'],
+      ['dot', 'viz-standalone.js'],
     ];
-    const sizes: typeof resourceSizes = { mermaid: 0, katex: 0, echarts: 0 };
+    const sizes: typeof resourceSizes = { mermaid: 0, katex: 0, echarts: 0, dot: 0 };
     for (const [key, file, subDir] of paths) {
       try {
         const info = await FileSystem.getInfoAsync(FileSystem.cacheDirectory + file);
@@ -177,6 +180,7 @@ export default function SettingsScreen() {
       if (key === 'mermaid') await initMermaidCache();
       else if (key === 'katex') await initKatexCache();
       else if (key === 'echarts') await initEchartsCache();
+      else if (key === 'dot') await initGraphvizCache();
     } catch {}
     setResourceLoading('');
     refreshResourceSizes();
@@ -187,6 +191,7 @@ export default function SettingsScreen() {
       mermaid: [FileSystem.cacheDirectory + 'mermaid.min.js'],
       katex: [FileSystem.cacheDirectory + 'katex/katex.min.css', FileSystem.cacheDirectory + 'katex/fonts/'],
       echarts: [FileSystem.cacheDirectory + 'echarts.min.js'],
+      dot: [FileSystem.cacheDirectory + 'viz-standalone.js'],
     };
     for (const f of (files[key] || [])) {
       try { await FileSystem.deleteAsync(f, { idempotent: true }); } catch {}
@@ -1493,6 +1498,7 @@ const RESOURCE_INFO: Record<string, { name: string; desc: string }> = {
   mermaid: { name: 'Mermaid', desc: 'Renders flowcharts, sequence diagrams, and more from code blocks.' },
   katex: { name: 'KaTeX', desc: 'Renders mathematical formulas, chemical equations, and scientific notation.' },
   echarts: { name: 'ECharts', desc: 'Renders interactive charts (bar, pie, line) from JSON configuration.' },
+  dot: { name: 'Graphviz', desc: 'Renders directed/undirected graphs using DOT language.' },
 };
 
 function ResourceRow({ resourceKey, size, loading, onDownload, onDelete, theme }: {

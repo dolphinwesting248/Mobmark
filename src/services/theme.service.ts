@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
 import { mermaidUrl } from './mermaid-cache.service';
 import { echartsUrl } from './echarts-cache.service';
+import { graphvizUrl } from './graphviz-cache.service';
 import { katexStyleTag } from './katex-cache.service';
 
 const THEMES_KEY = 'mobmark_themes';
@@ -68,6 +69,10 @@ sup,sub{font-size:0.8em}
 /* ECharts */
 .echarts-container{width:100%;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:rgba(128,128,128,0.15);margin:8px 0}
 .echarts-container:active{opacity:0.85}
+/* Graphviz */
+.graphviz-container{text-align:center;overflow-x:auto;padding:12px 0;margin:8px 0;cursor:pointer;-webkit-tap-highlight-color:rgba(128,128,128,0.15)}
+.graphviz-container svg{max-width:100%;height:auto}
+.graphviz-container:active{opacity:0.85}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
@@ -521,6 +526,42 @@ document.addEventListener('touchend', function(e) {
           }));
         });
       } catch(e) {}
+    });
+  };
+  script.onerror = function() {};
+  document.head.appendChild(script);
+})();
+(function() {
+  var blocks = document.querySelectorAll('pre code.language-dot');
+  if (!blocks.length) return;
+  var script = document.createElement('script');
+  script.src = '${graphvizUrl()}';
+  script.onload = function() {
+    var style = getComputedStyle(document.documentElement);
+    function cv(names, fb) { for (var i=0;i<names.length;i++) { var v=style.getPropertyValue(names[i]).trim(); if (v) return v; } return fb; }
+    var text = cv(['--text-color','--color','--fg-color'], '#333');
+    Viz.instance().then(function(viz) {
+      blocks.forEach(function(el, i) {
+        try {
+          var code = el.textContent || '';
+          var themed = 'bgcolor="transparent";fontcolor="' + text + '";\\n' + code;
+          var svg = viz.renderString(themed, { engine: 'dot' });
+          var container = document.createElement('div');
+          container.className = 'graphviz-container';
+          container.innerHTML = svg;
+          container.addEventListener('click', function(e) {
+            e.stopPropagation();
+            var s = container.querySelector('svg');
+            if (s) {
+              window.ReactNativeWebView.postMessage(JSON.stringify({type:'mermaidView', svg: s.outerHTML}));
+            }
+          });
+          var pre = el.parentElement;
+          if (pre && pre.tagName === 'PRE') {
+            pre.parentNode.replaceChild(container, pre);
+          }
+        } catch(e) {}
+      });
     });
   };
   script.onerror = function() {};
