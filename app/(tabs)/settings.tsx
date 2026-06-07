@@ -682,7 +682,7 @@ export default function SettingsScreen() {
                 ]}
                 onPress={() => setAiQuickCommands([...aiQuickCommands, ""])}
               >
-                <Text style={styles.saveBtnText}>+ Add</Text>
+                <Text style={styles.saveBtnText}>Add</Text>
               </TouchableOpacity>
             </View>
           </View>
