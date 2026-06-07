@@ -1392,8 +1392,11 @@ export default function SettingsScreen() {
 }
 
 function getThemeBg(css: string): string {
-  const match = css.match(/--bg-color\s*:\s*([^;]+);/);
-  return match ? match[1].trim() : "#ffffff";
+  for (const name of ['--bg-color', '--background-color', '--background']) {
+    const m = css.match(new RegExp(name + '\\s*:\\s*([^;]+);'));
+    if (m) return m[1].trim();
+  }
+  return "#ffffff";
 }
 
 const styles = StyleSheet.create({
