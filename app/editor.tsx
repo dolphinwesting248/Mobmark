@@ -38,6 +38,7 @@ export default function EditorScreen() {
   const insets = useSafeAreaInsets();
   const previewRef = useRef<WebView>(null);
   const editorRef = useRef<WebView>(null);
+  const echartsViewerRef = useRef<WebView>(null);
 
   const contentRef = useRef(state.currentFile?.content ?? '');
   const lastSavedRef = useRef(state.currentFile?.content ?? '');
@@ -847,7 +848,7 @@ export default function EditorScreen() {
         </View>
       </Modal>
 
-      {/* ECharts viewer */}
+      {/* ECharts viewer — interactive with zoom buttons */}
       <Modal visible={!!echartsViewOpt} transparent animationType="fade" onRequestClose={() => setEchartsViewOpt(null)}>
         <View style={[styles.mermaidOverlay, { backgroundColor: echartsViewOpt?.bg || theme.bgColor }]}>
           <TouchableOpacity style={styles.mermaidCloseBtn} onPress={() => setEchartsViewOpt(null)}>
@@ -855,14 +856,23 @@ export default function EditorScreen() {
           </TouchableOpacity>
           {echartsViewOpt && (
             <WebView
-              source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes"><style>*{margin:0;padding:0}body{background:${echartsViewOpt.bg};display:flex;align-items:center;justify-content:center;min-height:100vh}#chart{width:100%;height:${echartsViewOpt.height}px}</style></head><body><div id="chart"></div><script src="${echartsUrl()}"></script><script>var opt=JSON.parse('${echartsViewOpt.option.replace(/'/g, "\\'")}');var c=echarts.init(document.getElementById('chart'),null,{renderer:'svg'});c.setOption(Object.assign({},opt,{backgroundColor:'transparent',textStyle:{color:'${echartsViewOpt.text}'}}))</script></body></html>` }}
+              ref={echartsViewerRef}
+              source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><style>*{margin:0;padding:0;touch-action:manipulation}body{background:${echartsViewOpt.bg};display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}#chart{width:100%;height:${echartsViewOpt.height}px}</style></head><body><div id="chart"></div><script src="${echartsUrl()}"></script><script>var s=1;function zoom(d){s=Math.max(0.5,Math.min(3,s+d));document.getElementById('chart').style.transform='scale('+s+')';document.getElementById('chart').style.transformOrigin='center center'}var opt=JSON.parse('${echartsViewOpt.option.replace(/'/g, "\\'")}');var c=echarts.init(document.getElementById('chart'),null,{renderer:'svg'});c.setOption(Object.assign({},opt,{backgroundColor:'transparent',textStyle:{color:'${echartsViewOpt.text}'}}))</script></body></html>` }}
               style={{ flex: 1, backgroundColor: echartsViewOpt.bg }}
               originWhitelist={['*']}
               allowFileAccess
-              scrollEnabled
+              scrollEnabled={false}
               showsVerticalScrollIndicator={false}
             />
           )}
+          <View style={styles.zoomBtns}>
+            <TouchableOpacity onPress={() => echartsViewerRef.current?.injectJavaScript('zoom(0.2)')} style={styles.zoomBtn}>
+              <Ionicons name="add" size={22} color={theme.mutedColor} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => echartsViewerRef.current?.injectJavaScript('zoom(-0.2)')} style={styles.zoomBtn}>
+              <Ionicons name="remove" size={22} color={theme.mutedColor} />
+            </TouchableOpacity>
+          </View>
         </View>
       </Modal>
 
@@ -953,6 +963,8 @@ const styles = StyleSheet.create({
   imageCloseBtn: { position: 'absolute', top: 48, right: 16, zIndex: 10 },
   mermaidOverlay: { flex: 1 },
   mermaidCloseBtn: { position: 'absolute', top: 48, right: 16, zIndex: 10 },
+  zoomBtns: { position: 'absolute', bottom: 40, right: 16, gap: 8 },
+  zoomBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(128,128,128,0.2)', justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16, paddingVertical: 4,

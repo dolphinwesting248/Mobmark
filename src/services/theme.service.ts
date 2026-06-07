@@ -66,9 +66,8 @@ sup,sub{font-size:0.8em}
 .mermaid-container svg{max-width:100%;height:auto}
 .mermaid-container:active{opacity:0.85}
 /* ECharts */
-.echarts-container{width:100%;overflow:hidden;margin:8px 0;position:relative}
-.echarts-expand-btn{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:6px;background:rgba(128,128,128,0.18);border:none;color:var(--control-text-color,#888);font-size:15px;display:flex;align-items:center;justify-content:center;z-index:10;opacity:0.5;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.echarts-expand-btn:active{opacity:1;background:rgba(128,128,128,0.35)}
+.echarts-container{width:100%;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:rgba(128,128,128,0.15);margin:8px 0}
+.echarts-container:active{opacity:0.85}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
@@ -307,7 +306,7 @@ pre:hover .copy-btn { opacity: 1; }
     touchStartX = e.touches[0].clientX;
     touchStartY = e.touches[0].clientY;
     touchStarted = true;
-    touchOnScrollable = !!e.target.closest('.table-wrap,.echarts-container');
+    touchOnScrollable = !!e.target.closest('.table-wrap');
   }, {passive: true});
   document.addEventListener('touchend', function(e) {
     if (!touchStarted) return;
@@ -505,28 +504,26 @@ document.addEventListener('touchend', function(e) {
         if (pre && pre.tagName === 'PRE') {
           pre.parentNode.replaceChild(container, pre);
         }
-        var chart = echarts.init(container, null, { renderer: 'canvas' });
+        var chart = echarts.init(container, null, { renderer: 'svg' });
         chart.setOption(Object.assign({}, opt, {
           backgroundColor: 'transparent',
           textStyle: { color: text }
         }));
-        // Resize on container size change and post-render
-        chart.resize();
-        var btn = document.createElement('button');
-        btn.className = 'echarts-expand-btn';
-        btn.innerHTML = '⤢';
-        btn.addEventListener('click', function(e) {
-          e.stopPropagation();
-          window.ReactNativeWebView.postMessage(JSON.stringify({
-            type: 'echartsView',
-            option: JSON.stringify(opt),
-            height: height,
-            bg: bg,
-            text: text,
-            accent: accent
-          }));
+        var pressTimer;
+        container.addEventListener('touchstart', function(e) {
+          pressTimer = setTimeout(function() {
+            window.ReactNativeWebView.postMessage(JSON.stringify({
+              type: 'echartsView',
+              option: JSON.stringify(opt),
+              height: height,
+              bg: bg,
+              text: text,
+              accent: accent
+            }));
+          }, 500);
         });
-        container.appendChild(btn);
+        container.addEventListener('touchend', function() { clearTimeout(pressTimer); });
+        container.addEventListener('touchmove', function() { clearTimeout(pressTimer); });
       } catch(e) {}
     });
   };
