@@ -29,6 +29,7 @@ import { AIChatPanel } from '../src/components/AIChatPanel';
 import { markdownToHTML, extractHeadings, HeadingItem } from '../src/services/markdown.service';
 import { buildPreviewHTML, buildEditorHTML } from '../src/services/theme.service';
 import { writeFile, readFile, addRecentFile } from '../src/services/file.service';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 
 export default function EditorScreen() {
