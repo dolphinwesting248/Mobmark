@@ -5,6 +5,7 @@ import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
 import { mermaidUrl } from './mermaid-cache.service';
 import { echartsUrl } from './echarts-cache.service';
 import { graphvizUrl } from './graphviz-cache.service';
+import { abcjsUrl } from './abcjs-cache.service';
 import { katexStyleTag } from './katex-cache.service';
 
 const THEMES_KEY = 'mobmark_themes';
@@ -80,6 +81,9 @@ sup,sub{font-size:0.8em}
 .csv-table th{background:var(--code-bg-color,#f5f5f5);color:var(--heading-color,var(--text-color,#333));font-weight:600;padding:8px 12px;text-align:left;border:1px solid var(--border-color,#ddd);white-space:nowrap}
 .csv-table td{padding:6px 12px;border:1px solid var(--border-color,#ddd);color:var(--text-color,#333)}
 .csv-table tr:nth-child(even) td{background:var(--code-bg-color,transparent)}
+/* ABC music notation */
+.abc-container{overflow-x:auto;padding:12px 0;margin:8px 0}
+.abc-container svg{max-width:100%;height:auto}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
@@ -488,6 +492,38 @@ document.addEventListener('touchend', function(e) {
       if (pre && pre.tagName === 'PRE') pre.parentNode.replaceChild(container, pre);
     } catch(e) {}
   });
+})();
+(function() {
+  var blocks = document.querySelectorAll('pre code.language-abc');
+  if (!blocks.length) return;
+  var script = document.createElement('script');
+  script.src = '${abcjsUrl()}';
+  script.onload = function() {
+    var style = getComputedStyle(document.documentElement);
+    function cv(names, fb) { for (var i=0;i<names.length;i++) { var v=style.getPropertyValue(names[i]).trim(); if (v) return v; } return fb; }
+    var text = cv(['--text-color','--color','--fg-color'], '#333');
+    blocks.forEach(function(el) {
+      try {
+        var code = el.textContent || '';
+        var container = document.createElement('div');
+        container.className = 'abc-container';
+        var pre = el.parentElement;
+        if (pre && pre.tagName === 'PRE') {
+          pre.parentNode.replaceChild(container, pre);
+        }
+        ABCJS.renderAbc(container, code, {
+          responsive: 'resize',
+          staffwidth: Math.min(window.innerWidth - 40, 720),
+          paddingtop: 0, paddingbottom: 0, paddingright: 0, paddingleft: 0,
+          staffColor: text,
+          selectionColor: text,
+          add_classes: true
+        });
+      } catch(e) {}
+    });
+  };
+  script.onerror = function() {};
+  document.head.appendChild(script);
 })();
 (function() {
   var blocks = document.querySelectorAll('pre code.language-mermaid');

@@ -40,6 +40,7 @@ import { initMermaidCache } from "../../src/services/mermaid-cache.service";
 import { initKatexCache } from "../../src/services/katex-cache.service";
 import { initEchartsCache } from "../../src/services/echarts-cache.service";
 import { initGraphvizCache } from "../../src/services/graphviz-cache.service";
+import { initAbcjsCache } from "../../src/services/abcjs-cache.service";
 import * as FileSystem from "expo-file-system/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -71,6 +72,7 @@ const TOOLBAR_LABELS: Record<ToolbarKey, { label: string }> = {
   echarts: { label: "ECharts" },
   dot: { label: "Graphviz" },
   csv: { label: "CSV Table" },
+  abc: { label: "ABC Music" },
 };
 
 export default function SettingsScreen() {
@@ -126,7 +128,7 @@ export default function SettingsScreen() {
   );
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
-  const [resourceSizes, setResourceSizes] = useState({ mermaid: 0, katex: 0, echarts: 0, dot: 0 });
+  const [resourceSizes, setResourceSizes] = useState({ mermaid: 0, katex: 0, echarts: 0, dot: 0, abc: 0 });
   const [resourceLoading, setResourceLoading] = useState('');
   const [resourceModalVisible, setResourceModalVisible] = useState(false);
   const [syncProgress, setSyncProgress] = useState({
@@ -162,8 +164,9 @@ export default function SettingsScreen() {
       ['katex', 'katex/katex.min.css'],
       ['echarts', 'echarts.min.js'],
       ['dot', 'viz-standalone.js'],
+      ['abc', 'abcjs-basic-min.js'],
     ];
-    const sizes: typeof resourceSizes = { mermaid: 0, katex: 0, echarts: 0, dot: 0 };
+    const sizes: typeof resourceSizes = { mermaid: 0, katex: 0, echarts: 0, dot: 0, abc: 0 };
     for (const [key, file, subDir] of paths) {
       try {
         const info = await FileSystem.getInfoAsync(FileSystem.cacheDirectory + file);
@@ -182,6 +185,7 @@ export default function SettingsScreen() {
       else if (key === 'katex') await initKatexCache();
       else if (key === 'echarts') await initEchartsCache();
       else if (key === 'dot') await initGraphvizCache();
+      else if (key === 'abc') await initAbcjsCache();
     } catch {}
     setResourceLoading('');
     refreshResourceSizes();
@@ -193,6 +197,7 @@ export default function SettingsScreen() {
       katex: [FileSystem.cacheDirectory + 'katex/katex.min.css', FileSystem.cacheDirectory + 'katex/fonts/'],
       echarts: [FileSystem.cacheDirectory + 'echarts.min.js'],
       dot: [FileSystem.cacheDirectory + 'viz-standalone.js'],
+      abc: [FileSystem.cacheDirectory + 'abcjs-basic-min.js'],
     };
     for (const f of (files[key] || [])) {
       try { await FileSystem.deleteAsync(f, { idempotent: true }); } catch {}
@@ -1500,6 +1505,7 @@ const RESOURCE_INFO: Record<string, { name: string; desc: string }> = {
   katex: { name: 'KaTeX', desc: 'Renders mathematical formulas, chemical equations, and scientific notation.' },
   echarts: { name: 'ECharts', desc: 'Renders interactive charts (bar, pie, line) from JSON configuration.' },
   dot: { name: 'Graphviz', desc: 'Renders directed/undirected graphs using DOT language.' },
+  abc: { name: 'ABC Music', desc: 'Renders musical staff notation from ABC text format.' },
 };
 
 function ResourceRow({ resourceKey, size, loading, onDownload, onDelete, theme }: {
