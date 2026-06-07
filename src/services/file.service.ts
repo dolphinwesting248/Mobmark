@@ -1,12 +1,9 @@
 // src/services/file.service.ts
 
 import * as FileSystem from 'expo-file-system/legacy';
-import { Platform } from 'react-native';
 import { FileInfo } from '../types';
 
-const MOBMARK_DIR = Platform.OS === 'android'
-  ? 'file:///storage/emulated/0/Mobmark/'
-  : `${FileSystem.documentDirectory}mobmark/`;
+const MOBMARK_DIR = `${FileSystem.documentDirectory}mobmark/`;
 
 /** Ensure the mobmark directory exists */
 export async function ensureMobmarkDir(): Promise<string> {

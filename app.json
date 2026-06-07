@@ -15,12 +15,7 @@
         "foregroundImage": "./assets/logo.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.westing271831.Mobmark",
-      "permissions": [
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
-        "MANAGE_EXTERNAL_STORAGE"
-      ]
+      "package": "com.westing271831.Mobmark"
     },
     "web": {
       "favicon": "./assets/logo.png"
