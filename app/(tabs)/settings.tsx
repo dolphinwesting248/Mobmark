@@ -122,7 +122,8 @@ export default function SettingsScreen() {
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
   const [resourceSizes, setResourceSizes] = useState({ mermaid: 0, katex: 0, echarts: 0 });
-  const [resourceLoading, setResourceLoading] = useState(false);
+  const [resourceLoading, setResourceLoading] = useState('');
+  const [resourceModalVisible, setResourceModalVisible] = useState(false);
   const [syncProgress, setSyncProgress] = useState({
     current: 0,
     total: 0,
@@ -166,23 +167,26 @@ export default function SettingsScreen() {
     setResourceSizes(sizes);
   }, []);
 
-  useEffect(() => { refreshResourceSizes(); }, []);
+  useEffect(() => { if (resourceModalVisible) refreshResourceSizes(); }, [resourceModalVisible]);
 
-  const handleDownloadResources = useCallback(async () => {
-    setResourceLoading(true);
-    try { await initMermaidCache(); await initKatexCache(); await initEchartsCache(); } catch {}
-    setResourceLoading(false);
+  const handleDownloadOne = useCallback(async (key: string) => {
+    setResourceLoading(key);
+    try {
+      if (key === 'mermaid') await initMermaidCache();
+      else if (key === 'katex') await initKatexCache();
+      else if (key === 'echarts') await initEchartsCache();
+    } catch {}
+    setResourceLoading('');
     refreshResourceSizes();
   }, [refreshResourceSizes]);
 
-  const handleDeleteResources = useCallback(async () => {
-    const files = [
-      FileSystem.cacheDirectory + 'mermaid.min.js',
-      FileSystem.cacheDirectory + 'katex/katex.min.css',
-      FileSystem.cacheDirectory + 'katex/fonts/',
-      FileSystem.cacheDirectory + 'echarts.min.js',
-    ];
-    for (const f of files) {
+  const handleDeleteOne = useCallback(async (key: string) => {
+    const files: Record<string, string[]> = {
+      mermaid: [FileSystem.cacheDirectory + 'mermaid.min.js'],
+      katex: [FileSystem.cacheDirectory + 'katex/katex.min.css', FileSystem.cacheDirectory + 'katex/fonts/'],
+      echarts: [FileSystem.cacheDirectory + 'echarts.min.js'],
+    };
+    for (const f of (files[key] || [])) {
       try { await FileSystem.deleteAsync(f, { idempotent: true }); } catch {}
     }
     refreshResourceSizes();
@@ -563,53 +567,15 @@ export default function SettingsScreen() {
         {/* RESOURCES section */}
         <Text style={[styles.listSectionHeader, { color: theme.mutedColor, marginTop: 22 }]}>RESOURCES</Text>
         <View style={[styles.listGroup, { borderColor: theme.borderColor }]}>
-          <ResourceRow
-            label="Mermaid.js"
-            size={resourceSizes.mermaid}
-            downloading={resourceLoading}
-            onDownload={handleDownloadResources}
-            onDelete={handleDeleteResources}
-            theme={theme}
-          />
-          <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.borderColor, marginLeft: 20 }} />
-          <ResourceRow
-            label="KaTeX"
-            size={resourceSizes.katex}
-            downloading={resourceLoading}
-            onDownload={handleDownloadResources}
-            onDelete={handleDeleteResources}
-            theme={theme}
-          />
-          <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.borderColor, marginLeft: 20 }} />
-          <ResourceRow
-            label="ECharts"
-            size={resourceSizes.echarts}
-            downloading={resourceLoading}
-            onDownload={handleDownloadResources}
-            onDelete={handleDeleteResources}
-            theme={theme}
-          />
-          <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.borderColor, marginLeft: 20 }} />
-          <View style={{ flexDirection: 'row', paddingVertical: 10, paddingHorizontal: 16, gap: 10 }}>
-            <TouchableOpacity
-              onPress={handleDownloadResources}
-              disabled={resourceLoading}
-              style={{ flex: 1, backgroundColor: theme.accentColor, borderRadius: 8, paddingVertical: 10, alignItems: 'center', opacity: resourceLoading ? 0.5 : 1 }}
-            >
-              {resourceLoading ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Download All</Text>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={handleDeleteResources}
-              disabled={resourceLoading}
-              style={{ borderWidth: 1, borderColor: '#c0392b', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16, alignItems: 'center' }}
-            >
-              <Text style={{ color: '#c0392b', fontWeight: '600', fontSize: 14 }}>Delete All</Text>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity style={styles.listRow} onPress={() => setResourceModalVisible(true)}>
+            <Ionicons name="cloud-download-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
+            <Text style={[styles.listRowLabel, { color: theme.textColor }]}>Offline Resources</Text>
+            <View style={{ flex: 1 }} />
+            <Text style={[styles.listRowValue, { color: resourceSizes.mermaid > 0 ? theme.accentColor : theme.mutedColor }]} numberOfLines={1}>
+              {resourceSizes.mermaid > 0 ? 'Cached' : 'Not cached'}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.mutedColor} style={{ marginLeft: 6 }} />
+          </TouchableOpacity>
         </View>
       </ScrollView>
 
@@ -1483,6 +1449,33 @@ export default function SettingsScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Resource manager modal */}
+      <Modal visible={resourceModalVisible} transparent animationType="fade" onRequestClose={() => setResourceModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: theme.borderColor }]}>
+              <Text style={[styles.modalTitle, { color: theme.headingColor }]}>Offline Resources</Text>
+              <TouchableOpacity onPress={() => setResourceModalVisible(false)}>
+                <Text style={[styles.modalClose, { color: theme.mutedColor }]}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ maxHeight: 400 }} contentContainerStyle={{ paddingBottom: 8 }}>
+              {Object.keys(RESOURCE_INFO).map((key, i) => (
+                <ResourceRow
+                  key={key}
+                  resourceKey={key}
+                  size={resourceSizes[key as keyof typeof resourceSizes]}
+                  loading={resourceLoading}
+                  onDownload={handleDownloadOne}
+                  onDelete={handleDeleteOne}
+                  theme={theme}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </Animated.View>
   );
 }
@@ -1494,18 +1487,54 @@ function formatBytes(bytes: number): string {
   return (bytes / 1048576).toFixed(1) + ' MB';
 }
 
-function ResourceRow({ label, size, downloading, onDownload, onDelete, theme }: {
-  label: string; size: number; downloading: boolean;
-  onDownload: () => void; onDelete: () => void;
+const RESOURCE_INFO: Record<string, { name: string; desc: string }> = {
+  mermaid: { name: 'Mermaid', desc: 'Renders flowcharts, sequence diagrams, and more from code blocks.' },
+  katex: { name: 'KaTeX', desc: 'Renders mathematical formulas, chemical equations, and scientific notation.' },
+  echarts: { name: 'ECharts', desc: 'Renders interactive charts (bar, pie, line) from JSON configuration.' },
+};
+
+function ResourceRow({ resourceKey, size, loading, onDownload, onDelete, theme }: {
+  resourceKey: string; size: number; loading: string;
+  onDownload: (k: string) => void; onDelete: (k: string) => void;
   theme: any;
 }) {
+  const info = RESOURCE_INFO[resourceKey];
+  const isBusy = loading === resourceKey;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 20 }}>
-      <Ionicons name="document-outline" size={20} color={theme.mutedColor} style={{ marginRight: 12 }} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, color: theme.textColor }}>{label}</Text>
-        <Text style={{ fontSize: 12, color: size > 0 ? theme.accentColor : theme.mutedColor, marginTop: 2 }}>{formatBytes(size)}</Text>
+    <View>
+      <View style={{ paddingVertical: 14, paddingHorizontal: 20 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+          <Ionicons name="document-outline" size={20} color={theme.accentColor} style={{ marginRight: 10 }} />
+          <Text style={{ fontSize: 15, fontWeight: '600', color: theme.headingColor }}>{info.name}</Text>
+          <View style={{ flex: 1 }} />
+          <Text style={{ fontSize: 12, color: size > 0 ? theme.accentColor : theme.mutedColor }}>{formatBytes(size)}</Text>
+        </View>
+        <Text style={{ fontSize: 13, color: theme.mutedColor, lineHeight: 18, marginBottom: 10, marginLeft: 30 }}>{info.desc}</Text>
+        <View style={{ flexDirection: 'row', gap: 10, marginLeft: 30 }}>
+          {size > 0 ? (
+            <TouchableOpacity
+              onPress={() => onDelete(resourceKey)}
+              disabled={isBusy}
+              style={{ borderWidth: 1, borderColor: '#c0392b', borderRadius: 6, paddingVertical: 6, paddingHorizontal: 16, opacity: isBusy ? 0.5 : 1 }}
+            >
+              <Text style={{ color: '#c0392b', fontSize: 13, fontWeight: '600' }}>Delete</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              onPress={() => onDownload(resourceKey)}
+              disabled={isBusy}
+              style={{ backgroundColor: theme.accentColor, borderRadius: 6, paddingVertical: 6, paddingHorizontal: 16, opacity: isBusy ? 0.5 : 1 }}
+            >
+              {isBusy ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>Download</Text>
+              )}
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
+      <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.borderColor, marginLeft: 20 }} />
     </View>
   );
 }
