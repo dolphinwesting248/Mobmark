@@ -892,8 +892,8 @@ export default function SettingsScreen() {
                   );
                 })}
               </View>
-              {/* Disabled core row */}
-              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>Disabled — tap to enable</Text>
+              {/* Basic row */}
+              <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>Basic — tap to enable</Text>
               <View style={styles.toolChipRow}>
                 {localToolbarOrder.filter((k: ToolbarKey) => localToolbarDisabled.includes(k) && !(['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k)).map((key) => {
                   const tool = TOOLBAR_LABELS[key];
@@ -909,37 +909,31 @@ export default function SettingsScreen() {
                     </TouchableOpacity>
                   );
                 })}
+                {localToolbarOrder.filter((k: ToolbarKey) => localToolbarDisabled.includes(k) && !(['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k)).length === 0 && (
+                  <Text style={{ color: theme.mutedColor, fontSize: 13, fontStyle: 'italic' }}>No basic shortcuts disabled</Text>
+                )}
               </View>
               {/* Extensions row */}
               <Text style={[styles.toolSectionLabel, { color: theme.mutedColor, marginTop: 14 }]}>Extensions</Text>
               <View style={styles.toolChipRow}>
-                {localToolbarOrder.filter((k: ToolbarKey) => (['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k)).map((key) => {
+                {localToolbarOrder.filter((k: ToolbarKey) => (['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k) && localToolbarDisabled.includes(k)).map((key) => {
                   const tool = TOOLBAR_LABELS[key];
                   if (!tool) return null;
-                  const disabled = localToolbarDisabled.includes(key);
                   return (
                     <TouchableOpacity
                       key={key}
-                      style={[styles.toolChip, { backgroundColor: disabled ? 'transparent' : theme.accentColor + '15', borderColor: disabled ? theme.borderColor : theme.accentColor + '30' }]}
-                      onPress={() => {
-                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                        if (disabled) setLocalToolbarDisabled(localToolbarDisabled.filter(k => k !== key));
-                        else setLocalToolbarDisabled([...localToolbarDisabled, key]);
-                        setSwapSource(null);
-                      }}
-                      onLongPress={() => {
-                        if (!disabled) { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setLocalToolbarDisabled([...localToolbarDisabled, key]); setSwapSource(null); }
-                      }}
+                      style={[styles.toolChip, { backgroundColor: 'transparent', borderColor: theme.borderColor }]}
+                      onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setLocalToolbarDisabled(localToolbarDisabled.filter(k => k !== key)); setSwapSource(null); }}
                     >
-                      <Text style={[styles.toolChipText, { color: disabled ? theme.mutedColor : theme.accentColor }]}>{tool.label}</Text>
-                      {disabled ? <Ionicons name="add-circle-outline" size={14} color={theme.mutedColor} style={{ marginLeft: 4 }} /> : null}
+                      <Text style={[styles.toolChipText, { color: theme.mutedColor }]}>{tool.label}</Text>
+                      <Ionicons name="add-circle-outline" size={14} color={theme.mutedColor} style={{ marginLeft: 4 }} />
                     </TouchableOpacity>
                   );
                 })}
+                {localToolbarOrder.filter((k: ToolbarKey) => (['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).includes(k) && localToolbarDisabled.includes(k)).length === 0 && (
+                  <Text style={{ color: theme.mutedColor, fontSize: 13, fontStyle: 'italic' }}>No extensions disabled</Text>
+                )}
               </View>
-              {localToolbarDisabled.length === 0 && (['mermaid','echarts','dot','csv','abc','pagebreak','table','editTable'] as ToolbarKey[]).every(k => !localToolbarDisabled.includes(k)) && (
-                <Text style={{ color: theme.mutedColor, fontSize: 13, fontStyle: 'italic', textAlign: 'center', marginTop: 8 }}>All shortcuts enabled</Text>
-              )}
             </ScrollView>
           </View>
         </View>
