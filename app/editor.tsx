@@ -12,7 +12,6 @@ import {
   Modal,
   ScrollView,
   ActivityIndicator,
-  Image,
 } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -75,6 +74,7 @@ export default function EditorScreen() {
   const [tableEditTables, setTableEditTables] = useState<string[]>([]);
   const [imageViewSrc, setImageViewSrc] = useState('');
   const [imageViewAlt, setImageViewAlt] = useState('');
+  const [mermaidViewSvg, setMermaidViewSvg] = useState('');
   const [modeSwitching, setModeSwitching] = useState(false);
   const [aiPanelVisible, setAiPanelVisible] = useState(false);
   const [aiContextText, setAiContextText] = useState('');
@@ -213,6 +213,8 @@ export default function EditorScreen() {
       } else if (data.type === 'imageView' && data.src) {
         setImageViewSrc(data.src);
         setImageViewAlt(data.alt || '');
+      } else if (data.type === 'mermaidView' && data.svg) {
+        setMermaidViewSvg(data.svg);
       } else if (typeof data.scrollY === 'number') {
         webViewScrollYRef.current = data.scrollY;
         if (typeof data.progress === 'number') setReadProgress(data.progress);
@@ -819,19 +821,42 @@ export default function EditorScreen() {
         onClose={() => setTableEditVisible(false)}
       />
 
-      {/* Image viewer modal */}
+      {/* Image viewer modal — WebView for pinch-zoom + theme bg */}
       <Modal visible={!!imageViewSrc} transparent animationType="fade" onRequestClose={() => setImageViewSrc('')}>
-        <TouchableOpacity style={styles.imageOverlay} activeOpacity={1} onPress={() => setImageViewSrc('')}>
-          <Image source={{ uri: imageViewSrc }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+        <View style={[styles.imageOverlay, { backgroundColor: theme.bgColor }]}>
+          <TouchableOpacity style={styles.imageCloseBtn} onPress={() => setImageViewSrc('')}>
+            <Ionicons name="close-circle" size={32} color={theme.mutedColor} />
+          </TouchableOpacity>
           {imageViewAlt ? (
-            <View style={styles.imageAltBar}>
-              <Text style={styles.imageAltText} numberOfLines={2}>{imageViewAlt}</Text>
+            <View style={[styles.imageAltBar, { backgroundColor: theme.bgColor + 'cc' }]}>
+              <Text style={[styles.imageAltText, { color: theme.mutedColor }]} numberOfLines={2}>{imageViewAlt}</Text>
             </View>
           ) : null}
-          <TouchableOpacity style={styles.imageCloseBtn} onPress={() => setImageViewSrc('')}>
-            <Ionicons name="close-circle" size={32} color="rgba(255,255,255,0.8)" />
+          <WebView
+            source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes"><style>*{margin:0;padding:0}body{background:${theme.bgColor};display:flex;align-items:center;justify-content:center;min-height:100vh}img{max-width:100%;max-height:100vh;object-fit:contain}</style></head><body><img src="${imageViewSrc}" /></body></html>` }}
+            style={{ flex: 1, backgroundColor: theme.bgColor }}
+            originWhitelist={['*']}
+            allowFileAccess
+            scrollEnabled
+            showsVerticalScrollIndicator={false}
+          />
+        </View>
+      </Modal>
+
+      {/* Mermaid diagram viewer */}
+      <Modal visible={!!mermaidViewSvg} transparent animationType="fade" onRequestClose={() => setMermaidViewSvg('')}>
+        <View style={[styles.mermaidOverlay, { backgroundColor: theme.bgColor }]}>
+          <TouchableOpacity style={styles.mermaidCloseBtn} onPress={() => setMermaidViewSvg('')}>
+            <Ionicons name="close-circle" size={32} color={theme.mutedColor} />
           </TouchableOpacity>
-        </TouchableOpacity>
+          <WebView
+            source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes"><style>body{margin:0;background:${theme.bgColor};display:flex;align-items:center;justify-content:center;min-height:100vh}.mermaid-container{width:100%;padding:16px;box-sizing:border-box}.mermaid-container svg{max-width:100%;height:auto}</style></head><body><div class="mermaid-container">${mermaidViewSvg}</div></body></html>` }}
+            style={{ flex: 1, backgroundColor: theme.bgColor }}
+            originWhitelist={['*']}
+            scrollEnabled
+            showsVerticalScrollIndicator={false}
+          />
+        </View>
       </Modal>
 
       <PromptModal
@@ -899,10 +924,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,
   },
-  imageOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center' },
-  imageAltBar: { position: 'absolute', bottom: 40, left: 20, right: 20, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },
-  imageAltText: { color: 'rgba(255,255,255,0.85)', fontSize: 14, textAlign: 'center' },
+  imageOverlay: { flex: 1 },
+  imageAltBar: { position: 'absolute', bottom: 40, left: 20, right: 20, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },
+  imageAltText: { fontSize: 14, textAlign: 'center' },
   imageCloseBtn: { position: 'absolute', top: 48, right: 16, zIndex: 10 },
+  mermaidOverlay: { flex: 1 },
+  mermaidCloseBtn: { position: 'absolute', top: 48, right: 16, zIndex: 10 },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16, paddingVertical: 4,

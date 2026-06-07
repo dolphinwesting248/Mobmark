@@ -19,7 +19,9 @@ import { useTheme } from "../hooks/useTheme";
 import { useApp } from "../context/AppContext";
 import { AIMessage, AISession } from "../types";
 import { chatStream } from "../services/ai.service";
-import { markdownToHTML, KATEX_CSS } from "../services/markdown.service";
+import { markdownToHTML } from "../services/markdown.service";
+import { mermaidUrl } from "../services/mermaid-cache.service";
+import { katexStyleTag } from "../services/katex-cache.service";
 import {
   createSession,
   loadSessions,
@@ -34,7 +36,21 @@ function buildChatHTML(theme: any, messages: { role: string; content: string }[]
     const align = isUser ? 'flex-end' : 'flex-start';
     return `<div style="display:flex;justify-content:${align};margin-bottom:12px"><div style="max-width:88%;background:${bubbleColor};border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.55;color:${theme.textColor};word-break:break-word">${body}</div></div>`;
   }).join('');
-  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>${KATEX_CSS}</style><style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px 14px;color:${theme.textColor};background:${theme.bgColor}}a{color:${theme.accentColor};word-break:break-word;overflow-wrap:break-word}code{background:${theme.codeBgColor || 'rgba(128,128,128,0.12)'};padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:${theme.codeBgColor || 'rgba(128,128,128,0.12)'};padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;-webkit-overflow-scrolling:touch}td,th{border:1px solid ${theme.borderColor};padding:6px 10px;white-space:nowrap}td:last-child,th:last-child{white-space:normal}img{max-width:100%}ul,ol{padding-left:20px}.page-section{display:block!important}.katex-display{overflow-x:auto;overflow-y:hidden}.katex{font-size:1em!important}</style></head><body>${rows}</body></html>`;
+  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">${katexStyleTag()}<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:10px 14px;color:${theme.textColor};background:${theme.bgColor}}a{color:${theme.accentColor};word-break:break-word;overflow-wrap:break-word}code{background:${theme.codeBgColor || 'rgba(128,128,128,0.12)'};padding:2px 6px;border-radius:4px;font-size:0.9em}pre{background:${theme.codeBgColor || 'rgba(128,128,128,0.12)'};padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:0.85em;white-space:pre-wrap}pre code{background:transparent;padding:0}blockquote{border-left:3px solid ${theme.borderColor};margin:8px 0;padding-left:14px;color:${theme.mutedColor}}table{display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;-webkit-overflow-scrolling:touch}td,th{border:1px solid ${theme.borderColor};padding:6px 10px;white-space:nowrap}td:last-child,th:last-child{white-space:normal}img{max-width:100%}ul,ol{padding-left:20px}.page-section{display:block!important}.katex-display{overflow-x:auto;overflow-y:hidden}.katex{font-size:1em!important}.mermaid-container{text-align:center;overflow-x:auto;padding:12px 0;margin:8px 0;cursor:pointer;-webkit-tap-highlight-color:rgba(128,128,128,0.15)}.mermaid-container svg{max-width:100%;height:auto}.mermaid-container:active{opacity:0.85}
+/* Syntax highlight — theme-aware */
+.hljs-keyword,.hljs-selector-tag,.hljs-literal{color:#d73a49}
+.hljs-string,.hljs-regexp,.hljs-addition{color:#22863a}
+.hljs-comment,.hljs-quote,.hljs-deletion{color:${theme.mutedColor}}
+.hljs-number,.hljs-variable,.hljs-template-variable{color:#005cc5}
+.hljs-built_in,.hljs-title.class_{color:#6f42c1}
+.hljs-function .hljs-title,.hljs-title.function_{color:#6f42c1}
+.hljs-tag{color:#22863a}
+.hljs-emphasis{font-style:italic}
+.hljs-strong{font-weight:bold}
+.hljs-symbol,.hljs-bullet,.hljs-link,.hljs-subst,.hljs-params{color:#e36209}
+.hljs-meta{color:${theme.mutedColor}}
+.hljs-attr,.hljs-attribute{color:${theme.accentColor}}
+</style></head><body>${rows}<script>(function(){var blocks=document.querySelectorAll('pre code.language-mermaid');if(!blocks.length)return;var s=document.createElement('script');s.src='${mermaidUrl()}';s.onload=function(){var st=getComputedStyle(document.documentElement);var bg=st.getPropertyValue('--bg-color').trim()||'#fff';var text=st.getPropertyValue('--text-color').trim()||'#333';var accent=st.getPropertyValue('--accent-color').trim()||st.getPropertyValue('--link-color').trim()||st.getPropertyValue('--primary-color').trim()||'#bc6a3a';var border=st.getPropertyValue('--border-color').trim()||'#ddd';var codeBg=st.getPropertyValue('--code-bg-color').trim()||'rgba(128,128,128,0.08)';mermaid.initialize({startOnLoad:false,theme:'base',themeVariables:{lineColor:border,primaryColor:accent+'30',primaryTextColor:text,primaryBorderColor:accent,secondaryColor:bg,tertiaryColor:codeBg,background:bg,mainBkg:bg,nodeBorder:border,clusterBkg:bg,clusterBorder:border,titleColor:text,edgeLabelBackground:bg,nodeTextColor:text}});blocks.forEach(function(el,i){try{var code=el.textContent||'';code=code.replace(/(\\w+)\\[([^\\]]*[\\^<>|][^\\]]*)\\]/g,function(m,id,label){return label.startsWith('\"')?m:id+'[\"'+label+'\"]'});code=code.replace(/(\\w+)\\{([^\\}]*[\\^<>|][^\\}]*)\\}/g,function(m,id,label){return label.startsWith('\"')?m:id+'{\"'+label+'\"}'});code=code.replace(/(\\w+)\\(([^\\)]*[\\^<>|][^\\)]*)\\)/g,function(m,id,label){return label.startsWith('\"')?m:id+'(\"'+label+'\")'});mermaid.render('mermaid-diagram-'+i,code).then(function(r){var c=document.createElement('div');c.className='mermaid-container';c.innerHTML=r.svg;var pre=el.parentElement;if(pre&&pre.tagName==='PRE')pre.parentNode.replaceChild(c,pre)}).catch(function(){})}catch(e){}})};s.onerror=function(){};document.head.appendChild(s)})();</script></body></html>`;
 }
 
 function escapeHTML(s: string): string {
@@ -146,6 +162,8 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
           "- Inline math: $...$ (e.g. $a^2+b^2=c^2$). NEVER use \\(...\\).\n" +
           "- Display math: $$...$$ on its own line. NEVER use \\[...\\].\n" +
           "- No spaces inside $ delimiters: $x+1$ not $ x+1 $.\n" +
+          "- For Mermaid diagrams: wrap node labels in double quotes if they contain ^ <> [] {} () or | characters.\n" +
+          "  Example: A[\"a^2 + b^2\"] not A[a^2 + b^2].\n" +
           "Use the provided context to answer accurately.",
       },
     ];
@@ -335,6 +353,7 @@ export function AIChatPanel({ visible, fileUri, contextText, onClose }: Props) {
             style={[styles.msgList, { backgroundColor: theme.bgColor }]}
             scrollEnabled={true}
             originWhitelist={["*"]}
+            allowFileAccess
             showsVerticalScrollIndicator={false}
             onMessage={onChatMessage}
             onLoadEnd={restoreScroll}

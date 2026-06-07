@@ -10,12 +10,13 @@ interface Props {
   count: number;
   allFiles: boolean; // true = no folders in selection
   onToggleSync: () => void;
+  onSyncNow: () => void;
   onDelete: () => void;
   onMove: () => void;
   onClose: () => void;
 }
 
-export function BulkContextMenu({ visible, count, allFiles, onToggleSync, onDelete, onMove, onClose }: Props) {
+export function BulkContextMenu({ visible, count, allFiles, onToggleSync, onSyncNow, onDelete, onMove, onClose }: Props) {
   const { theme } = useTheme();
 
   return (
@@ -31,6 +32,10 @@ export function BulkContextMenu({ visible, count, allFiles, onToggleSync, onDele
               <TouchableOpacity style={styles.row} onPress={onToggleSync}>
                 <Ionicons name="cloud-outline" size={20} color={theme.mutedColor} style={styles.icon} />
                 <Text style={[styles.rowText, { color: theme.textColor }]}>Toggle Sync</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.row} onPress={onSyncNow}>
+                <Ionicons name="cloud-upload-outline" size={20} color={theme.mutedColor} style={styles.icon} />
+                <Text style={[styles.rowText, { color: theme.textColor }]}>Sync now</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.row} onPress={onMove}>
                 <Ionicons name="move-outline" size={20} color={theme.mutedColor} style={styles.icon} />

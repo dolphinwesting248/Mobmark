@@ -13,6 +13,9 @@ import {
 } from '../types';
 import { loadThemes, saveThemes, getActiveThemeId, setActiveThemeId } from '../services/theme.service';
 import { ensureMobmarkDir } from '../services/file.service';
+import { initMermaidCache } from '../services/mermaid-cache.service';
+import { initKatexCache } from '../services/katex-cache.service';
+import * as FileSystem from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LIGHT_CSS } from '../themes/default';
 import { DARK_CSS } from '../themes/dark';
@@ -23,6 +26,11 @@ interface AppContextValue {
   state: AppState;
   dispatch: React.Dispatch<AppAction>;
   actions: AppActions;
+  cachePrompt: boolean;
+  cacheDownloading: boolean;
+  cacheProgress: { done: number; total: number };
+  onDownloadCaches: () => void;
+  onSkipCaches: () => void;
 }
 
 interface AppActions {
@@ -67,12 +75,59 @@ function reducer(state: AppState, action: AppAction): AppState {
   }
 }
 
+const MERMAID_CACHE_FILE = FileSystem.cacheDirectory + 'mermaid.min.js';
+const KATEX_CACHE_FILE = FileSystem.cacheDirectory + 'katex/katex.min.css';
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
+  const [cachePrompt, setCachePrompt] = React.useState(false);
+  const [cacheDownloading, setCacheDownloading] = React.useState(false);
+  const [cacheProgress, setCacheProgress] = React.useState({ done: 0, total: 1 });
+
+  const checkCaches = async () => {
+    try {
+      const [mInfo, kInfo] = await Promise.all([
+        FileSystem.getInfoAsync(MERMAID_CACHE_FILE),
+        FileSystem.getInfoAsync(KATEX_CACHE_FILE),
+      ]);
+      if (!mInfo.exists || !kInfo.exists) {
+        setCachePrompt(true);
+      } else {
+        // All cached — init in background to verify integrity
+        initMermaidCache();
+        initKatexCache();
+      }
+    } catch {}
+  };
+
+  const handleDownloadCaches = async () => {
+    setCacheDownloading(true);
+    setCacheProgress({ done: 0, total: 1 });
+    let mDone = 0, mTotal = 0, kDone = 0, kTotal = 0;
+    try {
+      await initMermaidCache((d, t) => {
+        mDone = d; mTotal = t;
+        setCacheProgress({ done: mDone + kDone, total: mTotal + kTotal });
+      });
+      await initKatexCache((d, t) => {
+        kDone = d; kTotal = t;
+        setCacheProgress({ done: mDone + kDone, total: mTotal + kTotal });
+      });
+    } catch {} finally {
+      setCacheDownloading(false);
+      setCachePrompt(false);
+    }
+  };
+
+  const handleSkipCaches = () => {
+    setCachePrompt(false);
+    // CDN fallback used automatically by mermaidUrl()/katexStyleTag()
+  };
 
   useEffect(() => {
     const init = async () => {
       await ensureMobmarkDir();
+      await checkCaches();
 
       let themes = await loadThemes();
 
@@ -173,7 +228,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AppContext.Provider value={{ state, dispatch, actions }}>
+    <AppContext.Provider value={{ state, dispatch, actions, cachePrompt, cacheDownloading, cacheProgress, onDownloadCaches: handleDownloadCaches, onSkipCaches: handleSkipCaches }}>
       {children}
     </AppContext.Provider>
   );

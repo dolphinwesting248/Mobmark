@@ -17,11 +17,12 @@ interface Props {
   onDelete: () => void;
   onTogglePin: () => void;
   onToggleSync: () => void;
+  onSyncNow: () => void;
   onSelect: () => void;
   onClose: () => void;
 }
 
-export function FileContextMenu({ visible, fileName, isDirectory, isPinned, syncEnabled, onRename, onMove, onShare, onDelete, onTogglePin, onToggleSync, onSelect, onClose }: Props) {
+export function FileContextMenu({ visible, fileName, isDirectory, isPinned, syncEnabled, onRename, onMove, onShare, onDelete, onTogglePin, onToggleSync, onSyncNow, onSelect, onClose }: Props) {
   const { theme } = useTheme();
 
   return (
@@ -46,6 +47,13 @@ export function FileContextMenu({ visible, fileName, isDirectory, isPinned, sync
             <TouchableOpacity style={styles.row} onPress={onToggleSync}>
               <Ionicons name={syncEnabled ? 'cloud-done' : 'cloud-outline'} size={20} color={syncEnabled ? theme.accentColor : theme.mutedColor} style={styles.icon} />
               <Text style={[styles.rowText, { color: syncEnabled ? theme.accentColor : theme.textColor }]}>{syncEnabled ? 'Syncing' : 'Enable sync'}</Text>
+            </TouchableOpacity>
+          )}
+
+          {!isDirectory && (
+            <TouchableOpacity style={styles.row} onPress={onSyncNow}>
+              <Ionicons name="cloud-upload-outline" size={20} color={theme.mutedColor} style={styles.icon} />
+              <Text style={[styles.rowText, { color: theme.textColor }]}>Sync now</Text>
             </TouchableOpacity>
           )}
 

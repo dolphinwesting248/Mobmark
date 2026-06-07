@@ -31,9 +31,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { scanDirectory, readFile, createFile, createFolder, deleteFile, renameFile, importFile, moveFile, getShareableUri, ensureMobmarkDir, addRecentFile, removeRecentFile, clearRecentFiles, loadRecentFiles, updateRenamedFile } from '../../src/services/file.service';
 import { MoveFileModal } from '../../src/components/MoveFileModal';
 import { FileInfo, CurrentFile } from '../../src/types';
+import { createWebDAVProvider } from '../../src/services/sync.webdav';
+import { createRestProvider } from '../../src/services/sync.rest';
+import { SyncProvider } from '../../src/services/sync.provider';
 
 const PINNED_KEY = 'mobmark_pinned_files';
 const SYNC_ENABLED_KEY = 'mobmark_sync_enabled';
+const FILE_SORT_KEY = 'mobmark_file_sort';
+
+type SortBy = 'name' | 'date' | 'size';
+type SortOrder = 'asc' | 'desc';
 
 export default function FileListScreen() {
   const { state, actions } = useApp();
@@ -63,6 +70,7 @@ export default function FileListScreen() {
   const [contextMenuTarget, setContextMenuTarget] = useState<FileInfo | null>(null);
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<FileInfo | null>(null);
   const [moveTarget, setMoveTarget] = useState<FileInfo | null>(null);
+  const [bulkMoveUris, setBulkMoveUris] = useState<string[] | null>(null);
   const [prompt, setPrompt] = useState<{ title: string; message: string; level: 'info' | 'warning' | 'error' } | null>(null);
   const [searchVisible, setSearchVisible] = useState(false);
   const [recentVisible, setRecentVisible] = useState(false);
@@ -79,6 +87,8 @@ export default function FileListScreen() {
   const [recentFiles, setRecentFiles] = useState<Array<{uri:string;name:string;time:number}>>([]);
   const [pinnedUris, setPinnedUris] = useState<Set<string>>(new Set());
   const [syncEnabledUris, setSyncEnabledUris] = useState<Set<string>>(new Set());
+  const [sortBy, setSortBy] = useState<SortBy>('name');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   const [selecting, setSelecting] = useState(false);
   const [selectedUris, setSelectedUris] = useState<Set<string>>(new Set());
   const [bulkCtxMenuVisible, setBulkCtxMenuVisible] = useState(false);
@@ -205,7 +215,24 @@ export default function FileListScreen() {
     } catch { setPinnedUris(new Set()); }
   }, []);
 
-  useEffect(() => { loadPinned(); loadSyncEnabled(); }, []);
+  useEffect(() => { loadPinned(); loadSyncEnabled(); loadSortPref(); }, []);
+
+  const loadSortPref = useCallback(async () => {
+    try {
+      const raw = await AsyncStorage.getItem(FILE_SORT_KEY);
+      if (raw) {
+        const { by, order } = JSON.parse(raw);
+        if (by) setSortBy(by);
+        if (order) setSortOrder(order);
+      }
+    } catch {}
+  }, []);
+
+  const saveSortPref = useCallback(async (by: SortBy, order: SortOrder) => {
+    setSortBy(by);
+    setSortOrder(order);
+    await AsyncStorage.setItem(FILE_SORT_KEY, JSON.stringify({ by, order }));
+  }, []);
 
   const loadSyncEnabled = useCallback(async () => {
     try {
@@ -279,8 +306,41 @@ export default function FileListScreen() {
 
   const handleBulkMove = useCallback(() => {
     setBulkCtxMenuVisible(false);
-    setPrompt({ title: 'Info', message: 'Move not available for bulk selection yet.', level: 'info' });
-  }, []);
+    setBulkMoveUris([...selectedUris]);
+  }, [selectedUris]);
+
+  const handleBulkMoveExecute = useCallback(async (targetDir: string) => {
+    const uris = bulkMoveUris;
+    setBulkMoveUris(null);
+    if (!uris || uris.length === 0) return;
+    let ok = 0;
+    let fail = 0;
+    for (const uri of uris) {
+      try {
+        const name = uri.split('/').pop() || 'file';
+        const newUri = targetDir.replace(/\/$/, '') + '/' + name;
+        if (newUri === uri) { ok++; continue; }
+        await moveFile(uri, targetDir);
+        if (pinnedUris.has(uri)) {
+          const next = new Set(pinnedUris); next.delete(uri); next.add(newUri);
+          setPinnedUris(next);
+          await AsyncStorage.setItem(PINNED_KEY, JSON.stringify([...next]));
+        }
+        if (syncEnabledUris.has(uri)) {
+          const next = new Set(syncEnabledUris); next.delete(uri); next.add(newUri);
+          setSyncEnabledUris(next);
+          await AsyncStorage.setItem(SYNC_ENABLED_KEY, JSON.stringify([...next]));
+        }
+        ok++;
+      } catch { fail++; }
+    }
+    setSelectedUris(new Set());
+    setSelecting(false);
+    loadFiles();
+    if (fail > 0) {
+      setPrompt({ title: 'Move', message: `${ok} moved, ${fail} failed.`, level: 'warning' });
+    }
+  }, [bulkMoveUris, pinnedUris, syncEnabledUris]);
 
   const handleContextSelect = () => {
     const file = contextMenuTarget;
@@ -384,6 +444,76 @@ export default function FileListScreen() {
     setContextMenuTarget(null);
   };
 
+  const buildProvider = useCallback((): SyncProvider | null => {
+    const prefs = state.preferences;
+    if (prefs.syncProviderType === 'rest') {
+      if (!prefs.restConfig?.url || !prefs.restConfig?.token) return null;
+      return createRestProvider(prefs.restConfig);
+    }
+    if (!prefs.webdavConfig?.url || !prefs.webdavConfig?.username || !prefs.webdavConfig?.password) return null;
+    return createWebDAVProvider(prefs.webdavConfig);
+  }, [state.preferences]);
+
+  const handleContextSyncNow = useCallback(async () => {
+    const file = contextMenuTarget;
+    if (!file) return;
+    setContextMenuTarget(null);
+    const provider = buildProvider();
+    if (!provider) {
+      setPrompt({ title: 'Sync', message: 'No sync provider configured. Set up cloud sync in Settings first.', level: 'warning' });
+      return;
+    }
+    const root = mobmarkRootRef.current;
+    const rp = file.uri.replace(root, '').replace(/^\//, '');
+    setLoadingFile(true);
+    try {
+      const ok = await provider.uploadFile(file.uri, rp);
+      if (ok) {
+        setPrompt({ title: 'Sync', message: `"${file.name}" uploaded.`, level: 'info' });
+      } else {
+        setPrompt({ title: 'Sync failed', message: `Could not upload "${file.name}".`, level: 'error' });
+      }
+    } catch {
+      setPrompt({ title: 'Sync failed', message: `Upload error for "${file.name}".`, level: 'error' });
+    } finally {
+      setLoadingFile(false);
+    }
+  }, [contextMenuTarget, buildProvider]);
+
+  const handleBulkSyncNow = useCallback(async () => {
+    const provider = buildProvider();
+    if (!provider) {
+      setPrompt({ title: 'Sync', message: 'No sync provider configured. Set up cloud sync in Settings first.', level: 'warning' });
+      setBulkCtxMenuVisible(false);
+      return;
+    }
+    setBulkCtxMenuVisible(false);
+    const uris = [...selectedUris].filter(uri => {
+      const f = files.find(x => x.uri === uri);
+      return f && !f.isDirectory;
+    });
+    if (uris.length === 0) return;
+    const root = mobmarkRootRef.current;
+    setLoadingFile(true);
+    let ok = 0;
+    let fail = 0;
+    for (const uri of uris) {
+      const rp = uri.replace(root, '').replace(/^\//, '');
+      try {
+        const uploaded = await provider.uploadFile(uri, rp);
+        if (uploaded) ok++; else fail++;
+      } catch { fail++; }
+    }
+    setLoadingFile(false);
+    setSelectedUris(new Set());
+    setSelecting(false);
+    if (fail === 0) {
+      setPrompt({ title: 'Sync', message: `${ok} file(s) uploaded.`, level: 'info' });
+    } else {
+      setPrompt({ title: 'Sync', message: `${ok} uploaded, ${fail} failed.`, level: 'warning' });
+    }
+  }, [selectedUris, files, buildProvider]);
+
   const handleContextShare = async () => {
     const file = contextMenuTarget;
     if (!file) return;
@@ -396,13 +526,16 @@ export default function FileListScreen() {
     }
   };
 
-  // Sort: pinned folders → pinned files → unpinned folders → unpinned files
+  // Sort: pinned → unpinned, folders → files, then by sortBy/sortOrder
+  const dir = sortOrder === 'asc' ? 1 : -1;
   const sortedFiles = [...files].sort((a, b) => {
     const aPin = pinnedUris.has(a.uri) ? 0 : 1;
     const bPin = pinnedUris.has(b.uri) ? 0 : 1;
     if (aPin !== bPin) return aPin - bPin;
     if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
-    return a.name.localeCompare(b.name);
+    if (sortBy === 'date') return (a.lastModified - b.lastModified) * dir;
+    if (sortBy === 'size') return (a.size - b.size) * dir;
+    return a.name.localeCompare(b.name) * dir;
   });
   const pinnedItems = sortedFiles.filter(f => pinnedUris.has(f.uri));
   const unpinnedItems = sortedFiles.filter(f => !pinnedUris.has(f.uri));
@@ -542,6 +675,22 @@ export default function FileListScreen() {
                 </Text>
               </View>
             </ScrollView>
+            <TouchableOpacity
+              onPress={() => {
+                const next: SortBy = sortBy === 'name' ? 'date' : sortBy === 'date' ? 'size' : 'name';
+                saveSortPref(next, sortOrder);
+              }}
+              onLongPress={() => {
+                const nextOrder: SortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+                saveSortPref(sortBy, nextOrder);
+              }}
+              style={{ flexDirection: 'row', alignItems: 'center', marginRight: 14 }}
+            >
+              <Ionicons name={sortOrder === 'asc' ? 'arrow-up' : 'arrow-down'} size={14} color={colors.muted} />
+              <Text style={{ fontSize: 12, color: colors.muted, marginLeft: 2, fontWeight: '600' }}>
+                {sortBy === 'name' ? 'Name' : sortBy === 'date' ? 'Date' : 'Size'}
+              </Text>
+            </TouchableOpacity>
             <TouchableOpacity onPress={() => setRecentVisible(true)} style={{ marginRight: 14 }}>
               <Ionicons name="time-outline" size={20} color={colors.muted} />
             </TouchableOpacity>
@@ -610,14 +759,14 @@ export default function FileListScreen() {
           pointerEvents={fabOpen ? 'auto' : 'none'}
           style={[styles.fabGroup, { bottom: insets.bottom + 140 }, { opacity: fabAnimOpacity, transform: [{ translateY: fabAnimY }] }]}
         >
-          <TouchableOpacity style={styles.fabMini} onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}>
-            <Ionicons name="document-text-outline" size={22} color="#6b625a" />
+          <TouchableOpacity style={[styles.fabMini, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={() => { setFabOpen(false); setShowNewFileInput(true); }}>
+            <Ionicons name="document-text-outline" size={22} color={colors.muted} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.fabMini} onPress={() => { setFabOpen(false); setShowNewFolderInput(true); }}>
-            <Ionicons name="folder-open-outline" size={22} color="#6b625a" />
+          <TouchableOpacity style={[styles.fabMini, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={() => { setFabOpen(false); setShowNewFolderInput(true); }}>
+            <Ionicons name="folder-open-outline" size={22} color={colors.muted} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.fabMini} onPress={handleImport}>
-            <Ionicons name="download-outline" size={22} color="#6b625a" />
+          <TouchableOpacity style={[styles.fabMini, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={handleImport}>
+            <Ionicons name="download-outline" size={22} color={colors.muted} />
           </TouchableOpacity>
         </Animated.View>
         <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 76, backgroundColor: colors.accent }]} onPress={() => setFabOpen(!fabOpen)}>
@@ -705,6 +854,16 @@ export default function FileListScreen() {
         onClose={() => setMoveTarget(null)}
       />
 
+      <MoveFileModal
+        visible={!!bulkMoveUris}
+        sourceUri={bulkMoveUris?.[0] ?? ''}
+        sourceName=""
+        bulkCount={bulkMoveUris?.length ?? 0}
+        bulkUris={bulkMoveUris ?? undefined}
+        onMove={handleBulkMoveExecute}
+        onClose={() => setBulkMoveUris(null)}
+      />
+
       <FileContextMenu
         visible={!!contextMenuTarget}
         fileName={contextMenuTarget?.name ?? ''}
@@ -717,6 +876,7 @@ export default function FileListScreen() {
         onDelete={handleContextDelete}
         onTogglePin={handleContextPin}
         onToggleSync={handleContextSyncToggle}
+        onSyncNow={handleContextSyncNow}
         onSelect={handleContextSelect}
         onClose={() => setContextMenuTarget(null)}
       />
@@ -726,6 +886,7 @@ export default function FileListScreen() {
         count={selectedUris.size}
         allFiles={selectedAllFiles}
         onToggleSync={handleBulkToggleSync}
+        onSyncNow={handleBulkSyncNow}
         onDelete={handleBulkDelete}
         onMove={handleBulkMove}
         onClose={() => setBulkCtxMenuVisible(false)}
@@ -802,7 +963,7 @@ const styles = StyleSheet.create({
   dirPath: { fontSize: 12, color: '#72695e', marginLeft: 8 },
   fabOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.15)', zIndex: 1 },
   fabGroup: { position: 'absolute', right: 30, zIndex: 2, alignItems: 'flex-end', gap: 10 },
-  fabMini: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fcfaf7', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#ddd5ca', elevation: 3 },
+  fabMini: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center', borderWidth: 1, elevation: 3 },
   fab: { position: 'absolute', right: 24, width: 56, height: 56, borderRadius: 28, backgroundColor: '#bc6a3a', justifyContent: 'center', alignItems: 'center', elevation: 4, zIndex: 2 },
   modalOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.4)' },
   modalContent: { backgroundColor: '#fff', borderRadius: 12, padding: 24, width: '80%', maxWidth: 340 },

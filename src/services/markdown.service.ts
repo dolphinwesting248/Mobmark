@@ -34,9 +34,7 @@ hljs.registerLanguage('md', markdown);
 hljs.registerLanguage('yaml', yaml);
 hljs.registerLanguage('yml', yaml);
 import katex from 'katex';
-import { KATEX_CSS } from './katex-css';
 
-export { KATEX_CSS };
 marked.use(markedHighlight({
   langPrefix: 'hljs language-',
   highlight(code: string, lang: string) {

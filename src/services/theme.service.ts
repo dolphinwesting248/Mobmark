@@ -2,7 +2,8 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Theme, ThemeVariables, REQUIRED_CSS_VARS } from '../types';
-import { KATEX_CSS } from './markdown.service';
+import { mermaidUrl } from './mermaid-cache.service';
+import { katexStyleTag } from './katex-cache.service';
 
 const THEMES_KEY = 'mobmark_themes';
 const ACTIVE_THEME_KEY = 'mobmark_active_theme';
@@ -59,6 +60,10 @@ mark{background-color:var(--accent-color,var(--link-color,var(--primary-color,rg
 sup,sub{font-size:0.8em}
 .footnotes{font-size:.85em;color:var(--control-text-color,#777);border-top:1px solid var(--border-color,#ddd);margin-top:2em;padding-top:1em}
 .footnotes a{color:var(--accent-color,var(--link-color,#06c))}
+/* Mermaid diagrams */
+.mermaid-container{text-align:center;overflow-x:auto;padding:12px 0;margin:8px 0;cursor:pointer;-webkit-tap-highlight-color:rgba(128,128,128,0.15)}
+.mermaid-container svg{max-width:100%;height:auto}
+.mermaid-container:active{opacity:0.85}
 `;
 
 /** Strip Typora-specific and desktop-only CSS rules, append forced base styles */
@@ -155,7 +160,7 @@ export function buildPreviewHTML(bodyHTML: string, css: string): string {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<style>${KATEX_CSS}</style>
+${katexStyleTag()}
 <style>${css}</style>
 <style>${FORCED_CSS}</style>
 <style>
@@ -410,6 +415,66 @@ document.addEventListener('touchend', function(e) {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'contextmenu', hasSelection: true, selectedText: sel.toString()}));
   }
 });
+</script>
+<script>
+(function() {
+  var blocks = document.querySelectorAll('pre code.language-mermaid');
+  if (!blocks.length) return;
+  var script = document.createElement('script');
+  script.src = '${mermaidUrl()}';
+  script.onload = function() {
+    var style = getComputedStyle(document.documentElement);
+    var bg = style.getPropertyValue('--bg-color').trim() || '#fff';
+    var text = style.getPropertyValue('--text-color').trim() || '#333';
+    var accent = style.getPropertyValue('--accent-color').trim() || style.getPropertyValue('--link-color').trim() || style.getPropertyValue('--primary-color').trim() || '#bc6a3a';
+    var border = style.getPropertyValue('--border-color').trim() || '#ddd';
+    var codeBg = style.getPropertyValue('--code-bg-color').trim() || 'rgba(128,128,128,0.08)';
+    mermaid.initialize({ startOnLoad: false, theme: 'base', themeVariables: {
+      lineColor: border,
+      primaryColor: accent + '30',
+      primaryTextColor: text,
+      primaryBorderColor: accent,
+      secondaryColor: bg,
+      tertiaryColor: codeBg,
+      background: bg,
+      mainBkg: bg,
+      nodeBorder: border,
+      clusterBkg: bg,
+      clusterBorder: border,
+      titleColor: text,
+      edgeLabelBackground: bg,
+      nodeTextColor: text
+    }});
+    blocks.forEach(function(el, i) {
+      try {
+        var code = el.textContent || '';
+        // Fix unquoted node labels with mermaid special chars (^ <> etc.)
+        code = code.replace(/(\\w+)\\[([^\\]]*[\\^<>|][^\\]]*)\\]/g, function(m,id,label){return label.startsWith('\"')?m:id+'[\"'+label+'\"]'});
+        code = code.replace(/(\\w+)\\{([^\\}]*[\\^<>|][^\\}]*)\\}/g, function(m,id,label){return label.startsWith('\"')?m:id+'{\"'+label+'\"}'});
+        code = code.replace(/(\\w+)\\(([^\\)]*[\\^<>|][^\\)]*)\\)/g, function(m,id,label){return label.startsWith('\"')?m:id+'(\"'+label+'\")'});
+        var id = 'mermaid-diagram-' + i;
+        mermaid.render(id, code).then(function(r) {
+          var container = document.createElement('div');
+          container.className = 'mermaid-container';
+          container.innerHTML = r.svg;
+          container.addEventListener('click', function(e) {
+            e.stopPropagation();
+            var svg = container.querySelector('svg');
+            if (svg) {
+              window.ReactNativeWebView.postMessage(JSON.stringify({type:'mermaidView', svg: svg.outerHTML}));
+            }
+          });
+          var pre = el.parentElement;
+          if (pre && pre.tagName === 'PRE') {
+            pre.parentNode.replaceChild(container, pre);
+          }
+        }).catch(function() {});
+      } catch(e) {}
+    });
+  };
+  script.onerror = function() {};
+  document.head.appendChild(script);
+})();
 </script>
 </body>
 </html>`;

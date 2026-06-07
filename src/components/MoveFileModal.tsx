@@ -13,11 +13,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { FolderEntry, scanFoldersRecursive, ensureMobmarkDir } from '../services/file.service';
 import { useTheme } from '../hooks/useTheme';
 
-interface Props { visible: boolean; sourceUri: string; sourceName: string; onMove: (targetDir: string) => void; onClose: () => void; }
+interface Props {
+  visible: boolean;
+  sourceUri: string;
+  sourceName: string;
+  bulkCount?: number;       // >0 = bulk mode, show "Move N files"
+  bulkUris?: string[];      // excluded from folder filter in bulk mode
+  onMove: (targetDir: string) => void;
+  onClose: () => void;
+}
 
 const ITEM_HEIGHT = 46;
 
-export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose }: Props) {
+export function MoveFileModal({ visible, sourceUri, sourceName, bulkCount, bulkUris, onMove, onClose }: Props) {
   const { theme } = useTheme();
   const [folders, setFolders] = useState<FolderEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,10 +37,20 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
       try {
         const root = await ensureMobmarkDir();
         const all = await scanFoldersRecursive(root, root);
+        const isBulk = bulkCount && bulkCount > 1;
+        const srcSet = isBulk && bulkUris ? new Set(bulkUris.map(u => u.replace(/\/$/, ''))) : null;
         const src = sourceUri.replace(/\/$/, '');
         const filtered = all.filter(f => {
-          if (f.uri.replace(/\/$/, '') === src) return false;
-          if (f.uri.startsWith(src + '/')) return false;
+          const fNorm = f.uri.replace(/\/$/, '');
+          if (isBulk && srcSet) {
+            // Bulk: exclude selected files' own directories and subdirectories
+            if (srcSet.has(fNorm)) return false;
+            if ([...srcSet].some(s => fNorm.startsWith(s + '/'))) return false;
+            // Also exclude if any selected file is inside this folder (nonsensical move)
+            return true;
+          }
+          if (fNorm === src) return false;
+          if (fNorm.startsWith(src + '/')) return false;
           return true;
         });
         // Prepend root directory so user can move to top level
@@ -67,7 +85,7 @@ export function MoveFileModal({ visible, sourceUri, sourceName, onMove, onClose 
       <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
         <View style={[styles.menu, { backgroundColor: theme.bgColor, borderColor: theme.borderColor }]}>
           <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
-            <Text style={[styles.title, { color: theme.headingColor }]}>Move "{sourceName}"</Text>
+            <Text style={[styles.title, { color: theme.headingColor }]}>{(bulkCount && bulkCount > 1) ? `Move ${bulkCount} files` : `Move "${sourceName}"`}</Text>
             <TouchableOpacity onPress={onClose}>
               <Text style={[styles.close, { color: theme.mutedColor }]}>✕</Text>
             </TouchableOpacity>
