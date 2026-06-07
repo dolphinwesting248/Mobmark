@@ -26,6 +26,16 @@
             { "scheme": "file", "pathPattern": ".*\\.md" }
           ],
           "category": ["DEFAULT", "BROWSABLE"]
+        },
+        {
+          "action": "EDIT",
+          "data": [
+            { "scheme": "content", "mimeType": "text/markdown" },
+            { "scheme": "file", "mimeType": "text/markdown" },
+            { "scheme": "content", "pathPattern": ".*\\.md" },
+            { "scheme": "file", "pathPattern": ".*\\.md" }
+          ],
+          "category": ["DEFAULT", "BROWSABLE"]
         }
       ]
     },
