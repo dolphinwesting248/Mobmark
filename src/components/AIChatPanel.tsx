@@ -534,4 +534,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 2,
   },
+  overlay: { flex: 1, justifyContent: "center", alignItems: "center" },
+  tabModal: { width: 260, borderRadius: 14, borderWidth: 1, padding: 20 },
+  tabModalTitle: { fontSize: 16, fontWeight: "600", marginBottom: 12 },
+  tabInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15, marginBottom: 14 },
+  tabModalActions: { flexDirection: "row", justifyContent: "space-around" },
 });
