@@ -122,11 +122,15 @@ export default function EditorScreen() {
     // Write back to original content URI (from "open with" import)
     const mobmarkUri = state.currentFile.uri;
     AsyncStorage.getItem('mobmark_content_uri_map').then(raw => {
+      console.log('[persist] content_uri_map raw:', raw ? 'found' : 'not found');
       if (!raw) return;
       const map = JSON.parse(raw);
       const contentUri = map[mobmarkUri];
+      console.log('[persist] mobmarkUri:', mobmarkUri, '→ contentUri:', contentUri || 'none');
       if (contentUri) {
-        writeFile(contentUri, text).catch(() => {});
+        writeFile(contentUri, text)
+          .then(() => console.log('[persist] writeback OK'))
+          .catch(e => console.log('[persist] writeback FAIL:', e?.message));
       }
     }).catch(() => {});
   }, [state.currentFile, actions]);

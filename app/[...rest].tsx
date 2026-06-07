@@ -47,6 +47,7 @@ export default function CatchAllRoute() {
           const map = raw ? JSON.parse(raw) : {};
           map[destUri] = uri;
           await AsyncStorage.setItem(CONTENT_URI_MAP_KEY, JSON.stringify(map));
+          console.log('[catch-all] stored mapping:', destUri, '→', uri);
         } catch {}
         addRecentFile(destUri, name);
         actions.openFile({ uri: destUri, name, content });
