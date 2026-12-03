@@ -189,58 +189,6 @@ cd android && .\gradlew assembleRelease
 | AI | DeepSeek / OpenAI 兼容 API（SSE 流式） |
 | 同步 | WebDAV + REST API（多后端 provider 架构） |
 
-## 项目结构
-
-```
-app/
-  _layout.tsx                    # 根 Stack（含首次启动资源下载弹窗）
-  (tabs)/
-    _layout.tsx                  # Tab 栏
-    index.tsx                    # 文件列表
-    settings.tsx                 # 设置
-  editor.tsx                     # 编辑/预览双模式
-src/
-  types/index.ts                 # TypeScript 类型定义
-  context/AppContext.tsx         # 全局状态管理
-  services/
-    markdown.service.ts          # Markdown 解析与 HTML 生成
-    theme.service.ts             # 主题引擎 + 预览 HTML 构建
-    file.service.ts              # 文件系统操作
-    ai.service.ts                # AI 聊天流式接口
-    ai-sessions.service.ts       # AI 会话持久化
-    webdav.service.ts            # WebDAV 客户端
-    sync.provider.ts             # 同步接口定义
-    sync.webdav.ts               # WebDAV provider
-    sync.rest.ts                 # REST API provider
-    sync.service.ts              # 同步引擎
-    katex-css.ts                 # KaTeX CSS 嵌入
-    resource-registry.ts         # 统一资源注册 + 缓存工厂
-    webview-scripts.ts           # WebView 图表渲染脚本工厂
-    webview-helpers.ts           # CSS 变量链式读取工具
-  hooks/useTheme.ts              # 主题 Hook
-  components/
-    EditorToolbar.tsx            # 编辑工具栏
-    AIChatPanel.tsx              # AI 对话面板
-    OutlineModal.tsx             # 大纲侧边栏
-    ContextMenuModal.tsx         # 上下文菜单
-    BulkContextMenu.tsx          # 多选批量操作菜单
-    FileListItem.tsx             # 文件列表项
-    FileContextMenu.tsx          # 文件操作菜单
-    ThemeList.tsx                # 主题列表
-    PromptModal.tsx              # 通用提示弹窗
-    SearchModal.tsx              # 文件搜索
-    MoveFileModal.tsx            # 文件移动
-    TableEditorModal.tsx         # 表格编辑器
-    EmptyState.tsx               # 空状态占位
-  themes/
-    default.ts                   # Light 预设 CSS
-    dark.ts                      # Dark 预设 CSS
-scripts/
-  server.py                      # Python REST 同步服务端
-  server.js                      # Node.js REST 同步服务端
-  pull-adb.sh / pull-adb.ps1     # ADB 文件拉取（gitignored）
-```
-
 ## 许可证
 
 MIT
